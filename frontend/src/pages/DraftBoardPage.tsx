@@ -281,7 +281,7 @@ export function DraftBoardPage() {
                       <img
                         src={playerImageUrl(slot.pick.player_id)}
                         alt=""
-                        className="pointer-events-none absolute right-0 bottom-2 z-0 h-10 w-9 object-contain object-bottom opacity-90"
+                        className="pointer-events-none absolute right-0 bottom-5 z-0 h-10 w-9 object-contain object-bottom opacity-90"
                         onError={(event) => {
                           event.currentTarget.style.display = 'none';
                         }}
