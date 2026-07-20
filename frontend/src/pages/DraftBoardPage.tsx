@@ -174,114 +174,109 @@ export function DraftBoardPage() {
       )}
 
       <div className="overflow-x-auto pb-3">
-        <div className="grid min-w-[2500px] grid-cols-[90px_repeat(12,minmax(190px,1fr))] gap-2 text-left">
-          <div className="sticky left-0 z-20 flex items-end rounded-lg bg-neutral px-3 py-3 text-xs font-bold uppercase tracking-wider text-neutral-content shadow-sm">
-            Round
-          </div>
+        <div className="grid min-w-[1120px] grid-cols-12 gap-1.5 text-left">
           {Array.from({ length: draft.settings.teams }, (_, index) => index + 1).map((slot) => {
             const originalRosterId = draft.slot_to_roster_id[String(slot)];
             const originalTeam = teamByRosterId.get(originalRosterId);
             return (
               <div
                 key={slot}
-                className="rounded-lg bg-neutral px-3 py-3 text-neutral-content shadow-sm"
+                className="min-w-0 rounded-md bg-neutral px-2 py-2 text-center text-neutral-content shadow-sm"
               >
-                <div className="text-[10px] font-bold uppercase tracking-wider opacity-60">
-                  Original slot {slot}
-                </div>
-                <div className="mt-1 truncate text-sm font-extrabold" title={originalTeam?.name}>
+                <div
+                  className="truncate text-[11px] font-extrabold leading-tight"
+                  title={originalTeam?.name}
+                >
                   {originalTeam?.name ?? `Roster ${originalRosterId.toString()}`}
                 </div>
+                {originalTeam && (
+                  <div
+                    className="mt-0.5 truncate text-[9px] leading-tight opacity-55"
+                    title={originalTeam.owner}
+                  >
+                    {originalTeam.owner}
+                  </div>
+                )}
               </div>
             );
           })}
 
-          {Array.from({ length: draft.settings.rounds }, (_, index) => index + 1).flatMap(
-            (round) => {
-              const roundLabel = (
-                <div
-                  key={`round-${round.toString()}`}
-                  className="sticky left-0 z-10 flex min-h-36 flex-col justify-center rounded-lg bg-neutral px-3 text-neutral-content shadow-sm"
-                >
-                  <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">
-                    Round
-                  </span>
-                  <span className="text-3xl font-black">{round}</span>
-                </div>
-              );
-              const roundPicks = board
-                .filter((slot) => slot.round === round)
-                .map((slot) => {
-                  const team = teamByRosterId.get(slot.ownerRosterId);
-                  const originalTeam = teamByRosterId.get(slot.originalRosterId);
-                  const position = slot.pick?.metadata.position ?? '';
-                  const isOnClock = !completed && slot.pickNumber === currentPick;
-                  return (
-                    <article
-                      key={slot.pickNumber}
-                      className={`card min-h-36 border bg-base-100 shadow-sm transition ${isOnClock ? 'border-primary ring-2 ring-primary/30' : 'border-base-300'}`}
-                    >
-                      <div className="card-body gap-2 p-4">
-                        <div className="flex items-center justify-between text-xs font-bold opacity-60">
-                          <span>
-                            {round}.{slot.slot.toString().padStart(2, '0')}
+          {Array.from({ length: draft.settings.rounds }, (_, index) => index + 1).flatMap((round) =>
+            board
+              .filter((slot) => slot.round === round)
+              .map((slot) => {
+                const team = teamByRosterId.get(slot.ownerRosterId);
+                const originalTeam = teamByRosterId.get(slot.originalRosterId);
+                const position = slot.pick?.metadata.position ?? '';
+                const isOnClock = !completed && slot.pickNumber === currentPick;
+                return (
+                  <article
+                    key={slot.pickNumber}
+                    className={`card min-h-28 min-w-0 border bg-base-100 shadow-sm transition ${isOnClock ? 'border-primary ring-2 ring-primary/30' : 'border-base-300'}`}
+                  >
+                    <div className="card-body min-w-0 gap-1 p-2.5">
+                      <div className="flex min-h-4 items-center justify-between gap-1 text-[10px] font-bold opacity-60">
+                        <span>
+                          {round}.{slot.slot.toString().padStart(2, '0')}
+                        </span>
+                        {isOnClock ? (
+                          <span className="text-[8px] font-black uppercase tracking-tight text-primary">
+                            On clock
                           </span>
-                          {isOnClock ? (
-                            <span className="badge badge-primary badge-sm">On the clock</span>
-                          ) : slot.isTraded ? (
-                            <span className="badge badge-outline badge-xs">Traded</span>
-                          ) : null}
-                        </div>
-                        {slot.pick ? (
-                          <>
-                            <div className="flex items-start justify-between gap-2">
-                              <h2 className="text-lg font-extrabold leading-tight">
-                                {slot.pick.metadata.first_name} {slot.pick.metadata.last_name}
-                              </h2>
-                              {position && (
-                                <span
-                                  className={`badge badge-sm ${positionClasses[position] ?? 'badge-ghost'}`}
-                                >
-                                  {position}
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-sm font-semibold opacity-70">
-                              {slot.pick.metadata.team || 'NFL team TBD'}
-                            </div>
-                          </>
-                        ) : (
-                          <div className="flex flex-1 items-center text-sm font-semibold italic opacity-40">
-                            Awaiting selection
-                          </div>
-                        )}
-                        <div
-                          className="mt-auto truncate border-t border-base-300 pt-2 text-xs"
-                          title={team?.name}
-                        >
-                          <span className="font-bold">
-                            {team?.name ?? `Roster ${slot.ownerRosterId.toString()}`}
+                        ) : slot.isTraded ? (
+                          <span className="text-[8px] font-black uppercase tracking-tight">
+                            Traded
                           </span>
-                          {slot.isTraded ? (
-                            <div className="mt-0.5 truncate opacity-50" title={originalTeam?.name}>
-                              via{' '}
-                              {originalTeam?.name ?? `Roster ${slot.originalRosterId.toString()}`}
-                            </div>
-                          ) : team ? (
-                            <span className="ml-1 opacity-50">· {team.owner}</span>
-                          ) : null}
-                        </div>
+                        ) : null}
                       </div>
-                    </article>
-                  );
-                });
-              return [roundLabel, ...roundPicks];
-            },
+                      {slot.pick ? (
+                        <>
+                          <div className="flex min-w-0 items-start justify-between gap-1">
+                            <h2 className="min-w-0 text-xs font-extrabold leading-tight">
+                              {slot.pick.metadata.first_name} {slot.pick.metadata.last_name}
+                            </h2>
+                            {position && (
+                              <span
+                                className={`badge badge-xs shrink-0 text-[8px] ${positionClasses[position] ?? 'badge-ghost'}`}
+                              >
+                                {position}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] font-semibold leading-tight opacity-65">
+                            {slot.pick.metadata.team || 'NFL team TBD'}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex flex-1 items-center text-[10px] font-semibold italic opacity-40">
+                          Awaiting selection
+                        </div>
+                      )}
+                      <div
+                        className="mt-auto min-w-0 truncate border-t border-base-300 pt-1.5 text-[9px] leading-tight"
+                        title={team?.name}
+                      >
+                        <span className="font-bold leading-tight">
+                          {team?.name ?? `Roster ${slot.ownerRosterId.toString()}`}
+                        </span>
+                        {slot.isTraded ? (
+                          <div
+                            className="mt-0.5 truncate text-[8px] opacity-50"
+                            title={originalTeam?.name}
+                          >
+                            via {originalTeam?.name ?? `Roster ${slot.originalRosterId.toString()}`}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  </article>
+                );
+              }),
           )}
         </div>
       </div>
-      <p className="mt-2 text-left text-xs opacity-50">
-        Scroll sideways to follow each round across all 12 original draft slots.
+      <p className="mt-2 text-left text-xs opacity-50 lg:hidden">
+        Scroll sideways to see all 12 draft slots.
       </p>
     </section>
   );
