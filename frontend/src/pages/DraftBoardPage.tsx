@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  buildSleeperAvatarThumbUrl,
   getDraft,
   getDraftPicks,
   getLeagueRosters,
@@ -17,11 +18,14 @@ import { buildDraftBoardSlots } from './draftBoardUtils';
 const REFRESH_INTERVAL_MS = 30_000;
 
 const positionClasses: Record<string, string> = {
-  QB: 'badge-warning',
-  RB: 'badge-success',
-  WR: 'badge-info',
-  TE: 'badge-secondary',
+  QB: 'border-warning bg-warning text-warning-content',
+  RB: 'border-success bg-success text-success-content',
+  WR: 'border-info bg-info text-info-content',
+  TE: 'border-secondary bg-secondary text-secondary-content',
 };
+
+const playerImageUrl = (playerId: string): string =>
+  `https://sleepercdn.com/content/nfl/players/${playerId}.jpg`;
 
 export function DraftBoardPage() {
   const [draft, setDraft] = useState<SleeperDraft | null>(null);
@@ -86,6 +90,7 @@ export function DraftBoardPage() {
               user?.display_name ||
               `Roster ${roster.roster_id.toString()}`,
             owner: user?.display_name || 'Unknown owner',
+            avatar: user?.metadata?.avatar || buildSleeperAvatarThumbUrl(user?.avatar) || null,
           },
         ];
       }),
@@ -181,17 +186,28 @@ export function DraftBoardPage() {
             return (
               <div
                 key={slot}
-                className="min-w-0 rounded-md bg-neutral px-2 py-2 text-center text-neutral-content shadow-sm"
+                className="flex min-w-0 flex-col items-center rounded-md bg-neutral px-1.5 py-2 text-center text-neutral-content shadow-sm"
               >
+                {originalTeam?.avatar ? (
+                  <img
+                    src={originalTeam.avatar}
+                    alt=""
+                    className="mb-1 h-9 w-9 rounded-full bg-base-300 object-cover ring-1 ring-neutral-content/20"
+                  />
+                ) : (
+                  <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-full bg-base-300 text-xs font-black text-base-content">
+                    {originalTeam?.name.charAt(0).toUpperCase() ?? '?'}
+                  </div>
+                )}
                 <div
-                  className="truncate text-[11px] font-extrabold leading-tight"
+                  className="w-full truncate text-[10px] font-extrabold leading-tight"
                   title={originalTeam?.name}
                 >
                   {originalTeam?.name ?? `Roster ${originalRosterId.toString()}`}
                 </div>
                 {originalTeam && (
                   <div
-                    className="mt-0.5 truncate text-[9px] leading-tight opacity-55"
+                    className="mt-0.5 w-full truncate text-[8px] leading-tight opacity-55"
                     title={originalTeam.owner}
                   >
                     {originalTeam.owner}
@@ -209,66 +225,70 @@ export function DraftBoardPage() {
                 const originalTeam = teamByRosterId.get(slot.originalRosterId);
                 const position = slot.pick?.metadata.position ?? '';
                 const isOnClock = !completed && slot.pickNumber === currentPick;
+                const tileColors = isOnClock
+                  ? 'border-primary bg-primary text-primary-content'
+                  : slot.pick
+                    ? (positionClasses[position] ?? 'border-base-300 bg-base-100 text-base-content')
+                    : 'border-base-300 bg-base-300/60 text-base-content';
+                const firstName = slot.pick?.metadata.first_name?.trim();
+                const compactPlayerName = slot.pick
+                  ? `${firstName ? `${firstName.charAt(0)}. ` : ''}${slot.pick.metadata.last_name ?? 'Unknown'}`
+                  : null;
+                const fullPlayerName = slot.pick
+                  ? `${firstName ?? ''} ${slot.pick.metadata.last_name ?? ''}`.trim()
+                  : '';
                 return (
                   <article
                     key={slot.pickNumber}
-                    className={`card min-h-28 min-w-0 border bg-base-100 shadow-sm transition ${isOnClock ? 'border-primary ring-2 ring-primary/30' : 'border-base-300'}`}
+                    className={`card relative min-h-24 min-w-0 overflow-hidden border shadow-sm transition ${tileColors} ${isOnClock ? 'ring-2 ring-primary/40' : ''}`}
                   >
-                    <div className="card-body min-w-0 gap-1 p-2.5">
-                      <div className="flex min-h-4 items-center justify-between gap-1 text-[10px] font-bold opacity-60">
-                        <span>
+                    <div className="card-body relative z-10 min-w-0 gap-1 p-2 pb-6">
+                      <div className="flex min-h-3 items-center justify-end text-[10px] font-bold opacity-60">
+                        <span className="ml-auto">
                           {round}.{slot.slot.toString().padStart(2, '0')}
                         </span>
-                        {isOnClock ? (
-                          <span className="text-[8px] font-black uppercase tracking-tight text-primary">
-                            On clock
-                          </span>
-                        ) : slot.isTraded ? (
-                          <span className="text-[8px] font-black uppercase tracking-tight">
-                            Traded
-                          </span>
-                        ) : null}
                       </div>
-                      {slot.pick ? (
+                      {isOnClock ? (
+                        <div className="flex flex-1 items-center justify-center text-center text-xs font-black leading-tight">
+                          On the Clock
+                        </div>
+                      ) : slot.pick ? (
                         <>
-                          <div className="flex min-w-0 items-start justify-between gap-1">
-                            <h2 className="min-w-0 text-xs font-extrabold leading-tight">
-                              {slot.pick.metadata.first_name} {slot.pick.metadata.last_name}
-                            </h2>
-                            {position && (
-                              <span
-                                className={`badge badge-xs shrink-0 text-[8px] ${positionClasses[position] ?? 'badge-ghost'}`}
-                              >
-                                {position}
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] font-semibold leading-tight opacity-65">
-                            {slot.pick.metadata.team || 'NFL team TBD'}
+                          <h2
+                            className="truncate pr-1 text-xs font-black leading-tight"
+                            title={fullPlayerName}
+                          >
+                            {compactPlayerName}
+                          </h2>
+                          <div className="truncate pr-5 text-[9px] font-bold leading-tight opacity-75">
+                            {position || '—'} · {slot.pick.metadata.team || 'TBD'}
                           </div>
                         </>
                       ) : (
-                        <div className="flex flex-1 items-center text-[10px] font-semibold italic opacity-40">
-                          Awaiting selection
-                        </div>
+                        <div className="flex flex-1" />
                       )}
-                      <div
-                        className="mt-auto min-w-0 truncate border-t border-base-300 pt-1.5 text-[9px] leading-tight"
-                        title={team?.name}
-                      >
-                        <span className="font-bold leading-tight">
-                          {team?.name ?? `Roster ${slot.ownerRosterId.toString()}`}
+                      <span className="absolute bottom-1 left-2 text-xs font-black opacity-80">
+                        →
+                      </span>
+                      {slot.isTraded && team && (
+                        <span
+                          className="absolute right-1 bottom-1 z-20 max-w-[82%] truncate rounded-sm bg-neutral/75 px-1 py-0.5 text-[8px] font-bold leading-none text-neutral-content backdrop-blur-sm"
+                          title={`Owned by ${team.name} (${team.owner}); originally ${originalTeam?.name ?? `Roster ${slot.originalRosterId.toString()}`}`}
+                        >
+                          → {team.owner}
                         </span>
-                        {slot.isTraded ? (
-                          <div
-                            className="mt-0.5 truncate text-[8px] opacity-50"
-                            title={originalTeam?.name}
-                          >
-                            via {originalTeam?.name ?? `Roster ${slot.originalRosterId.toString()}`}
-                          </div>
-                        ) : null}
-                      </div>
+                      )}
                     </div>
+                    {slot.pick && !isOnClock && (
+                      <img
+                        src={playerImageUrl(slot.pick.player_id)}
+                        alt=""
+                        className="pointer-events-none absolute right-0 bottom-3 z-0 h-12 w-10 object-contain object-bottom opacity-90"
+                        onError={(event) => {
+                          event.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    )}
                   </article>
                 );
               }),
