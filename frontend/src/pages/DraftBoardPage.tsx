@@ -240,9 +240,9 @@ export function DraftBoardPage() {
                 return (
                   <article
                     key={slot.pickNumber}
-                    className={`card relative min-h-24 min-w-0 overflow-hidden border shadow-sm transition ${tileColors} ${isOnClock ? 'ring-2 ring-primary/40' : ''}`}
+                    className={`card relative min-h-20 min-w-0 overflow-hidden border shadow-sm transition ${tileColors} ${isOnClock ? 'ring-2 ring-primary/40' : ''}`}
                   >
-                    <div className="card-body relative z-10 min-w-0 gap-1 p-2 pb-6">
+                    <div className="card-body relative z-10 min-w-0 gap-0.5 p-2 pb-5">
                       <span className="absolute top-2 right-2 text-[10px] font-bold opacity-60">
                         {round}.{slot.slot.toString().padStart(2, '0')}
                       </span>
@@ -281,7 +281,7 @@ export function DraftBoardPage() {
                       <img
                         src={playerImageUrl(slot.pick.player_id)}
                         alt=""
-                        className="pointer-events-none absolute right-0 bottom-3 z-0 h-12 w-10 object-contain object-bottom opacity-90"
+                        className="pointer-events-none absolute right-0 bottom-2 z-0 h-10 w-9 object-contain object-bottom opacity-90"
                         onError={(event) => {
                           event.currentTarget.style.display = 'none';
                         }}
