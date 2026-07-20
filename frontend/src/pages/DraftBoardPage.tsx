@@ -246,9 +246,9 @@ export function DraftBoardPage() {
                 return (
                   <article
                     key={slot.pickNumber}
-                    className={`card min-h-12 min-w-0 overflow-hidden border shadow-sm transition ${tileColors} ${isOnClock ? 'ring-2 ring-primary/40' : ''}`}
+                    className={`card draft-tile-flow-right min-h-12 min-w-0 overflow-hidden rounded-none border shadow-sm transition ${tileColors} ${isOnClock ? 'ring-2 ring-primary/40' : ''}`}
                   >
-                    <div className="card-body grid min-w-0 grid-rows-[auto_1fr] gap-y-0.5 p-1">
+                    <div className="card-body grid min-w-0 grid-rows-[auto_1fr] gap-y-0.5 p-1 pr-2">
                       <div className="row-start-1 flex min-w-0 items-start gap-1">
                         {slot.pick && !isOnClock && (
                           <h2

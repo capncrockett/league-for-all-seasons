@@ -11,10 +11,19 @@ body {
 
 /* DaisyUI theme configuration for Tailwind 4 */
 @plugin "daisyui" {
-  themes: cupcake, retro, dim, dracula --prefersdark;
+  themes:
+    cupcake,
+    retro,
+    dim,
+    dracula --prefersdark;
 }
 
 @layer components {
+  /* A shallow trailing point communicates the draft's left-to-right flow. */
+  .draft-tile-flow-right {
+    clip-path: polygon(0 0, calc(100% - 0.3rem) 0, 100% 50%, calc(100% - 0.3rem) 100%, 0 100%);
+  }
+
   /* Force long team names to ellipsis within available card width */
   .bracket-team-name {
     display: block;
