@@ -46,6 +46,14 @@ Run commands from the repository root unless a command says otherwise.
 
 If a required check fails, fix it or clearly report the blocker before committing. Documentation-only changes may skip runtime tests when they cannot affect behavior.
 
+## UI Layout Rules
+
+- Prefer normal document flow with CSS Grid or Flexbox for component structure, alignment, spacing, and responsive behavior.
+- Use nested layout containers so related content participates in sizing instead of relying on hard-coded coordinates.
+- Use absolute or fixed positioning only when the element is genuinely an overlay or coordinate-dependent visual, such as a corner badge, tooltip, connector, or modal layer.
+- Do not use hard positioning for ordinary text, images, footers, or neighboring content that Grid or Flexbox can express.
+- When hard positioning is necessary, keep it narrowly scoped inside a positioned container and verify that it does not overlap, clip, or break across supported viewport sizes.
+
 ## Pull Requests and Releases
 
 - Normal feature, fix, chore, and docs branches merge through a pull request rather than directly into `main`.
