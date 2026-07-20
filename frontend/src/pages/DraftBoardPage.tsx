@@ -243,11 +243,9 @@ export function DraftBoardPage() {
                     className={`card relative min-h-24 min-w-0 overflow-hidden border shadow-sm transition ${tileColors} ${isOnClock ? 'ring-2 ring-primary/40' : ''}`}
                   >
                     <div className="card-body relative z-10 min-w-0 gap-1 p-2 pb-6">
-                      <div className="flex min-h-3 items-center justify-end text-[10px] font-bold opacity-60">
-                        <span className="ml-auto">
-                          {round}.{slot.slot.toString().padStart(2, '0')}
-                        </span>
-                      </div>
+                      <span className="absolute top-2 right-2 text-[10px] font-bold opacity-60">
+                        {round}.{slot.slot.toString().padStart(2, '0')}
+                      </span>
                       {isOnClock ? (
                         <div className="flex flex-1 items-center justify-center text-center text-xs font-black leading-tight">
                           On the Clock
@@ -255,7 +253,7 @@ export function DraftBoardPage() {
                       ) : slot.pick ? (
                         <>
                           <h2
-                            className="truncate pr-1 text-xs font-black leading-tight"
+                            className="truncate pr-8 text-xs font-black leading-tight"
                             title={fullPlayerName}
                           >
                             {compactPlayerName}
@@ -272,10 +270,10 @@ export function DraftBoardPage() {
                       </span>
                       {slot.isTraded && team && (
                         <span
-                          className="absolute right-1 bottom-1 z-20 max-w-[82%] truncate rounded-sm bg-neutral/75 px-1 py-0.5 text-[8px] font-bold leading-none text-neutral-content backdrop-blur-sm"
+                          className="absolute right-1 bottom-1 left-6 z-20 truncate rounded-sm bg-neutral/75 px-1 py-0.5 text-[8px] font-bold leading-none text-neutral-content backdrop-blur-sm"
                           title={`Owned by ${team.name} (${team.owner}); originally ${originalTeam?.name ?? `Roster ${slot.originalRosterId.toString()}`}`}
                         >
-                          → {team.owner}
+                          {team.owner}
                         </span>
                       )}
                     </div>
