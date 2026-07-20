@@ -240,33 +240,35 @@ export function DraftBoardPage() {
                 return (
                   <article
                     key={slot.pickNumber}
-                    className={`card relative min-h-16 min-w-0 overflow-hidden border shadow-sm transition ${tileColors} ${isOnClock ? 'ring-2 ring-primary/40' : ''}`}
+                    className={`card min-h-14 min-w-0 overflow-hidden border shadow-sm transition ${tileColors} ${isOnClock ? 'ring-2 ring-primary/40' : ''}`}
                   >
-                    <div className="card-body relative z-10 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_1fr_auto] gap-x-1 gap-y-0.5 p-1.5">
-                      <span className="absolute top-1.5 right-1.5 text-[10px] font-bold opacity-60">
-                        {round}.{slot.slot.toString().padStart(2, '0')}
-                      </span>
-                      {isOnClock ? (
-                        <div className="col-span-2 row-span-3 flex items-center justify-center text-center text-xs font-black leading-tight">
-                          On the Clock
-                        </div>
-                      ) : slot.pick ? (
-                        <>
+                    <div className="card-body grid min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_1fr_auto] gap-x-1 gap-y-0.5 p-1">
+                      <div className="col-span-2 row-start-1 flex min-w-0 items-start gap-1">
+                        {slot.pick && !isOnClock && (
                           <h2
-                            className="col-start-1 row-start-1 truncate pr-8 text-xs font-black leading-tight"
+                            className="min-w-0 flex-1 truncate text-xs font-black leading-tight"
                             title={fullPlayerName}
                           >
                             {compactPlayerName}
                           </h2>
-                          <div className="col-start-1 row-start-2 truncate text-[9px] font-bold leading-tight opacity-75">
-                            {position || '—'} · {slot.pick.metadata.team || 'TBD'}
-                          </div>
-                        </>
+                        )}
+                        <span className="ml-auto shrink-0 text-[10px] font-bold opacity-60">
+                          {round}.{slot.slot.toString().padStart(2, '0')}
+                        </span>
+                      </div>
+                      {isOnClock ? (
+                        <div className="col-span-2 row-start-2 flex items-center justify-center text-center text-xs font-black leading-tight">
+                          On the Clock
+                        </div>
+                      ) : slot.pick ? (
+                        <div className="col-start-1 row-start-2 truncate text-[9px] font-bold leading-tight opacity-75">
+                          {position || '—'} · {slot.pick.metadata.team || 'TBD'}
+                        </div>
                       ) : (
-                        <div className="col-span-2 row-span-3" />
+                        <div className="col-span-2 row-start-2" />
                       )}
                       {slot.pick && !isOnClock && (
-                        <div className="col-start-2 row-start-2 row-end-4 flex h-7 w-7 self-end items-end justify-end">
+                        <div className="col-start-2 row-start-2 flex h-6 w-7 self-end items-end justify-end">
                           <img
                             src={playerImageUrl(slot.pick.player_id)}
                             alt=""
@@ -277,7 +279,7 @@ export function DraftBoardPage() {
                           />
                         </div>
                       )}
-                      <div className="col-span-2 row-start-4 flex min-w-0 items-center gap-1">
+                      <div className="col-span-2 row-start-3 flex min-w-0 items-center gap-1">
                         <span className="shrink-0 text-xs font-black opacity-80">→</span>
                         {slot.isTraded && team && (
                           <span
