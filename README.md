@@ -24,6 +24,10 @@ npm install
 npm run dev
 ```
 
+## Contributing workflow
+
+Development happens on purpose-named branches such as `feature/draftboard`, with small conventional commits and pull-request review before merging to `main`. Agents and contributors must follow the authoritative Git and verification rules in [`AGENTS.md`](./AGENTS.md).
+
 ## Playoff seeding
 
 - Playoffs begin Week 15 and conclude in Week 17.

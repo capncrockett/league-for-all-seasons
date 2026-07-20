@@ -1,0 +1,53 @@
+# Agent Git and Branching Protocol
+
+These instructions apply to every coding agent working in this repository.
+
+## Branching
+
+- Do not develop directly on `main`.
+- Start each coherent feature or maintenance effort from an up-to-date `main` on a purpose-named branch.
+- Use these branch prefixes:
+  - `feature/` for user-facing functionality
+  - `fix/` for defects
+  - `chore/` for maintenance and tooling
+  - `docs/` for documentation-only work
+  - `release/` for release stabilization
+  - `hotfix/` for urgent production corrections
+- Use short kebab-case names after the prefix, such as `feature/draftboard`.
+- Keep unrelated work on separate branches. Do not rewrite, rebase, reset, or force-push shared history unless the user explicitly requests it.
+
+## Commit Workflow
+
+1. Inspect the branch and working tree before starting.
+2. Make the smallest coherent change that satisfies the prompt.
+3. Run the smallest relevant tests while developing and the appropriate final checks before committing.
+4. Commit each prompt-sized checkpoint before moving to a different topic.
+5. Leave every committed checkpoint safe to review and roll back independently.
+6. Push only when the user explicitly approves it or asks to finish/publish the session.
+
+Do not carry unexplained dirty work between prompts. Preserve pre-existing user changes and never bundle unrelated files into a commit.
+
+## Commit Rules
+
+- Use conventional commit subjects: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `build:`, `ci:`, or `revert:`.
+- Describe the outcome clearly; do not use subjects such as `wip`, `update`, `stuff`, or `changes`.
+- Do not bypass hooks with `--no-verify` or disable repository safeguards.
+- Before committing, account for all staged, unstaged, and untracked files and run `git diff --check`.
+
+## Verification
+
+Run commands from the repository root unless a command says otherwise.
+
+- Focused frontend tests: `npm test -w frontend -- <test-path>`
+- Full frontend test suite: `npm run test:ci -w frontend`
+- Frontend lint: `npm run lint -w frontend`
+- Backend lint when backend code changes: `npm run lint -w backend`
+- Production frontend build for user-facing or build-related changes: `npm run build -w frontend`
+
+If a required check fails, fix it or clearly report the blocker before committing. Documentation-only changes may skip runtime tests when they cannot affect behavior.
+
+## Pull Requests and Releases
+
+- Normal feature, fix, chore, and docs branches merge through a pull request rather than directly into `main`.
+- Release preparation happens on `release/<version>` branches. Urgent production work uses `hotfix/<description>`.
+- Never push a branch, open or merge a pull request, tag a release, or deploy without the user’s explicit approval.

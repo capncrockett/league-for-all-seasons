@@ -17,6 +17,7 @@ For **detailed frontend architecture and bracket engine docs**, see `frontend/WA
 - Root uses **npm workspaces** with `frontend` and `backend` as workspaces.
 - All Node tooling (ESLint, Jest, Playwright, TypeScript, Tailwind, DaisyUI) is configured under `frontend/` and reused by `backend/` where appropriate.
 - Default Node version in CI is **22** (see `.github/workflows/*`).
+- Repository branching, commit, verification, and push rules are defined in `AGENTS.md` and apply to all coding agents.
 
 ## Core Development Commands
 
