@@ -1,5 +1,11 @@
 # Frontend TODO
 
+## Draft history
+
+- Discover and display every past Sleeper rookie draft by walking the league season chain and fetching each season's drafts/picks.
+- Import the league's older FleaFlicker rookie drafts from before the move to Sleeper, with a normalized team/owner mapping across platforms.
+- Add a season selector to the draftboard once both historical sources are available.
+
 ## Tailwind cleanup (optional)
 
 - Remove unused Vite starter CSS in `frontend/src/App.css` (no imports) or migrate any needed styles to Tailwind classes.

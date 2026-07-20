@@ -5,6 +5,7 @@ import { MatchupsPage } from './pages/MatchupsPage';
 import PlayoffsIfTodayPage from './pages/PlayoffsIfTodayPage';
 import PlayoffsLivePage from './pages/PlayoffsLivePage';
 import { StandingsPage } from './pages/StandingsPage';
+import { DraftBoardPage } from './pages/DraftBoardPage';
 
 type NavLinkProps = {
   to: string;
@@ -149,6 +150,15 @@ export default function App() {
               }
             />
             <NavLink
+              to="/draftboard"
+              label="Draftboard"
+              icon={
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6M9 8h6m2-5H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V5a2 2 0 00-2-2z" />
+                </svg>
+              }
+            />
+            <NavLink
               to="/standings"
               label="Standings"
               icon={
@@ -177,6 +187,7 @@ export default function App() {
           <Route path="/playoffs/if-today" element={<PlayoffsIfTodayPage />} />
           <Route path="/playoffs/live" element={<PlayoffsLivePage />} />
           <Route path="/standings" element={<StandingsPage />} />
+          <Route path="/draftboard" element={<DraftBoardPage />} />
         </Routes>
       </main>
 

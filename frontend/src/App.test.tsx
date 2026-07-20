@@ -17,6 +17,10 @@ jest.mock('./pages/StandingsPage', () => ({
   StandingsPage: () => <div>Standings Page</div>,
 }));
 
+jest.mock('./pages/DraftBoardPage', () => ({
+  DraftBoardPage: () => <div>Draftboard Page</div>,
+}));
+
 // Theme selector manipulates DOM/localStorage; keep it simple for tests
 jest.mock('./components/ThemeSelector', () => ({
   ThemeSelector: () => <div>Theme Picker</div>,
@@ -44,5 +48,12 @@ describe('App routing + nav', () => {
 
     expect(ifTodayLink).toHaveClass('btn-active');
     expect(matchupsLink).not.toHaveClass('btn-active');
+  });
+
+  it('renders the draftboard route and highlights its nav item', () => {
+    renderWithRouter(<App />, { route: '/draftboard' });
+
+    expect(screen.getByText('Draftboard Page')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /draftboard/i })).toHaveClass('btn-active');
   });
 });
