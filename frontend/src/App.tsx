@@ -20,11 +20,12 @@ function NavLink({ to, label, icon }: NavLinkProps) {
   return (
     <Link
       to={to}
-      className={`btn btn-ghost btn-sm ${isActive ? 'btn-active font-semibold' : 'opacity-80'}`}
+      aria-label={label}
+      className={`btn btn-ghost btn-sm px-2 sm:px-3 ${isActive ? 'btn-active font-semibold' : 'opacity-80'}`}
     >
       <span className="flex items-center gap-1">
         {icon}
-        <span className="hidden sm:inline">{label}</span>
+        <span className="hidden lg:inline">{label}</span>
       </span>
     </Link>
   );
@@ -95,12 +96,13 @@ export default function App() {
       <header className="navbar bg-base-100 shadow-md">
         <div className="navbar-start">
           <span className="btn btn-ghost normal-case text-sm sm:text-xl font-bold">
-            <span className="hidden sm:inline">League For All Seasons Playoffs</span>
-            <span className="sm:hidden">LFAS Playoffs</span>
+            <span className="hidden xl:inline">League For All Seasons Playoffs</span>
+            <span className="hidden sm:inline xl:hidden">LFAS Playoffs</span>
+            <span className="sm:hidden">LFAS</span>
           </span>
         </div>
         <div className="navbar-center">
-          <nav className="flex gap-1 sm:gap-2">
+          <nav className="flex gap-0.5 sm:gap-2">
             <NavLink
               to="/playoffs/live"
               label="Playoffs"

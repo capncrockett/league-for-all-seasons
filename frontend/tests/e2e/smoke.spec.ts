@@ -48,8 +48,8 @@ test.describe('Happy path smoke', () => {
 
     await page.goto('/');
 
-    await expect(page.getByText(/LFAS Playoffs/i)).toBeVisible();
-    await expect(page.locator('nav a')).toHaveCount(4);
+    await expect(page.getByText('LFAS', { exact: true })).toBeVisible();
+    await expect(page.locator('nav a')).toHaveCount(5);
   });
 
   test('surfaces API errors as overlays', async ({ page }) => {
