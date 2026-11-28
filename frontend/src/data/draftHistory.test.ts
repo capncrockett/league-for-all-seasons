@@ -2,23 +2,58 @@ import { ARCHIVED_DRAFTS, archivedBoardData, findArchivedDraft } from './draftHi
 import { buildDraftBoardSlots } from '../pages/draftBoardUtils';
 
 describe('draft history archive', () => {
-  it('lists completed seasons newest first, with every pick and slot', () => {
-    const seasons = ARCHIVED_DRAFTS.map((archived) => Number(archived.season));
-    expect(seasons).toEqual([...seasons].sort((a, b) => b - a));
-    expect(seasons.length).toBeGreaterThan(0);
+  it('lists Sleeper and Fleaflicker drafts newest first, each under its own key', () => {
+    expect(ARCHIVED_DRAFTS.map((archived) => archived.id)).toEqual([
+      '2025',
+      '2024',
+      '2023',
+      '2022',
+      '2021',
+      '2020',
+      '2019',
+      '2018-startup',
+    ]);
+    expect(ARCHIVED_DRAFTS.map((archived) => archived.source)).toEqual([
+      'sleeper',
+      'sleeper',
+      ...Array<string>(6).fill('fleaflicker'),
+    ]);
 
     for (const archived of ARCHIVED_DRAFTS) {
-      expect(archived.picks).toHaveLength(archived.rounds * archived.teams);
-      expect(Object.keys(archived.slotToRosterId)).toHaveLength(archived.teams);
-      expect(archived.franchises).toHaveLength(archived.teams);
+      expect(archived.franchises.map((team) => team.rosterId)).toEqual(
+        Array.from({ length: archived.teams }, (_, index) => index + 1),
+      );
+      // Only Fleaflicker's 2018 startup left a pick unmade (28.12).
+      expect(archived.picks).toHaveLength(
+        archived.rounds * archived.teams - (archived.id === '2018-startup' ? 1 : 0),
+      );
     }
   });
 
-  it('archives only rookie drafts, leaving out the 2023 Fleaflicker roster migration', () => {
-    expect(ARCHIVED_DRAFTS.map((archived) => archived.season)).not.toContain('2023');
-    expect(ARCHIVED_DRAFTS.map(({ kind, rounds }) => [kind, rounds])).toEqual(
-      ARCHIVED_DRAFTS.map(() => ['rookie', 4]),
-    );
+  it('keeps the real 2023 rookie draft from Fleaflicker, not the Sleeper roster migration', () => {
+    const rookie2023 = findArchivedDraft('2023');
+    expect(rookie2023).toMatchObject({ source: 'fleaflicker', kind: 'rookie', rounds: 4 });
+    // Bijan Robinson went 1.01 to Schlong long, the franchise that is Sleeper roster 10.
+    expect(rookie2023?.picks[0]).toMatchObject({
+      pickNo: 1,
+      lastName: 'Robinson',
+      rosterId: 10,
+    });
+    // Fleaflicker's rookie drafts changed order between rounds and don't record pick owners.
+    expect(rookie2023?.slotToRosterId).toBeNull();
+  });
+
+  it('lays out the 2018 startup as a snake draft with every column owned by one team', () => {
+    const startup = findArchivedDraft('2018-startup');
+    expect(startup).toMatchObject({ kind: 'startup', type: 'snake', rounds: 28 });
+    if (!startup) return;
+
+    const { draft, picks } = archivedBoardData(startup);
+    const board = buildDraftBoardSlots(draft, picks, []);
+    expect(board.filter((slot) => slot.isTraded)).toHaveLength(0);
+    // Round 2 runs right to left: column 12 holds the round's first pick (13th overall).
+    const round2Column12 = board.find((slot) => slot.round === 2 && slot.slot === 12);
+    expect(round2Column12?.pick?.pick_no).toBe(13);
   });
 
   it('converts a season into board data that marks traded picks', () => {
@@ -41,6 +76,7 @@ describe('draft history archive', () => {
   });
 
   it('returns nothing for a season that was never archived', () => {
-    expect(findArchivedDraft('2019')).toBeUndefined();
+    expect(findArchivedDraft('2017')).toBeUndefined();
+    expect(findArchivedDraft('2018')).toBeUndefined();
   });
 });

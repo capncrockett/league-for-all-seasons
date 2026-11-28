@@ -1,13 +1,21 @@
 import type { SleeperDraft, SleeperDraftPick } from '../api/sleeper';
 import type { DraftBoardTeam } from '../components/draft/DraftBoardGrid';
 import type { ArchivedDraftSeason, DraftHistoryStore } from './draftHistoryTypes';
-import store from './draftHistoryStore.json';
+import sleeperStore from './draftHistoryStore.json';
+import fleaflickerStore from './fleaflickerDraftStore.json';
 
-/** Completed drafts before the current season, newest first. */
-export const ARCHIVED_DRAFTS: ArchivedDraftSeason[] = (store as DraftHistoryStore).seasons;
+// Within a season the rookie draft is listed before (newer than) the startup draft.
+const KIND_ORDER: Record<ArchivedDraftSeason['kind'], number> = { rookie: 0, startup: 1 };
 
-export const findArchivedDraft = (season: string): ArchivedDraftSeason | undefined =>
-  ARCHIVED_DRAFTS.find((archived) => archived.season === season);
+/** Completed drafts before the current season from Sleeper and Fleaflicker, newest first. */
+export const ARCHIVED_DRAFTS: ArchivedDraftSeason[] = [
+  ...(sleeperStore as DraftHistoryStore).seasons,
+  ...(fleaflickerStore as DraftHistoryStore).seasons,
+].sort((a, b) => Number(b.season) - Number(a.season) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
+
+/** Finds an archived draft by its /draftboard/ key, such as "2025" or "2018-startup". */
+export const findArchivedDraft = (id: string): ArchivedDraftSeason | undefined =>
+  ARCHIVED_DRAFTS.find((archived) => archived.id === id);
 
 /** Converts an archived season into the shapes the live board already renders. */
 export function archivedBoardData(archived: ArchivedDraftSeason): {
@@ -23,7 +31,7 @@ export function archivedBoardData(archived: ArchivedDraftSeason): {
       status: 'complete',
       type: archived.type,
       settings: { rounds: archived.rounds, teams: archived.teams },
-      slot_to_roster_id: archived.slotToRosterId,
+      slot_to_roster_id: archived.slotToRosterId ?? {},
     },
     picks: archived.picks.map((pick) => ({
       draft_id: archived.draftId,

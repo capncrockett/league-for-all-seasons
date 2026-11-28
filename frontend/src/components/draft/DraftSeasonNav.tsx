@@ -16,14 +16,14 @@ export function DraftSeasonNav({ selected }: { selected: string | null }) {
         aria-label="Draft season"
         value={selected ?? CURRENT}
         onChange={(event) => {
-          const season = event.target.value;
-          void navigate(season === CURRENT ? '/draftboard' : `/draftboard/${season}`);
+          const id = event.target.value;
+          void navigate(id === CURRENT ? '/draftboard' : `/draftboard/${id}`);
         }}
       >
         <option value={CURRENT}>Current season (live)</option>
         {ARCHIVED_DRAFTS.map((archived) => (
-          <option key={archived.season} value={archived.season}>
-            {archived.season} rookie draft
+          <option key={archived.id} value={archived.id}>
+            {archived.season} {archived.kind} draft
           </option>
         ))}
       </select>
