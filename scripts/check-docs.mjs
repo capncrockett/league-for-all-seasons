@@ -13,12 +13,13 @@ const staleBrands = [
   {
     name: 'former application brand',
     pattern: /keeper bowl playoffs/giu,
-    allowedFiles: new Set(),
+    // The glossary names old brands on purpose, under "Avoid".
+    allowedFiles: new Set(['CONTEXT.md']),
   },
   {
     name: 'grundle league branding',
     pattern: /\bgrundle\b(?![-_]ball)/giu,
-    allowedFiles: new Set(),
+    allowedFiles: new Set(['CONTEXT.md']),
   },
   {
     name: 'former deployment hostname',

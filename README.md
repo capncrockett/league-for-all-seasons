@@ -16,6 +16,19 @@ Playoff visualization and bracket UI for a Sleeper dynasty league.
 - Unit/integration: `cd frontend && npm test` (Jest + RTL, jsdom). See `TESTING.md` for roadmap.
 - E2E smoke: `npm run test:e2e:local -w frontend` (Playwright) tests the checked-out code and starts Vite for you. Install browsers first with `npm run test:e2e:install -w frontend`. To test a deployment instead, run `npm run test:e2e -w frontend` with `E2E_BASE_URL` set (staging by default).
 
+## Pages
+
+| Route | Page |
+| --- | --- |
+| `/` | Lands on Live Playoffs from Week 15 through the NFL postseason, and on Standings otherwise |
+| `/playoffs/live` | Live Playoffs: the real Champ, Middling, and Toilet brackets |
+| `/playoffs/if-today` | If Today: the brackets as if the season ended now, with race panels |
+| `/matchups` | Weekly matchups with live scores |
+| `/standings` | Standings with seeds, best/worst ranges, and odds |
+| `/draftboard` | The current season's rookie draft |
+
+See [CONTEXT.md](./CONTEXT.md) for league terms.
+
 ## Getting Started
 
 ```bash

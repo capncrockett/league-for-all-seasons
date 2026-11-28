@@ -17,12 +17,12 @@ Completed phases 0–6 removed for brevity; reopen if you need historical notes.
 
 ## Phase 7 — Release / Hosting / QA (Next)
 
-- [ ] Smoke test all routes.
-- [ ] Verify Sleeper API errors are surfaced cleanly.
+- [x] Smoke test all routes (Playwright smoke suite, desktop and iPhone 12).
+- [x] Verify Sleeper API errors are surfaced cleanly (page integration tests).
 - [ ] Add stable `data-testid` hooks for e2e selectors (theme toggle, matchups list, etc.).
 - [x] Confirm works on mobile widths.
-- [ ] Add minimal README usage notes.
-- [ ] Deploy to chosen host (Render/Azure/AWS).
+- [x] Add minimal README usage notes.
+- [x] Deploy to a host (Vercel: production from `main`, staging from the current release branch).
 
 ---
 

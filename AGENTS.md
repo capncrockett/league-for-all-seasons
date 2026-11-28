@@ -2,6 +2,8 @@
 
 These instructions apply to every coding agent working in this repository.
 
+Start with [CONTEXT.md](CONTEXT.md) for league terms and [docs/agent-workflow.md](docs/agent-workflow.md) for session setup, verification commands, and the task map. [frontend/AGENTS.md](frontend/AGENTS.md) and [backend/AGENTS.md](backend/AGENTS.md) are the directory entry points. The rules below take precedence over anything in those files.
+
 ## Branching
 
 - Do not develop directly on `main`.
