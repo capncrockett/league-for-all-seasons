@@ -2,6 +2,9 @@
   "name": "league-for-all-seasons",
   "version": "1.1.0",
   "private": true,
+  "engines": {
+    "node": "26.x"
+  },
   "workspaces": ["frontend", "backend"],
   "scripts": {
     "lint": "npm run lint -w frontend && npm run lint -w backend"

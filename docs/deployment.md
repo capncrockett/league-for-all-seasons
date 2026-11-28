@@ -26,7 +26,7 @@ Current Deployment
 - Branch: `main` auto-deploys
 - Build command: Auto-detected (runs from `frontend` directory)
 - Output directory: `frontend/dist`
-- Node version: 20.x (auto-detected)
+- Node version: 26.x. The root `package.json` declares `engines.node: "26.x"`, which Vercel uses over the dashboard default. Also set **Project Settings > Build and Deployment > Node.js Version** to 26.x so the dashboard matches (an owner-only setting).
 
 Vercel-Specific Notes
 

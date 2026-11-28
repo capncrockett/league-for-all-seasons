@@ -8,7 +8,7 @@ This plan drives Phase 7 (Release / Hosting / QA). Bias toward integration tests
 - Playwright browsers: run `npm run test:e2e:install -w frontend` once per Playwright upgrade. Every e2e script sets `PLAYWRIGHT_BROWSERS_PATH=0`, so browsers live inside `node_modules/playwright-core/` and always match the installed Playwright version.
 - Playwright local: `npm run test:e2e:local -w frontend` tests the checked-out code. Playwright starts Vite at `http://localhost:5173`, or reuses a dev server you already have running there. This runs all configured Playwright projects (desktop + mobile). Append `-- --headed` if you want the browser window.
 - Playwright against a deployment: `npm run test:e2e -w frontend` (defaults to the staging base URL from `playwright.config.ts`), or override with `E2E_BASE_URL=... npm run test:e2e -w frontend`. Protected Vercel deployments need `VERCEL_AUTOMATION_BYPASS_SECRET` in `.env`.
-- CI: Jest runs on every PR. The Playwright job runs the local suite against the checked-out commit on PRs targeting `main` or a `release/**` branch, pushes to `release/**`, and manual dispatches.
+- CI (Node 26): every PR runs the production build, Jest, and ESLint for the frontend and backend; pushes to `release/**` run them too. The Playwright job runs the local suite against the checked-out commit on PRs targeting `main` or a `release/**` branch, pushes to `release/**`, and manual dispatches.
 - Before releasing: optionally run the suite against staging (`npm run test:e2e -w frontend`) to confirm the deployed environment, and record the results in the PR.
 
 ## Principles
