@@ -67,7 +67,7 @@ describe('StandingsPage', () => {
     const closeMatchups: StoredMatchup[] = [
       {
         leagueId: LEAGUE_ID,
-        season: 2026,
+        season: 2025,
         week: 1,
         team: "Big Ol' TDs",
         opponent: 'Kitchen Chubbards',
@@ -78,7 +78,7 @@ describe('StandingsPage', () => {
       },
       {
         leagueId: LEAGUE_ID,
-        season: 2026,
+        season: 2025,
         week: 1,
         team: 'Kitchen Chubbards',
         opponent: "Big Ol' TDs",
@@ -89,7 +89,9 @@ describe('StandingsPage', () => {
       },
     ];
 
-    jest.spyOn(matchupHistory, 'getStoredMatchups').mockReturnValue(closeMatchups);
+    const storedMatchupsSpy = jest
+      .spyOn(matchupHistory, 'getStoredMatchups')
+      .mockReturnValue(closeMatchups);
 
     const tightRosters = [
       {
@@ -171,6 +173,9 @@ describe('StandingsPage', () => {
     if (other instanceof HTMLElement) {
       expect(within(other).queryByText(/sc/)).toBeNull();
     }
+
+    // History is read only for the active league season reported by Sleeper.
+    expect(storedMatchupsSpy).toHaveBeenCalledWith({ leagueId: LEAGUE_ID, season: 2025 });
   });
 
   it('shows empty state when no teams', async () => {

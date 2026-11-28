@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint": "cd .. && node ./frontend/node_modules/.bin/eslint \"backend/**/*.ts\" --config ./frontend/eslint.config.js --no-warn-ignored"
+    "lint": "cd .. && node ./frontend/node_modules/.bin/eslint \"backend/**/*.ts\" --config ./frontend/eslint.config.js --no-warn-ignored",
+    "test": "node --test ./*.test.ts"
   }
 }
