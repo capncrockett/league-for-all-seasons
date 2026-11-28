@@ -74,6 +74,18 @@ export interface SleeperMatchup {
   custom_points?: number | null;
 }
 
+/**
+ * The score to display for a matchup row. Sleeper reports a commissioner's
+ * manual edit (e.g. a vacant-team median week) in `custom_points` and leaves
+ * `points` at the original computed value.
+ */
+export const scoreFor = (matchup: SleeperMatchup): number =>
+  typeof matchup.custom_points === 'number' ? matchup.custom_points : matchup.points;
+
+/** True when the displayed score is a commissioner override, not the computed score. */
+export const isScoreEdited = (matchup: SleeperMatchup): boolean =>
+  typeof matchup.custom_points === 'number';
+
 export interface SleeperNFLState {
   week: number;
   season_type: 'pre' | 'regular' | 'post';

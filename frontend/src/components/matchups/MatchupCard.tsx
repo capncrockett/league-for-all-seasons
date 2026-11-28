@@ -11,6 +11,19 @@ const COMPLETION_PLACEHOLDER: Record<Exclude<CompletionStatus, 'available'>, str
   unavailable: 'Starter status unavailable',
 };
 
+// Marks a score the commissioner set by hand (Sleeper's `custom_points`).
+function EditedMark() {
+  return (
+    <span
+      className="text-warning align-top ml-0.5"
+      title="Manually set by the commissioner (e.g. vacant-team median)"
+      aria-label="Manually set by the commissioner"
+    >
+      *
+    </span>
+  );
+}
+
 interface MatchupCardProps {
   live: LiveMatchData;
   teamA: Team | undefined;
@@ -68,6 +81,7 @@ export function MatchupCard({
             <div className="mt-1">
               <div className="text-2xl font-bold">
                 {live.pointsA ? live.pointsA.toFixed(2) : '-'}
+                {live.pointsAEdited && <EditedMark />}
               </div>
               <div className="text-xs text-base-content/60">
                 {completionStatus === 'available'
@@ -101,7 +115,10 @@ export function MatchupCard({
             </div>
 
             <div className="mt-1">
-              <div className="text-2xl font-bold">{teamB ? live.pointsB.toFixed(2) : '-'}</div>
+              <div className="text-2xl font-bold">
+                {teamB ? live.pointsB.toFixed(2) : '-'}
+                {teamB && live.pointsBEdited && <EditedMark />}
+              </div>
               {teamB && (
                 <div className="text-xs text-base-content/60">
                   {completionStatus === 'available'
@@ -113,6 +130,11 @@ export function MatchupCard({
           </div>
         </div>
 
+        {(live.pointsAEdited || live.pointsBEdited) && (
+          <div className="text-xs text-base-content/60">
+            <span className="text-warning">*</span> Score manually set by the commissioner
+          </div>
+        )}
       </div>
     </div>
   );

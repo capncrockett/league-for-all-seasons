@@ -3,6 +3,7 @@ import {
   getLeagueMatchupsForWeek,
   getLeagueRosters,
   getLeagueUsers,
+  scoreFor,
   type SleeperMatchup,
   type SleeperRoster,
   type SleeperUser,
@@ -98,8 +99,7 @@ function rosterIdToTeamName(users: SleeperUser[], rosters: SleeperRoster[]): Map
   return map;
 }
 
-const scoreFor = (matchup: SleeperMatchup): number =>
-  round(typeof matchup.custom_points === 'number' ? matchup.custom_points : matchup.points);
+const roundedScoreFor = (matchup: SleeperMatchup): number => round(scoreFor(matchup));
 
 const resolveTeamName = (nameMap: Map<number, string>, rosterId: number): string => {
   const found = nameMap.get(rosterId);
@@ -133,8 +133,8 @@ function buildMatchups(
     }
 
     const [a, b] = games;
-    const pointsA = scoreFor(a);
-    const pointsB = scoreFor(b);
+    const pointsA = roundedScoreFor(a);
+    const pointsB = roundedScoreFor(b);
     const teamA = resolveTeamName(nameMap, a.roster_id);
     const teamB = resolveTeamName(nameMap, b.roster_id);
 
