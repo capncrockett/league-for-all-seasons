@@ -1,14 +1,11 @@
 import { render, screen, within } from '@testing-library/react';
 import { StandingsPage } from './StandingsPage';
-import {
-  mockSleeperLeague,
-  mockSleeperRosters,
-  mockSleeperUsers,
-} from '../test/fixtures/sleeper';
+import { mockSleeperLeague, mockSleeperRosters, mockSleeperUsers } from '../test/fixtures/sleeper';
 import * as sleeperApi from '../api/sleeper';
 import * as matchupHistory from '../data/matchupHistory';
 import type { StoredMatchup } from '../data/matchupHistoryTypes';
 import { LEAGUE_ID } from '../config/league';
+import { MIN_GAMES_FOR_INSIGHTS } from './standingsInsights';
 
 describe('StandingsPage', () => {
   let leagueSpy: jest.SpyInstance;
@@ -29,38 +26,28 @@ describe('StandingsPage', () => {
   it('renders standings table with seeds', async () => {
     render(<StandingsPage />);
 
-    expect(
-      await screen.findByRole('heading', { name: /standings/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /standings/i })).toBeInTheDocument();
     const rows = await screen.findAllByRole('row');
-    const row = rows.find((candidate) =>
-      within(candidate).queryByText(/Big Ol' TDs/i),
-    );
+    const row = rows.find((candidate) => within(candidate).queryByText(/Big Ol' TDs/i));
     expect(row).toBeInTheDocument();
     expect(row).toHaveTextContent(/\b1\b/);
   });
 
-  it('renders insights cards with fixture data', async () => {
+  it('renders insight chips with fixture data', async () => {
     render(<StandingsPage />);
 
-    const toughestCardHeading = await screen.findByText(/Toughest Schedule/i);
-    const toughestCard = toughestCardHeading.closest('.card');
-    expect(toughestCard).toBeInTheDocument();
-    if (toughestCard instanceof HTMLElement) {
-      expect(
-        within(toughestCard).getByText(/Team Twelve is eating 130\.8 PA per week/i),
-      ).toBeInTheDocument();
-      expect(within(toughestCard).getByText(/118\.4/)).toBeInTheDocument();
-    }
+    const notes = await screen.findByRole('list', { name: 'Standings notes' });
+    const toughestChip = within(notes).getByText('Team Twelve').closest('[title]');
+    expect(toughestChip).toHaveAttribute(
+      'title',
+      expect.stringMatching(/Team Twelve is eating 130\.8 PA per week \(league avg 118\.4\)/i),
+    );
 
-    const easiestCardHeading = await screen.findByText(/Easiest Schedule/i);
-    const easiestCard = easiestCardHeading.closest('.card');
-    expect(easiestCard).toBeInTheDocument();
-    if (easiestCard instanceof HTMLElement) {
-      expect(
-        within(easiestCard).getByText(/Big Ol' TDs sees only 107\.7 PA per week/i),
-      ).toBeInTheDocument();
-    }
+    const easiestChip = within(notes).getByText("Big Ol' TDs").closest('[title]');
+    expect(easiestChip).toHaveAttribute(
+      'title',
+      expect.stringMatching(/Big Ol' TDs sees only 107\.7 PA per week/i),
+    );
   });
 
   it('flags stat-correction risk when a small margin flip changes seeding', async () => {
@@ -184,9 +171,7 @@ describe('StandingsPage', () => {
 
     render(<StandingsPage />);
 
-    expect(
-      await screen.findByText(/No teams found/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/No teams found/i)).toBeInTheDocument();
   });
 
   it('surfaces API errors', async () => {
@@ -194,16 +179,16 @@ describe('StandingsPage', () => {
 
     render(<StandingsPage />);
 
-    expect(
-      await screen.findByText(/Failed to load standings/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Failed to load standings/i)).toBeInTheDocument();
   });
 
-  it('hides insights before any games are played', async () => {
-    const zeroed = mockSleeperRosters.map((roster) => ({
+  it('shows preseason divisions before any games are played', async () => {
+    const zeroed = mockSleeperRosters.map((roster, index) => ({
       ...roster,
+      division_id: undefined,
       settings: {
         ...roster.settings,
+        division: (index % 3) + 1,
         wins: 0,
         losses: 0,
         ties: 0,
@@ -213,14 +198,124 @@ describe('StandingsPage', () => {
         fpts_against_decimal: 0,
       },
     }));
+    leagueSpy.mockResolvedValueOnce({
+      ...mockSleeperLeague,
+      status: 'pre_draft',
+      season: '2027',
+      season_type: 'pre',
+      metadata: {
+        division_1: 'D1',
+        division_2: 'D2',
+        division_3: 'D3',
+      },
+    });
     rostersSpy.mockResolvedValueOnce(zeroed);
 
     render(<StandingsPage />);
 
-    expect(
-      await screen.findByRole('heading', { name: /standings/i }),
-    ).toBeInTheDocument();
+    const preseason = await screen.findByTestId('division-preseason');
+    expect(preseason).toHaveTextContent(/2027 Preseason Divisions/i);
+    expect(preseason).toHaveTextContent(/Division assignments are live/i);
     expect(screen.queryByText(/Toughest Schedule/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Easiest Schedule/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Waiting until week/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/did not return division assignments/i)).not.toBeInTheDocument();
+    for (const name of ['D1', 'D2', 'D3']) {
+      const heading = within(preseason).getByRole('heading', { name });
+      const card = heading.closest('.card');
+      expect(card).not.toBeNull();
+      if (card instanceof HTMLElement) {
+        expect(within(card).getAllByRole('listitem')).toHaveLength(4);
+      }
+    }
+    expect(screen.queryByRole('columnheader', { name: /^Seed$/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Standings Glossary/i)).not.toBeInTheDocument();
+  });
+
+  it('warns in preseason only when no roster has a division', async () => {
+    const zeroedWithoutDivisions = mockSleeperRosters.map((roster) => ({
+      ...roster,
+      division_id: undefined,
+      division: undefined,
+      settings: { ...roster.settings, division_id: undefined, wins: 0, losses: 0, ties: 0 },
+    }));
+    rostersSpy.mockResolvedValueOnce(zeroedWithoutDivisions);
+
+    render(<StandingsPage />);
+
+    const preseason = await screen.findByTestId('division-preseason');
+    expect(within(preseason).getByText(/did not return division assignments/i)).toBeInTheDocument();
+    expect(within(preseason).getByRole('heading', { name: 'Unassigned' })).toBeInTheDocument();
+  });
+
+  it('shows one waiting message instead of a division warning during early weeks', async () => {
+    const earlyWeek = mockSleeperRosters.map((roster) => ({
+      ...roster,
+      settings: {
+        ...roster.settings,
+        wins: MIN_GAMES_FOR_INSIGHTS - 1,
+        losses: 0,
+        ties: 0,
+      },
+    }));
+    rostersSpy.mockResolvedValueOnce(earlyWeek);
+
+    render(<StandingsPage />);
+
+    expect(
+      await screen.findAllByText(
+        new RegExp(`Waiting until week ${MIN_GAMES_FOR_INSIGHTS.toString()} to generate insights`),
+      ),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/did not return division assignments/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Toughest schedule/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /^Seed$/i })).toBeInTheDocument();
+  });
+
+  it('treats an unconfigured playoff_week_start of 0 as a 14-week season', async () => {
+    leagueSpy.mockResolvedValueOnce({
+      ...mockSleeperLeague,
+      settings: { playoff_week_start: 0 },
+    });
+    const earlyWeek = mockSleeperRosters.map((roster) => ({
+      ...roster,
+      settings: { ...roster.settings, wins: 2, losses: 0, ties: 0 },
+    }));
+    rostersSpy.mockResolvedValueOnce(earlyWeek);
+
+    render(<StandingsPage />);
+
+    const tables = await screen.findAllByRole('table');
+    const standingsTable = tables.find((table) =>
+      within(table).queryByRole('columnheader', { name: /^Seed$/i }),
+    );
+    expect(standingsTable).toBeDefined();
+    if (!standingsTable) return;
+    const dataRows = within(standingsTable)
+      .getAllByRole('row')
+      .filter((row) => within(row).queryAllByRole('cell').length > 0);
+    expect(dataRows).toHaveLength(mockSleeperRosters.length);
+    // Every team is 2-0 with 12 games left, so every best/worst range spans 1-12.
+    // Reading 0 literally would leave no games and pin each team to its seed.
+    dataRows.forEach((row) => {
+      expect(row).toHaveTextContent('1-12');
+    });
+  });
+
+  it("shows each team's division in the standings table", async () => {
+    render(<StandingsPage />);
+
+    const tables = await screen.findAllByRole('table');
+    const standingsTable = tables.find((table) =>
+      within(table).queryByRole('columnheader', { name: /^Seed$/i }),
+    );
+    expect(standingsTable).toBeDefined();
+    if (!standingsTable) return;
+    expect(
+      within(standingsTable).getByRole('columnheader', { name: /^Division$/i }),
+    ).toBeInTheDocument();
+    const row = within(standingsTable)
+      .getAllByRole('row')
+      .find((candidate) => within(candidate).queryByText(/Big Ol' TDs/i));
+    expect(row).toHaveTextContent(/Alpha/);
   });
 });
