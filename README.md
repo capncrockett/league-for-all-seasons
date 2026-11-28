@@ -14,7 +14,7 @@ Playoff visualization and bracket UI for a Sleeper dynasty league.
 ## Testing
 
 - Unit/integration: `cd frontend && npm test` (Jest + RTL, jsdom). See `TESTING.md` for roadmap.
-- E2E smoke: `cd frontend && npm run test:e2e` (Playwright). Configure base URL via `E2E_BASE_URL` in `.env` (root uses the deployed Vercel URL by default).
+- E2E smoke: `npm run test:e2e:local -w frontend` (Playwright) tests the checked-out code and starts Vite for you. Install browsers first with `npm run test:e2e:install -w frontend`. To test a deployment instead, run `npm run test:e2e -w frontend` with `E2E_BASE_URL` set (staging by default).
 
 ## Getting Started
 
