@@ -1,6 +1,8 @@
 import { screen, waitFor } from '@testing-library/react';
 import App from './App';
 import { renderWithRouter } from './test/testUtils';
+import * as sleeperApi from './api/sleeper';
+import { mockNFLState } from './test/fixtures/sleeper';
 
 // Mock pages to avoid real data fetching
 jest.mock('./pages/PlayoffsIfTodayPage', () => ({
@@ -27,15 +29,36 @@ jest.mock('./components/ThemeSelector', () => ({
 }));
 
 describe('App routing + nav', () => {
-  it('redirects "/" to "/playoffs/live" and highlights nav', async () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('lands "/" on Standings during the regular season', async () => {
+    jest.spyOn(sleeperApi, 'getNFLState').mockResolvedValue({ ...mockNFLState, week: 13 });
+    renderWithRouter(<App />, { route: '/' });
+
+    expect(await screen.findByText('Standings Page')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /standings/i })).toHaveClass('btn-active');
+    });
+  });
+
+  it('lands "/" on the live bracket once the playoffs start', async () => {
+    jest.spyOn(sleeperApi, 'getNFLState').mockResolvedValue({ ...mockNFLState, week: 15 });
     renderWithRouter(<App />, { route: '/' });
 
     expect(await screen.findByText('Live Playoffs Page')).toBeInTheDocument();
-
-    const playoffsLink = screen.getByRole('link', { name: /playoffs/i });
     await waitFor(() => {
-      expect(playoffsLink).toHaveClass('btn-active');
+      expect(screen.getByRole('link', { name: /^playoffs$/i })).toHaveClass('btn-active');
     });
+  });
+
+  it('lands "/" on Standings when the NFL state cannot load', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(sleeperApi, 'getNFLState').mockRejectedValue(new Error('offline'));
+    renderWithRouter(<App />, { route: '/' });
+
+    expect(await screen.findByText('Standings Page')).toBeInTheDocument();
   });
 
   it('renders requested route and nav state', () => {
@@ -50,10 +73,40 @@ describe('App routing + nav', () => {
     expect(matchupsLink).not.toHaveClass('btn-active');
   });
 
-  it('renders the draftboard route and highlights its nav item', () => {
+  it('loads the draftboard route on demand and highlights its nav item', async () => {
     renderWithRouter(<App />, { route: '/draftboard' });
 
-    expect(screen.getByText('Draftboard Page')).toBeInTheDocument();
+    expect(await screen.findByText('Draftboard Page')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /draftboard/i })).toHaveClass('btn-active');
+  });
+
+  it('keeps a tab active on nested paths', () => {
+    // No route matches this path yet; React Router warns about it.
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    renderWithRouter(<App />, { route: '/standings/glossary' });
+
+    expect(screen.getByRole('link', { name: /standings/i })).toHaveClass('btn-active');
+    expect(screen.getByRole('link', { name: /matchups/i })).not.toHaveClass('btn-active');
+  });
+
+  it('gives every nav link an accessible name', () => {
+    renderWithRouter(<App />, { route: '/standings' });
+
+    for (const name of ['Playoffs', 'If Today', 'Matchups', 'Draftboard', 'Standings']) {
+      expect(screen.getByRole('link', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('keeps commit metadata out of the footer', () => {
+    renderWithRouter(<App />, { route: '/standings' });
+
+    const footer = screen.getByRole('contentinfo');
+    expect(footer).toHaveTextContent(/Branch:\s*local/);
+    expect(footer).toHaveTextContent(/Environment:\s*development/);
+    expect(screen.getByRole('link', { name: /source on github/i })).toHaveAttribute(
+      'href',
+      'https://github.com/capncrockett/league-for-all-seasons',
+    );
+    expect(footer).not.toHaveTextContent(/SHA|Author|Message|Deploy|Project|Built/);
   });
 });
