@@ -28,6 +28,8 @@ npm run dev
 
 Development happens on purpose-named branches such as `feature/draftboard`, with small conventional commits and pull-request review before merging to `main`. Agents and contributors must follow the authoritative Git and verification rules in [`AGENTS.md`](./AGENTS.md).
 
+Releases use semantic versioning: the root `package.json` version is the release number, and work ships through `release/MAJOR.MINOR.PATCH` branches. See [`docs/versioning.md`](./docs/versioning.md) for how to choose the bump and cut a release.
+
 ## Playoff seeding
 
 - Playoffs begin Week 15 and conclude in Week 17.
