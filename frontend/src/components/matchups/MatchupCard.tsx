@@ -3,12 +3,19 @@
 import type { LiveMatchData, Team } from '../../models/fantasy';
 import { TeamAvatars } from '../common/TeamAvatars';
 
+/** Whether ESPN game status has loaded, so finished-starter counts are meaningful. */
+export type CompletionStatus = 'pending' | 'available' | 'unavailable';
+
+const COMPLETION_PLACEHOLDER: Record<Exclude<CompletionStatus, 'available'>, string> = {
+  pending: 'Checking starter status...',
+  unavailable: 'Starter status unavailable',
+};
+
 interface MatchupCardProps {
   live: LiveMatchData;
   teamA: Team | undefined;
   teamB: Team | undefined;
-  /** False when ESPN game status could not be loaded; hides finished-starter counts. */
-  completionAvailable?: boolean;
+  completionStatus?: CompletionStatus;
 }
 
 const formatRecord = (record: Team['record']): string => {
@@ -16,7 +23,12 @@ const formatRecord = (record: Team['record']): string => {
   return record.ties ? `${base}-${record.ties.toString()}` : base;
 };
 
-export function MatchupCard({ live, teamA, teamB, completionAvailable = true }: MatchupCardProps) {
+export function MatchupCard({
+  live,
+  teamA,
+  teamB,
+  completionStatus = 'available',
+}: MatchupCardProps) {
   return (
     <div className="card bg-base-200 shadow-md mb-4" data-testid="matchup-card">
       <div className="card-body p-4 gap-3">
@@ -58,9 +70,9 @@ export function MatchupCard({ live, teamA, teamB, completionAvailable = true }: 
                 {live.pointsA ? live.pointsA.toFixed(2) : '-'}
               </div>
               <div className="text-xs text-base-content/60">
-                {completionAvailable
+                {completionStatus === 'available'
                   ? `${live.playersFinishedA.toString()}/${live.startersA.toString()} finished`
-                  : 'Starter status unavailable'}
+                  : COMPLETION_PLACEHOLDER[completionStatus]}
               </div>
             </div>
           </div>
@@ -92,9 +104,9 @@ export function MatchupCard({ live, teamA, teamB, completionAvailable = true }: 
               <div className="text-2xl font-bold">{teamB ? live.pointsB.toFixed(2) : '-'}</div>
               {teamB && (
                 <div className="text-xs text-base-content/60">
-                  {completionAvailable
+                  {completionStatus === 'available'
                     ? `${live.playersFinishedB.toString()}/${live.startersB.toString()} finished`
-                    : 'Starter status unavailable'}
+                    : COMPLETION_PLACEHOLDER[completionStatus]}
                 </div>
               )}
             </div>

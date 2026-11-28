@@ -4,6 +4,7 @@ import { MatchupsPage } from './MatchupsPage';
 import { server } from '../test/server';
 import { errorHandlers } from '../test/mocks/handlers';
 import { mockSleeperMatchupsWeek13 } from '../test/fixtures/sleeper';
+import { mockESPNScoreboard } from '../test/fixtures/espn';
 
 const SLEEPER_BASE = 'https://api.sleeper.app/v1';
 const ESPN_BASE = 'https://site.api.espn.com';
@@ -40,6 +41,32 @@ describe('MatchupsPage', () => {
     expect(
       await screen.findByText(/Sleeper API error/i),
     ).toBeInTheDocument();
+  });
+
+  it('shows Sleeper scores without waiting for ESPN game status', async () => {
+    let releaseEspn: () => void = () => undefined;
+    const espnGate = new Promise<void>((resolve) => {
+      releaseEspn = resolve;
+    });
+    server.use(
+      http.get(`${ESPN_BASE}/apis/site/v2/sports/football/nfl/scoreboard`, async () => {
+        await espnGate;
+        return HttpResponse.json(mockESPNScoreboard);
+      }),
+    );
+
+    render(<MatchupsPage />);
+
+    // Scores render and loading ends while ESPN is still pending.
+    expect(await screen.findByText('82.15')).toBeInTheDocument(); // week 13 fixture score
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Checking starter status...').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/\d+\/\d+ finished/)).not.toBeInTheDocument();
+
+    releaseEspn();
+
+    expect((await screen.findAllByText(/\d+\/\d+ finished/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Checking starter status...')).not.toBeInTheDocument();
   });
 
   it('keeps Sleeper scores and warns when ESPN game status fails', async () => {
