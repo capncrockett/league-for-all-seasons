@@ -30,6 +30,9 @@ jobs:
       - name: Check documentation links and branding
         run: npm run docs:check
 
+      - name: Check formatting (Prettier)
+        run: npm run format
+
       - name: Run ESLint (frontend and backend)
         run: npm run lint
 

@@ -17,6 +17,11 @@
     "verify": "node scripts/verify.mjs",
     "verify:quick": "node scripts/verify.mjs --quick",
     "lint": "npm run lint -w frontend && npm run lint -w backend",
-    "typecheck": "npm run typecheck -w frontend && npm run typecheck -w backend"
+    "typecheck": "npm run typecheck -w frontend && npm run typecheck -w backend",
+    "format": "prettier . --check",
+    "format:write": "prettier . --write"
+  },
+  "devDependencies": {
+    "prettier": "^3.7.3"
   }
 }

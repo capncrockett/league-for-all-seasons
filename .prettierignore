@@ -1,0 +1,13 @@
+# Dependencies, builds, and test output
+node_modules
+dist
+coverage
+.vite
+test-results
+playwright-report
+blob-report
+
+# Lockfiles and generated data, written by npm and the backend fetch scripts
+package-lock.json
+frontend/src/data/*.json
+backend/data
