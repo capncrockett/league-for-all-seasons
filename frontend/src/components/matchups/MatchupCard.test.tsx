@@ -86,6 +86,22 @@ describe('MatchupCard', () => {
     expect(screen.getByText(/score manually set by the commissioner/i)).toBeInTheDocument();
   });
 
+  it.each([
+    ['Team A', { pointsA: 0, pointsAEdited: true }],
+    ['Team B', { pointsB: 0, pointsBEdited: true }],
+  ])('shows a commissioner override to zero for %s as 0.00*', (_side, override) => {
+    render(
+      <MatchupCard
+        live={{ ...mockLiveMatchData, ...override }}
+        teamA={mockTeamA}
+        teamB={mockTeamB}
+      />,
+    );
+
+    const mark = screen.getByLabelText('Manually set by the commissioner');
+    expect(mark.parentElement).toHaveTextContent('0.00*');
+  });
+
   it('shows finished players count', () => {
     render(<MatchupCard live={mockLiveMatchData} teamA={mockTeamA} teamB={mockTeamB} />);
 
@@ -148,7 +164,7 @@ describe('MatchupCard', () => {
     expect(screen.getByText('8-3-2')).toBeInTheDocument();
   });
 
-  it('shows zero points as dash when pointsA is 0', () => {
+  it('shows a real score of zero as 0.00, like the opponent side', () => {
     const noPointsMatch: LiveMatchData = {
       ...mockLiveMatchData,
       pointsA: 0,
@@ -156,7 +172,6 @@ describe('MatchupCard', () => {
 
     render(<MatchupCard live={noPointsMatch} teamA={mockTeamA} teamB={mockTeamB} />);
 
-    // 0 is falsy, so it shows '-'
-    expect(screen.getByText('-')).toBeInTheDocument();
+    expect(screen.getByText('0.00')).toBeInTheDocument();
   });
 });
