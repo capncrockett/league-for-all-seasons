@@ -1,6 +1,6 @@
 # Playoff and bye odds: independent check (2026-11-28)
 
-How the Playoffs and Bye columns on Standings (#16) were checked against live data. The approach follows grundle-ball's `docs/investigations/2026-11-27-grundle-playoff-odds`.
+How the Playoffs and Bye columns on Standings (#16) were checked against live data. The approach follows the playoff-odds investigation in grundle-ball (its `docs/investigations/`, dated 2026-11-27).
 
 ## What the app computes
 
