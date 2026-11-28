@@ -6,7 +6,11 @@ import {
   computeSeeds,
   scheduledGamesFromMatchups,
 } from './sleeperTransforms';
-import { mockSleeperUsers, mockSleeperRosters, mockSleeperMatchupsWeek13 } from '../test/fixtures/sleeper';
+import {
+  mockSleeperUsers,
+  mockSleeperRosters,
+  mockSleeperMatchupsWeek13,
+} from '../test/fixtures/sleeper';
 import type { SleeperMatchup } from '../api/sleeper';
 
 describe('sleeperTransforms', () => {
@@ -15,7 +19,7 @@ describe('sleeperTransforms', () => {
       const teams = mergeRostersAndUsersToTeams(mockSleeperRosters, mockSleeperUsers);
 
       expect(teams).toHaveLength(12);
-      expect(teams[0].teamName).toBe('Big Ol\' TDs');
+      expect(teams[0].teamName).toBe("Big Ol' TDs");
       expect(teams[0].ownerDisplayName).toBe('Joe Champion');
       expect(teams[0].sleeperRosterId).toBe(1);
       expect(teams[0].record).toEqual({ wins: 11, losses: 2, ties: 0 });
@@ -96,8 +100,22 @@ describe('sleeperTransforms', () => {
     it('shows a commissioner-edited score (custom_points) and flags it', () => {
       // Sleeper keeps the computed score in `points` and the override in `custom_points`.
       const paired = pairMatchups(5, [
-        { roster_id: 3, matchup_id: 2, points: 135.8, custom_points: 113.98, starters: [], players: [] },
-        { roster_id: 7, matchup_id: 2, points: 101.2, custom_points: null, starters: [], players: [] },
+        {
+          roster_id: 3,
+          matchup_id: 2,
+          points: 135.8,
+          custom_points: 113.98,
+          starters: [],
+          players: [],
+        },
+        {
+          roster_id: 7,
+          matchup_id: 2,
+          points: 101.2,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
       ]);
 
       expect(paired[0].pointsA).toBe(113.98);

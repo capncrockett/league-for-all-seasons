@@ -10,9 +10,7 @@ const config: Config = {
     '^(\\.{1,2}/.*)\\.js$': '$1',
     '@vercel/speed-insights/react': '<rootDir>/src/test/__mocks__/speedInsights.tsx',
   },
-  transformIgnorePatterns: [
-    'node_modules/(?!(msw|@mswjs|until-async)/)',
-  ],
+  transformIgnorePatterns: ['node_modules/(?!(msw|@mswjs|until-async)/)'],
   testPathIgnorePatterns: ['<rootDir>/tests/e2e/'],
   setupFilesAfterEnv: ['<rootDir>/src/test/setupTests.ts'],
   transform: {
