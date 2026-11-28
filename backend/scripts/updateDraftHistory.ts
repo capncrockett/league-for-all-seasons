@@ -70,7 +70,9 @@ export function archiveDraftSeason(
   rosters: SleeperRoster[],
 ): ArchivedDraftSeason {
   return {
+    id: draft.season,
     season: draft.season,
+    source: 'sleeper',
     leagueId,
     draftId: draft.draft_id,
     // Every archived Sleeper draft is a rookie draft; the migration draft is skipped below.

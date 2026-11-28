@@ -62,4 +62,27 @@ describe('buildDraftBoardSlots', () => {
 
     expect(board[2]).toMatchObject({ originalRosterId: 4, ownerRosterId: 4, isTraded: false });
   });
+
+  it('reverses even rounds of a snake draft, so each column stays with one team', () => {
+    const snake: SleeperDraft = { ...draft, type: 'snake', status: 'complete' };
+    const snakePicks = [1, 2, 3, 4, 5, 6].map((pickNo) => ({
+      ...picks[0],
+      pick_no: pickNo,
+      player_id: `player-${pickNo.toString()}`,
+      // The team in column c picks c-th in round 1 and (4 - c)-th in round 2.
+      roster_id: snake.slot_to_roster_id[String(pickNo <= 3 ? pickNo : 7 - pickNo)],
+    }));
+
+    const board = buildDraftBoardSlots(snake, snakePicks, []);
+
+    expect(board.map((slot) => [slot.round, slot.slot, slot.pick?.pick_no])).toEqual([
+      [1, 1, 1],
+      [1, 2, 2],
+      [1, 3, 3],
+      [2, 1, 6],
+      [2, 2, 5],
+      [2, 3, 4],
+    ]);
+    expect(board.some((slot) => slot.isTraded)).toBe(false);
+  });
 });

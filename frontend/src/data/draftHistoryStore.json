@@ -1,7 +1,9 @@
 {
   "seasons": [
     {
+      "id": "2025",
       "season": "2025",
+      "source": "sleeper",
       "leagueId": "1225292474453336064",
       "draftId": "1225292474465923072",
       "kind": "rookie",
@@ -628,7 +630,9 @@
       ]
     },
     {
+      "id": "2024",
       "season": "2024",
+      "source": "sleeper",
       "leagueId": "1076231811723808768",
       "draftId": "1076231811723808769",
       "kind": "rookie",

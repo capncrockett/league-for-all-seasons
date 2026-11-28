@@ -6,6 +6,7 @@ export type ArchivedDraftPick = {
   slot: number;
   /** Roster that made the pick. Differs from the slot's roster when the pick was traded. */
   rosterId: number;
+  /** A Sleeper player id when one matched, so the board can show a headshot. */
   playerId: string;
   firstName: string | null;
   lastName: string | null;
@@ -15,22 +16,32 @@ export type ArchivedDraftPick = {
 
 /** A franchise as it was named that season. */
 export type ArchivedDraftTeam = {
+  /** The Sleeper roster id; Fleaflicker franchises use the Sleeper roster that continued them. */
   rosterId: number;
   teamName: string;
+  /** Empty when the source lists no manager for the team that season. */
   managerName: string;
   avatarUrl: string | null;
 };
 
 export type ArchivedDraftSeason = {
+  /** URL key under /draftboard/: the season for a rookie draft, `<season>-startup` for a startup. */
+  id: string;
   season: string;
+  /** Sleeper from 2024 on; Fleaflicker through 2023, before the league moved. */
+  source: 'sleeper' | 'fleaflicker';
   leagueId: string;
   draftId: string;
-  /** Every archived draft is a rookie draft so far. */
-  kind: 'rookie';
+  kind: 'startup' | 'rookie';
   type: 'linear' | 'snake' | 'auction';
   rounds: number;
   teams: number;
-  slotToRosterId: Record<string, number>;
+  /**
+   * The roster that owned each draft slot (column). Null when the source doesn't record
+   * pick ownership and the order changed between rounds: the board then shows picks in
+   * the order they were made, each labeled with the team that made it.
+   */
+  slotToRosterId: Record<string, number> | null;
   franchises: ArchivedDraftTeam[];
   picks: ArchivedDraftPick[];
 };

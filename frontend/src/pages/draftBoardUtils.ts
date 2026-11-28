@@ -18,9 +18,12 @@ export function buildDraftBoardSlots(
   const picksByNumber = new Map(picks.map((pick) => [pick.pick_no, pick]));
   const slots: DraftBoardSlot[] = [];
 
+  const { teams } = draft.settings;
   for (let round = 1; round <= draft.settings.rounds; round += 1) {
-    for (let slot = 1; slot <= draft.settings.teams; slot += 1) {
-      const pickNumber = (round - 1) * draft.settings.teams + slot;
+    for (let slot = 1; slot <= teams; slot += 1) {
+      // A snake draft runs right to left in even rounds, so a column's pick comes later.
+      const placeInRound = draft.type === 'snake' && round % 2 === 0 ? teams + 1 - slot : slot;
+      const pickNumber = (round - 1) * teams + placeInRound;
       const originalRosterId = draft.slot_to_roster_id[String(slot)];
       const trade = tradedPicks.find(
         (item) =>

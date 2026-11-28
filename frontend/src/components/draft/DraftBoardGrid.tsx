@@ -24,6 +24,11 @@ type DraftBoardGridProps = {
   teamByRosterId: Map<number, DraftBoardTeam>;
   currentPick: number;
   completed: boolean;
+  /**
+   * Columns are the picks of each round in order rather than teams, for archived drafts
+   * whose source doesn't record slot owners. Every pick then names the manager who made it.
+   */
+  pickOrder?: boolean;
 };
 
 /** The Sleeper-style board: one header per draft slot, then every pick in order. */
@@ -33,12 +38,23 @@ export function DraftBoardGrid({
   teamByRosterId,
   currentPick,
   completed,
+  pickOrder = false,
 }: DraftBoardGridProps) {
   return (
     <>
       <div className="overflow-x-auto pb-3">
         <div className="grid min-w-[1120px] grid-cols-12 gap-1.5 text-left">
           {Array.from({ length: draft.settings.teams }, (_, index) => index + 1).map((slot) => {
+            if (pickOrder) {
+              return (
+                <div
+                  key={slot}
+                  className="flex min-w-0 items-center justify-center rounded-md bg-neutral px-1.5 py-2 text-center text-[10px] font-extrabold text-neutral-content shadow-sm"
+                >
+                  Pick {slot}
+                </div>
+              );
+            }
             const originalRosterId = draft.slot_to_roster_id[String(slot)];
             const originalTeam = teamByRosterId.get(originalRosterId);
             return (
@@ -63,7 +79,7 @@ export function DraftBoardGrid({
                 >
                   {originalTeam?.name ?? `Roster ${originalRosterId.toString()}`}
                 </div>
-                {originalTeam && (
+                {originalTeam?.owner && (
                   <div
                     className="mt-0.5 w-full truncate text-[8px] leading-tight opacity-55"
                     title={originalTeam.owner}
@@ -111,15 +127,34 @@ export function DraftBoardGrid({
                           </h2>
                         )}
                         <span className="ml-auto shrink-0 text-[10px] font-bold opacity-60">
-                          {round}.{slot.slot.toString().padStart(2, '0')}
+                          {/* The pick's place in its round, which differs from the column in a snake draft's even rounds. */}
+                          {round}.
+                          {(((slot.pickNumber - 1) % draft.settings.teams) + 1)
+                            .toString()
+                            .padStart(2, '0')}
                         </span>
                       </div>
                       <div className="row-start-2 flex min-w-0 items-end gap-1">
-                        <div className="min-w-0 flex-1 truncate text-[9px] font-bold leading-tight opacity-75">
+                        <div
+                          className="min-w-0 flex-1 truncate text-[9px] font-bold leading-tight opacity-75"
+                          title={
+                            pickOrder && slot.pick && team
+                              ? `Picked by ${team.name}${team.owner ? ` (${team.owner})` : ''}`
+                              : undefined
+                          }
+                        >
                           {isOnClock
                             ? 'On the Clock'
                             : slot.pick
-                              ? `${position || '—'} · ${slot.pick.metadata.team || 'TBD'}`
+                              ? [
+                                  position || '—',
+                                  pickOrder
+                                    ? team?.owner || team?.name
+                                    : // Archives may not know a player's NFL team at draft time.
+                                      slot.pick.metadata.team || (completed ? null : 'TBD'),
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')
                               : ''}
                         </div>
                         {slot.isTraded && team ? (
