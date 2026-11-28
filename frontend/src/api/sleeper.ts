@@ -105,6 +105,53 @@ export interface SleeperPlayoffMatchup {
   p?: number | null;
 }
 
+export type SleeperDraftStatus = 'pre_draft' | 'drafting' | 'paused' | 'complete';
+
+export interface SleeperDraft {
+  draft_id: string;
+  league_id: string;
+  season: string;
+  status: SleeperDraftStatus;
+  type: 'linear' | 'snake' | 'auction';
+  start_time?: number;
+  last_picked?: number;
+  settings: {
+    rounds: number;
+    teams: number;
+    [key: string]: number;
+  };
+  slot_to_roster_id: Record<string, number>;
+  metadata?: Record<string, string | undefined>;
+}
+
+export interface SleeperDraftPickMetadata {
+  first_name?: string;
+  last_name?: string;
+  position?: string;
+  team?: string;
+  [key: string]: string | undefined;
+}
+
+export interface SleeperDraftPick {
+  draft_id: string;
+  draft_slot: number;
+  pick_no: number;
+  round: number;
+  picked_by: string;
+  player_id: string;
+  roster_id: number;
+  metadata: SleeperDraftPickMetadata;
+  is_keeper?: boolean | null;
+}
+
+export interface SleeperTradedPick {
+  season: string;
+  round: number;
+  roster_id: number;
+  owner_id: number;
+  previous_owner_id: number;
+}
+
 export interface SleeperPlayerProjection {
   player_id: string;
   stats: {
@@ -178,6 +225,18 @@ export async function getWinnersBracket(leagueId: string): Promise<SleeperPlayof
 
 export async function getLosersBracket(leagueId: string): Promise<SleeperPlayoffMatchup[]> {
   return sleeperFetch<SleeperPlayoffMatchup[]>(`/league/${leagueId}/losers_bracket`, true);
+}
+
+export async function getDraft(draftId: string): Promise<SleeperDraft> {
+  return sleeperFetch<SleeperDraft>(`/draft/${draftId}`, true);
+}
+
+export async function getDraftPicks(draftId: string): Promise<SleeperDraftPick[]> {
+  return sleeperFetch<SleeperDraftPick[]>(`/draft/${draftId}/picks`, true);
+}
+
+export async function getTradedPicks(leagueId: string): Promise<SleeperTradedPick[]> {
+  return sleeperFetch<SleeperTradedPick[]>(`/league/${leagueId}/traded_picks`, true);
 }
 
 export async function getPlayerProjections(

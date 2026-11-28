@@ -5,6 +5,7 @@ import { MatchupsPage } from './pages/MatchupsPage';
 import PlayoffsIfTodayPage from './pages/PlayoffsIfTodayPage';
 import PlayoffsLivePage from './pages/PlayoffsLivePage';
 import { StandingsPage } from './pages/StandingsPage';
+import { DraftBoardPage } from './pages/DraftBoardPage';
 
 type NavLinkProps = {
   to: string;
@@ -19,11 +20,12 @@ function NavLink({ to, label, icon }: NavLinkProps) {
   return (
     <Link
       to={to}
-      className={`btn btn-ghost btn-sm ${isActive ? 'btn-active font-semibold' : 'opacity-80'}`}
+      aria-label={label}
+      className={`btn btn-ghost btn-sm px-2 sm:px-3 ${isActive ? 'btn-active font-semibold' : 'opacity-80'}`}
     >
       <span className="flex items-center gap-1">
         {icon}
-        <span className="hidden sm:inline">{label}</span>
+        <span className="hidden lg:inline">{label}</span>
       </span>
     </Link>
   );
@@ -94,12 +96,13 @@ export default function App() {
       <header className="navbar bg-base-100 shadow-md">
         <div className="navbar-start">
           <span className="btn btn-ghost normal-case text-sm sm:text-xl font-bold">
-            <span className="hidden sm:inline">League For All Seasons Playoffs</span>
-            <span className="sm:hidden">LFAS Playoffs</span>
+            <span className="hidden xl:inline">League For All Seasons Playoffs</span>
+            <span className="hidden sm:inline xl:hidden">LFAS Playoffs</span>
+            <span className="sm:hidden">LFAS</span>
           </span>
         </div>
         <div className="navbar-center">
-          <nav className="flex gap-1 sm:gap-2">
+          <nav className="flex gap-0.5 sm:gap-2">
             <NavLink
               to="/playoffs/live"
               label="Playoffs"
@@ -149,6 +152,15 @@ export default function App() {
               }
             />
             <NavLink
+              to="/draftboard"
+              label="Draftboard"
+              icon={
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6M9 8h6m2-5H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V5a2 2 0 00-2-2z" />
+                </svg>
+              }
+            />
+            <NavLink
               to="/standings"
               label="Standings"
               icon={
@@ -177,6 +189,7 @@ export default function App() {
           <Route path="/playoffs/if-today" element={<PlayoffsIfTodayPage />} />
           <Route path="/playoffs/live" element={<PlayoffsLivePage />} />
           <Route path="/standings" element={<StandingsPage />} />
+          <Route path="/draftboard" element={<DraftBoardPage />} />
         </Routes>
       </main>
 
