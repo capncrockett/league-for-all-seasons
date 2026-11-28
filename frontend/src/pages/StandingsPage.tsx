@@ -5,7 +5,7 @@ import { getLeague, getLeagueRosters, getLeagueUsers } from '../api/sleeper';
 import { mergeRostersAndUsersToTeams, computeSeeds } from '../utils/sleeperTransforms';
 import type { Team } from '../models/fantasy';
 import { TeamAvatars } from '../components/common/TeamAvatars';
-import { computeStandingsInsights } from './standingsInsights';
+import { computeStandingsInsights, MIN_GAMES_FOR_INSIGHTS } from './standingsInsights';
 import { STANDINGS_GLOSSARY } from './narratives.tsx';
 import {
   findMatchupForTeam,
@@ -17,9 +17,63 @@ import {
 import type { MatchupHistoryScope } from '../data/matchupHistoryTypes';
 import { LEAGUE_ID } from '../config/league';
 
+const InsightChip = ({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+}) => (
+  <span
+    className="badge badge-outline gap-1 py-3 h-auto max-w-full cursor-help"
+    role="listitem"
+    title={detail}
+  >
+    <span className="font-semibold text-base-content/70">{label}:</span>
+    <span className="truncate">{value}</span>
+  </span>
+);
+
 const formatRecord = (record: Team['record']): string => {
   const base = `${record.wins.toString()}-${record.losses.toString()}`;
   return record.ties ? `${base}-${record.ties.toString()}` : base;
+};
+
+const gamesPlayedBy = (team: Team): number =>
+  team.record.wins + team.record.losses + team.record.ties;
+
+type DivisionRosterGroup = {
+  divisionId: number | null;
+  divisionName: string;
+  divisionAvatarUrl: string | null;
+  members: Team[];
+};
+
+const groupTeamsByDivision = (teams: Team[]): DivisionRosterGroup[] => {
+  const grouped = teams.reduce((groups, team) => {
+    const key = team.divisionId ?? -1;
+    const members = groups.get(key) ?? [];
+    members.push(team);
+    groups.set(key, members);
+    return groups;
+  }, new Map<number, Team[]>());
+
+  return Array.from(grouped.entries())
+    .map(([divisionId, members]) => ({
+      divisionId: divisionId === -1 ? null : divisionId,
+      divisionName:
+        members[0]?.divisionName ??
+        (divisionId === -1 ? 'Unassigned' : `Division ${divisionId.toString()}`),
+      divisionAvatarUrl: members[0]?.divisionAvatarUrl ?? null,
+      members: [...members].sort((a, b) => a.teamName.localeCompare(b.teamName)),
+    }))
+    .sort((a, b) => {
+      if (a.divisionId === null) return 1;
+      if (b.divisionId === null) return -1;
+      return a.divisionId - b.divisionId;
+    });
 };
 
 export function StandingsPage() {
@@ -179,8 +233,10 @@ export function StandingsPage() {
           getLeagueRosters(LEAGUE_ID),
         ]);
 
+        // Sleeper reports an unconfigured playoff start as 0, not a missing field.
         const totalWeeks =
-          typeof league.settings.playoff_week_start === 'number'
+          typeof league.settings.playoff_week_start === 'number' &&
+          league.settings.playoff_week_start > 0
             ? Math.max(1, league.settings.playoff_week_start - 1)
             : 14;
         setRegularSeasonWeeks(totalWeeks);
@@ -188,9 +244,10 @@ export function StandingsPage() {
         setHistoryScope(Number.isFinite(season) ? { leagueId: LEAGUE_ID, season } : null);
 
         const merged = mergeRostersAndUsersToTeams(rosters, users, league);
-        const withSeeds = computeSeeds(merged);
+        // Before Week 1 there are no records to seed from; keep Sleeper's order.
+        const hasCompletedGames = merged.some((team) => gamesPlayedBy(team) > 0);
 
-        setTeams(withSeeds);
+        setTeams(hasCompletedGames ? computeSeeds(merged) : merged);
       } catch (err) {
         console.error(err);
         setError(err instanceof Error ? err.message : 'Unknown error');
@@ -213,12 +270,20 @@ export function StandingsPage() {
   }, [latestCompletedWeek, storedMatchups]);
 
   const insights = computeStandingsInsights(teams);
+  const hasDivisionData = teams.some((team) => team.divisionId !== null);
+  const hasStandingsData = teams.some((team) => gamesPlayedBy(team) > 0);
+  const preseasonDivisions = useMemo(() => groupTeamsByDivision(teams), [teams]);
+  const season = historyScope?.season ?? null;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">
       <h1 className="text-2xl font-bold mb-2">Standings</h1>
       <p className="text-sm text-base-content/60 mb-4">
-        Live seeds derived from Sleeper rosters and records.
+        {season === null
+          ? 'Live standings and division assignments from Sleeper.'
+          : hasStandingsData
+            ? 'Live seeds derived from Sleeper rosters and records.'
+            : `${season.toString()} preseason divisions from Sleeper. Live standings begin when Week 1 results are complete.`}
       </p>
 
       {isLoading && (
@@ -239,80 +304,122 @@ export function StandingsPage() {
 
       {!isLoading && !error && teams.length > 0 && (
         <>
-          {insights && (
-            <div className="grid gap-3 md:grid-cols-2 mb-4">
-              <div className="card bg-base-200">
-                <div className="card-body p-4">
-                  <h3 className="card-title text-sm">Toughest Schedule (PA)</h3>
-                  <p className="text-sm">
-                    {insights.toughestSchedule.teamName} is eating{' '}
-                    {insights.toughestSchedule.paPerGame.toFixed(1)} PA per week (league avg{' '}
-                    {insights.leagueAvgPaPerGame.toFixed(1)}).
-                  </p>
-                </div>
-              </div>
-              <div className="card bg-base-200">
-                <div className="card-body p-4">
-                  <h3 className="card-title text-sm">Easiest Schedule (PA)</h3>
-                  <p className="text-sm">
-                    {insights.easiestSchedule.teamName} sees only{' '}
-                    {insights.easiestSchedule.paPerGame.toFixed(1)} PA per week.
-                  </p>
-                </div>
-              </div>
-              <div className="card bg-base-200">
-                <div className="card-body p-4">
-                  <h3 className="card-title text-sm">Luckiest Record</h3>
-                  <p className="text-sm">
-                    {insights.luckiestRecord.teamName} is seeded #
-                    {insights.luckiestRecord.standingRank} but sits #
-                    {insights.luckiestRecord.pfRank} in PF (diff{' '}
-                    {insights.luckiestRecord.fortuneScore}). Low PA and timing are doing work.
-                  </p>
-                </div>
-              </div>
-              <div className="card bg-base-200">
-                <div className="card-body p-4">
-                  <h3 className="card-title text-sm">Unluckiest Record</h3>
-                  <p className="text-sm">
-                    {insights.unluckiestRecord.teamName} owns #{insights.unluckiestRecord.pfRank} PF
-                    but is seeded #{insights.unluckiestRecord.standingRank} (diff{' '}
-                    {insights.unluckiestRecord.fortuneScore}). Running into weekly hammers.
-                  </p>
-                </div>
-              </div>
+          {insights ? (
+            <div className="flex flex-wrap gap-2 mb-4" role="list" aria-label="Standings notes">
+              <InsightChip
+                label="Toughest schedule"
+                value={insights.toughestSchedule.teamName}
+                detail={`${insights.toughestSchedule.teamName} is eating ${insights.toughestSchedule.paPerGame.toFixed(1)} PA per week (league avg ${insights.leagueAvgPaPerGame.toFixed(1)}).`}
+              />
+              <InsightChip
+                label="Easiest schedule"
+                value={insights.easiestSchedule.teamName}
+                detail={`${insights.easiestSchedule.teamName} sees only ${insights.easiestSchedule.paPerGame.toFixed(1)} PA per week.`}
+              />
+              <InsightChip
+                label="Luckiest"
+                value={insights.luckiestRecord.teamName}
+                detail={`Seeded #${insights.luckiestRecord.standingRank.toString()} but sits #${insights.luckiestRecord.pfRank.toString()} in PF (diff ${insights.luckiestRecord.fortuneScore.toString()}). Low PA and timing are doing work.`}
+              />
+              <InsightChip
+                label="Unluckiest"
+                value={insights.unluckiestRecord.teamName}
+                detail={`Owns #${insights.unluckiestRecord.pfRank.toString()} PF but is seeded #${insights.unluckiestRecord.standingRank.toString()} (diff ${insights.unluckiestRecord.fortuneScore.toString()}). Running into weekly hammers.`}
+              />
             </div>
+          ) : (
+            hasStandingsData && (
+              <p className="text-sm text-base-content/60 mb-4">
+                Waiting until week {MIN_GAMES_FOR_INSIGHTS} to generate insights...
+              </p>
+            )
           )}
-          {insights?.hasDivisionData ? (
-            <>
-              <div className="grid gap-3 md:grid-cols-2 mb-4">
-                <div className="card bg-base-200">
-                  <div className="card-body p-4">
-                    <h3 className="card-title text-sm">Highest-Scoring Division</h3>
-                    <div className="text-sm inline-flex items-center gap-2">
-                      <span>
-                        {insights.highestAvgPfDivision?.divisionName ?? 'Division unknown'} is
-                        averaging {insights.highestAvgPfDivision?.avgPfPerGame.toFixed(1) ?? '—'} PF
-                        per week; top seed is{' '}
-                        {insights.highestAvgPfDivision?.topSeed.teamName ?? '—'}.
-                      </span>
-                    </div>
-                  </div>
+          {!hasStandingsData ? (
+            <section aria-labelledby="preseason-divisions-heading" data-testid="division-preseason">
+              {!hasDivisionData && (
+                <div className="alert alert-warning mb-4">
+                  <span>Sleeper did not return division assignments for any roster.</span>
                 </div>
-                <div className="card bg-base-200">
-                  <div className="card-body p-4">
-                    <h3 className="card-title text-sm">Softest Division (PA)</h3>
-                    <div className="text-sm inline-flex items-center gap-2">
-                      <span>
-                        {insights.lowestAvgPaDivision?.divisionName ?? 'Division unknown'} is seeing
-                        only {insights.lowestAvgPaDivision?.avgPaPerGame.toFixed(1) ?? '—'} PA per
-                        week.
-                      </span>
-                    </div>
-                  </div>
-                </div>
+              )}
+              <div className="mb-4">
+                <h2 id="preseason-divisions-heading" className="text-lg font-semibold">
+                  {season === null ? '' : `${season.toString()} `}Preseason Divisions
+                </h2>
+                <p className="text-sm text-base-content/60">
+                  Division assignments are live. Seeds, ranges, and performance stats will appear
+                  once completed games create real standings.
+                </p>
               </div>
-              <div className="overflow-auto overscroll-x-contain touch-pan-y max-h-[60vh] mb-6 border border-base-300 rounded-lg">
+              <div className="grid gap-4 md:grid-cols-3">
+                {preseasonDivisions.map((division) => (
+                  <div
+                    key={division.divisionId ?? 'unassigned'}
+                    className="card border border-base-300 bg-base-200"
+                  >
+                    <div className="card-body gap-3 p-4">
+                      <div className="flex items-center gap-3">
+                        {division.divisionAvatarUrl ? (
+                          <div className="avatar">
+                            <div className="w-10 rounded">
+                              <img src={division.divisionAvatarUrl} alt="" />
+                            </div>
+                          </div>
+                        ) : null}
+                        <div>
+                          <h3 className="card-title text-base">{division.divisionName}</h3>
+                          <p className="text-xs text-base-content/60">
+                            {division.members.length}{' '}
+                            {division.members.length === 1 ? 'team' : 'teams'}
+                          </p>
+                        </div>
+                      </div>
+                      <ul className="divide-y divide-base-300">
+                        {division.members.map((team) => (
+                          <li
+                            key={team.sleeperRosterId}
+                            className="flex items-center gap-2 py-2 first:pt-0 last:pb-0"
+                          >
+                            <TeamAvatars
+                              teamName={team.teamName}
+                              teamAvatarUrl={team.teamAvatarUrl}
+                              userAvatarUrl={team.userAvatarUrl}
+                              userDisplayName={team.ownerDisplayName}
+                              showUserAvatar={false}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-medium">{team.teamName}</div>
+                              <div className="truncate text-xs text-base-content/60">
+                                {team.ownerDisplayName}
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : !hasDivisionData ? (
+            <div className="alert alert-warning mb-4">
+              <span>Sleeper did not return division assignments for any roster.</span>
+            </div>
+          ) : insights ? (
+            <>
+              <div className="flex flex-wrap gap-2 mb-4" role="list" aria-label="Division notes">
+                <InsightChip
+                  label="Top division"
+                  value={insights.highestAvgPfDivision?.divisionName ?? 'Division unknown'}
+                  detail={`${insights.highestAvgPfDivision?.divisionName ?? 'Division unknown'} is averaging ${insights.highestAvgPfDivision?.avgPfPerGame.toFixed(1) ?? '—'} PF per week; top seed is ${insights.highestAvgPfDivision?.topSeed.teamName ?? '—'}.`}
+                />
+                <InsightChip
+                  label="Softest division"
+                  value={insights.lowestAvgPaDivision?.divisionName ?? 'Division unknown'}
+                  detail={`${insights.lowestAvgPaDivision?.divisionName ?? 'Division unknown'} is seeing only ${insights.lowestAvgPaDivision?.avgPaPerGame.toFixed(1) ?? '—'} PA per week.`}
+                />
+              </div>
+              <div className="overflow-auto overscroll-x-contain touch-pan-x touch-pan-y max-h-[60vh] mb-6 border border-base-300 rounded-lg">
                 <table className="table table-compact w-full">
                   <thead className="sticky top-0 z-10 bg-base-200">
                     <tr>
@@ -351,113 +458,113 @@ export function StandingsPage() {
                 </table>
               </div>
             </>
-          ) : (
-            <div className="alert alert-warning mb-4">
-              <span>
-                Division data unavailable from Sleeper for this league (no division IDs/names
-                found).
-              </span>
-            </div>
-          )}
-          <div className="overflow-auto overscroll-x-contain touch-pan-y max-h-[70vh]">
-            <table className="table table-zebra w-full">
-              <thead className="sticky top-0 z-10 bg-base-200">
-                <tr>
-                  <th>Seed</th>
-                  <th>Team</th>
-                  <th>B/W</th>
-                  <th>Owner</th>
-                  <th>Record</th>
-                  <th>Points For</th>
-                  <th>Points Against</th>
-                  <th>Avg PF/Week</th>
-                  <th>PA/PF</th>
-                </tr>
-              </thead>
-              <tbody>
-                {teams.map((team) => {
-                  const gamesPlayed = team.record.wins + team.record.losses + team.record.ties;
-                  const avgPoints = gamesPlayed > 0 ? team.pointsFor / gamesPlayed : 0;
-                  const paPfRatio = team.pointsFor > 0 ? team.pointsAgainst / team.pointsFor : null;
-                  const bw = bestWorstRange(team, teams, marginByTeam, latestCompletedWeek);
-
-                  return (
-                    <tr key={team.sleeperRosterId}>
-                      <td className="font-semibold">{team.seed ?? team.rank}</td>
-                      <td>
-                        <div className="flex items-center gap-2">
-                          <TeamAvatars
-                            teamName={team.teamName}
-                            teamAvatarUrl={team.teamAvatarUrl}
-                            userAvatarUrl={team.userAvatarUrl}
-                            userDisplayName={team.ownerDisplayName}
-                            showUserAvatar={false}
-                            size="md"
-                          />
-                          <span className="flex items-center gap-1">
-                            {team.teamName}
-                            <span className="flex items-center gap-0.5 text-[0.6rem] text-base-content/60">
-                              {teamBadges(team, bw).map((code) => (
-                                <span
-                                  key={code}
-                                  title={
-                                    STANDINGS_GLOSSARY.find((g) => g.code === code)?.description ??
-                                    ''
-                                  }
-                                >
-                                  {code}
-                                </span>
-                              ))}
-                            </span>
-                          </span>
-                        </div>
-                      </td>
-                      <td className="text-sm text-base-content/80">
-                        {bw.label}
-                        {bw.statCorrectionRisk && (
-                          <span className="ml-1 text-[0.65rem] text-base-content/60">sc</span>
-                        )}
-                      </td>
-                      <td>
-                        <div className="flex items-center gap-2">
-                          {team.userAvatarUrl && (
-                            <div className="avatar">
-                              <div className="w-8 rounded-full">
-                                <img src={team.userAvatarUrl} alt={team.ownerDisplayName} />
-                              </div>
-                            </div>
-                          )}
-                          <span>{team.ownerDisplayName}</span>
-                        </div>
-                      </td>
-                      <td>
-                        {formatRecord(team.record)}
-                        {bw.statCorrectionRisk && (
-                          <span className="ml-1 text-[0.65rem] text-base-content/60">sc</span>
-                        )}
-                      </td>
-                      <td>{team.pointsFor.toFixed(2)}</td>
-                      <td>{team.pointsAgainst.toFixed(2)}</td>
-                      <td>{avgPoints.toFixed(2)}</td>
-                      <td>{paPfRatio !== null ? paPfRatio.toFixed(2) : '—'}</td>
+          ) : null}
+          {hasStandingsData && (
+            <>
+              <div className="overflow-auto overscroll-x-contain touch-pan-x touch-pan-y max-h-[70vh]">
+                <table className="table table-zebra w-full">
+                  <thead className="sticky top-0 z-10 bg-base-200">
+                    <tr>
+                      <th>Seed</th>
+                      <th>Team</th>
+                      <th>Division</th>
+                      <th>B/W</th>
+                      <th>Owner</th>
+                      <th>Record</th>
+                      <th>Points For</th>
+                      <th>Points Against</th>
+                      <th>Avg PF/Week</th>
+                      <th>PA/PF</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div className="card bg-base-200 mt-4">
-            <div className="card-body p-4 space-y-1">
-              <h3 className="card-title text-sm">Standings Glossary</h3>
-              <ul className="text-sm leading-snug space-y-1">
-                {STANDINGS_GLOSSARY.map((entry) => (
-                  <li key={entry.code}>
-                    <span className="font-semibold">{entry.code}</span> – {entry.description}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+                  </thead>
+                  <tbody>
+                    {teams.map((team) => {
+                      const gamesPlayed = gamesPlayedBy(team);
+                      const avgPoints = gamesPlayed > 0 ? team.pointsFor / gamesPlayed : 0;
+                      const paPfRatio =
+                        team.pointsFor > 0 ? team.pointsAgainst / team.pointsFor : null;
+                      const bw = bestWorstRange(team, teams, marginByTeam, latestCompletedWeek);
+
+                      return (
+                        <tr key={team.sleeperRosterId}>
+                          <td className="font-semibold">{team.seed ?? team.rank}</td>
+                          <td>
+                            <div className="flex items-center gap-2">
+                              <TeamAvatars
+                                teamName={team.teamName}
+                                teamAvatarUrl={team.teamAvatarUrl}
+                                userAvatarUrl={team.userAvatarUrl}
+                                userDisplayName={team.ownerDisplayName}
+                                showUserAvatar={false}
+                                size="md"
+                              />
+                              <span className="flex items-center gap-1">
+                                {team.teamName}
+                                <span className="flex items-center gap-0.5 text-[0.6rem] text-base-content/60">
+                                  {teamBadges(team, bw).map((code) => (
+                                    <span
+                                      key={code}
+                                      title={
+                                        STANDINGS_GLOSSARY.find((g) => g.code === code)
+                                          ?.description ?? ''
+                                      }
+                                    >
+                                      {code}
+                                    </span>
+                                  ))}
+                                </span>
+                              </span>
+                            </div>
+                          </td>
+                          <td className="whitespace-nowrap">{team.divisionName ?? 'Unassigned'}</td>
+                          <td className="text-sm text-base-content/80 whitespace-nowrap">
+                            {bw.label}
+                            {bw.statCorrectionRisk && (
+                              <span className="ml-1 text-[0.65rem] text-base-content/60">sc</span>
+                            )}
+                          </td>
+                          <td>
+                            <div className="flex items-center gap-2">
+                              {team.userAvatarUrl && (
+                                <div className="avatar">
+                                  <div className="w-8 rounded-full">
+                                    <img src={team.userAvatarUrl} alt={team.ownerDisplayName} />
+                                  </div>
+                                </div>
+                              )}
+                              <span>{team.ownerDisplayName}</span>
+                            </div>
+                          </td>
+                          <td>
+                            {formatRecord(team.record)}
+                            {bw.statCorrectionRisk && (
+                              <span className="ml-1 text-[0.65rem] text-base-content/60">sc</span>
+                            )}
+                          </td>
+                          <td>{team.pointsFor.toFixed(2)}</td>
+                          <td>{team.pointsAgainst.toFixed(2)}</td>
+                          <td>{avgPoints.toFixed(2)}</td>
+                          <td>{paPfRatio !== null ? paPfRatio.toFixed(2) : '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="card bg-base-200 mt-4">
+                <div className="card-body p-4 space-y-1">
+                  <h3 className="card-title text-sm">Standings Glossary</h3>
+                  <ul className="text-sm leading-snug space-y-1">
+                    {STANDINGS_GLOSSARY.map((entry) => (
+                      <li key={entry.code}>
+                        <span className="font-semibold">{entry.code}</span> – {entry.description}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </>
+          )}
         </>
       )}
     </div>
