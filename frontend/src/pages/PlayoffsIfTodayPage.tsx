@@ -10,8 +10,17 @@ import { Bracket } from '../components/bracket/Bracket';
 import { TeamAvatars } from '../components/common/TeamAvatars';
 import { BracketModeToggle } from '../components/common/BracketModeToggle';
 import { TeamSelector } from '../components/common/TeamSelector';
-import { LEAGUE_ID } from '../config/league';
+import { LEAGUE_ID, PLAYOFF_WEEKS } from '../config/league';
+import type { ScheduledGame } from '../utils/seedRanges';
+import {
+  computeLeagueSeedRanges,
+  gamesPlayed,
+  loadRemainingGames,
+} from '../utils/leagueSeedRanges';
 import { buildPlayoffNarratives } from './narratives.tsx';
+
+// The playoffs start in PLAYOFF_WEEKS.round1, so the regular season ends the week before.
+const REGULAR_SEASON_WEEKS = PLAYOFF_WEEKS.round1 - 1;
 
 type BracketMode = 'score' | 'reward';
 
@@ -169,9 +178,18 @@ function PlayoffsIfTodayPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [mode, setMode] = useState<BracketMode>('score');
-  const narratives = useMemo(() => buildPlayoffNarratives(teams), [teams]);
+  const [remainingGames, setRemainingGames] = useState<ScheduledGame[] | null>(null);
+  const narratives = useMemo(
+    () =>
+      buildPlayoffNarratives(
+        teams,
+        computeLeagueSeedRanges(teams, remainingGames, REGULAR_SEASON_WEEKS),
+      ),
+    [teams, remainingGames],
+  );
 
   useEffect(() => {
+    let cancelled = false;
     async function load() {
       try {
         setIsLoading(true);
@@ -181,6 +199,7 @@ function PlayoffsIfTodayPage() {
           getLeagueUsers(LEAGUE_ID),
           getLeagueRosters(LEAGUE_ID),
         ]);
+        if (cancelled) return;
 
         const merged = mergeRostersAndUsersToTeams(rosters, users);
         const withSeeds = computeSeeds(merged);
@@ -190,15 +209,25 @@ function PlayoffsIfTodayPage() {
         // Project the entire bracket using season-long weekly scoring averages
         const projectedSlots = projectBracketWithAverages(withSeeds);
         setSlots(projectedSlots);
+        // The schedule only tightens the race narratives. Show the bracket while it loads.
+        if (merged.some((team) => gamesPlayed(team) > 0)) {
+          void loadRemainingGames(LEAGUE_ID, merged, REGULAR_SEASON_WEEKS).then((schedule) => {
+            if (!cancelled) setRemainingGames(schedule);
+          });
+        }
       } catch (err) {
+        if (cancelled) return;
         console.error(err);
         setError(err instanceof Error ? err.message : 'Unknown error');
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }
 
     void load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Slots are now managed by state and set in the useEffect

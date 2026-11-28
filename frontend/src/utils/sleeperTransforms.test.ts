@@ -1,7 +1,13 @@
 // frontend/src/utils/sleeperTransforms.test.ts
 
-import { mergeRostersAndUsersToTeams, pairMatchups, computeSeeds } from './sleeperTransforms';
+import {
+  mergeRostersAndUsersToTeams,
+  pairMatchups,
+  computeSeeds,
+  scheduledGamesFromMatchups,
+} from './sleeperTransforms';
 import { mockSleeperUsers, mockSleeperRosters, mockSleeperMatchupsWeek13 } from '../test/fixtures/sleeper';
+import type { SleeperMatchup } from '../api/sleeper';
 
 describe('sleeperTransforms', () => {
   describe('mergeRostersAndUsersToTeams', () => {
@@ -42,6 +48,27 @@ describe('sleeperTransforms', () => {
 
       // fpts: 1650, fpts_decimal: 50 → 1650.50
       expect(team?.pointsFor).toBe(1650.5);
+    });
+  });
+
+  describe('scheduledGamesFromMatchups', () => {
+    it('pairs rosters by matchup id and skips byes and incomplete pairings', () => {
+      const row = (roster_id: number, matchup_id: number | null) =>
+        ({ ...mockSleeperMatchupsWeek13[0], roster_id, matchup_id }) as SleeperMatchup;
+
+      const games = scheduledGamesFromMatchups([
+        row(1, 1),
+        row(2, 1),
+        row(3, 2),
+        row(4, 2),
+        row(5, null),
+        row(6, 3),
+      ]);
+
+      expect(games).toEqual([
+        { teamA: 1, teamB: 2 },
+        { teamA: 3, teamB: 4 },
+      ]);
     });
   });
 

@@ -3,6 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getLeague, getLeagueRosters, getLeagueUsers } from '../api/sleeper';
 import { mergeRostersAndUsersToTeams, computeSeeds } from '../utils/sleeperTransforms';
+import type { ScheduledGame } from '../utils/seedRanges';
+import {
+  computeLeagueSeedRanges,
+  gamesPlayed,
+  loadRemainingGames,
+  regularSeasonWeeksFor,
+} from '../utils/leagueSeedRanges';
 import type { Team } from '../models/fantasy';
 import { TeamAvatars } from '../components/common/TeamAvatars';
 import { computeStandingsInsights, MIN_GAMES_FOR_INSIGHTS } from './standingsInsights';
@@ -40,9 +47,6 @@ const formatRecord = (record: Team['record']): string => {
   const base = `${record.wins.toString()}-${record.losses.toString()}`;
   return record.ties ? `${base}-${record.ties.toString()}` : base;
 };
-
-const gamesPlayedBy = (team: Team): number =>
-  team.record.wins + team.record.losses + team.record.ties;
 
 type DivisionRosterGroup = {
   divisionId: number | null;
@@ -82,16 +86,14 @@ export function StandingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [regularSeasonWeeks, setRegularSeasonWeeks] = useState<number>(14);
   const [historyScope, setHistoryScope] = useState<MatchupHistoryScope | null>(null);
+  const [remainingGames, setRemainingGames] = useState<ScheduledGame[] | null>(null);
 
-  const winPoints = (team: Team): number => team.record.wins + team.record.ties * 0.5;
-
-  const rankTeams = (entries: { winPoints: number; pf: number; id: number }[]): number[] => {
-    const sorted = [...entries].sort((a, b) => {
-      if (b.winPoints !== a.winPoints) return b.winPoints - a.winPoints;
-      return b.pf - a.pf;
-    });
-    return sorted.map((entry) => entry.id);
-  };
+  // Best/worst seeds from the real remaining schedule (see leagueSeedRanges.ts).
+  const seedRanges = useMemo(
+    () =>
+      teams.length ? computeLeagueSeedRanges(teams, remainingGames, regularSeasonWeeks) : null,
+    [teams, remainingGames, regularSeasonWeeks],
+  );
 
   // History-based hints use only the active league season. Without stored rows
   // for that season, they are omitted rather than borrowed from another season.
@@ -145,8 +147,7 @@ export function StandingsPage() {
     marginByTeam: Map<string, number>,
     latestWeek: number | null,
   ): { best: number; worst: number; label: string; statCorrectionRisk: boolean } => {
-    const gamesPlayed = team.record.wins + team.record.losses + team.record.ties;
-    const remaining = Math.max(regularSeasonWeeks - gamesPlayed, 0);
+    const remaining = Math.max(regularSeasonWeeks - gamesPlayed(team), 0);
     const currentSeed = team.seed ?? team.rank;
     const normalizedName = normalizeTeamName(team.teamName);
     const margin = marginByTeam.get(team.teamName) ?? marginByTeam.get(normalizedName);
@@ -169,40 +170,21 @@ export function StandingsPage() {
       };
     }
 
-    const minWinPoints = winPoints(team);
-    const maxWinPoints = minWinPoints + remaining;
-
-    const optimisticEntries = allTeams.map((t) => {
-      const isSelf = t.sleeperRosterId === team.sleeperRosterId;
-      return {
-        id: t.sleeperRosterId,
-        winPoints: isSelf ? maxWinPoints : winPoints(t), // others at their floor for best case
-        pf: isSelf ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY,
-      };
-    });
-
-    const pessimisticEntries = allTeams.map((t) => {
-      const gp = t.record.wins + t.record.losses + t.record.ties;
-      const rem = Math.max(regularSeasonWeeks - gp, 0);
-      const isSelf = t.sleeperRosterId === team.sleeperRosterId;
-      return {
-        id: t.sleeperRosterId,
-        winPoints: isSelf ? minWinPoints : winPoints(t) + rem, // others at their ceiling for worst case
-        pf: isSelf ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY,
-      };
-    });
-
-    const bestRank = rankTeams(optimisticEntries).indexOf(team.sleeperRosterId) + 1;
-    const worstRank = rankTeams(pessimisticEntries).indexOf(team.sleeperRosterId) + 1;
+    const bounds = seedRanges?.get(team.sleeperRosterId) ?? {
+      best: currentSeed,
+      worst: currentSeed,
+    };
 
     return {
-      best: bestRank,
-      worst: worstRank,
-      label: `${bestRank.toString()}-${worstRank.toString()}`,
+      best: bounds.best,
+      worst: bounds.worst,
+      label: `${bounds.best.toString()}-${bounds.worst.toString()}`,
       statCorrectionRisk,
     };
   };
 
+  // Seeds 1-3 are the division winners and seeds 1-2 get the bye, so a
+  // worst-case seed inside those cuts clinches them.
   const teamBadges = (
     team: Team,
     bw: { best: number; worst: number; statCorrectionRisk: boolean },
@@ -222,6 +204,7 @@ export function StandingsPage() {
   };
 
   useEffect(() => {
+    let cancelled = false;
     async function load() {
       try {
         setIsLoading(true);
@@ -232,31 +215,37 @@ export function StandingsPage() {
           getLeagueUsers(LEAGUE_ID),
           getLeagueRosters(LEAGUE_ID),
         ]);
+        if (cancelled) return;
 
-        // Sleeper reports an unconfigured playoff start as 0, not a missing field.
-        const totalWeeks =
-          typeof league.settings.playoff_week_start === 'number' &&
-          league.settings.playoff_week_start > 0
-            ? Math.max(1, league.settings.playoff_week_start - 1)
-            : 14;
+        const totalWeeks = regularSeasonWeeksFor(league);
         setRegularSeasonWeeks(totalWeeks);
         const season = Number.parseInt(league.season, 10);
         setHistoryScope(Number.isFinite(season) ? { leagueId: LEAGUE_ID, season } : null);
 
         const merged = mergeRostersAndUsersToTeams(rosters, users, league);
         // Before Week 1 there are no records to seed from; keep Sleeper's order.
-        const hasCompletedGames = merged.some((team) => gamesPlayedBy(team) > 0);
+        const hasCompletedGames = merged.some((team) => gamesPlayed(team) > 0);
 
         setTeams(hasCompletedGames ? computeSeeds(merged) : merged);
+        // The schedule only tightens the ranges. Show standings while it loads.
+        if (hasCompletedGames) {
+          void loadRemainingGames(LEAGUE_ID, merged, totalWeeks).then((schedule) => {
+            if (!cancelled) setRemainingGames(schedule);
+          });
+        }
       } catch (err) {
+        if (cancelled) return;
         console.error(err);
         setError(err instanceof Error ? err.message : 'Unknown error');
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }
 
     void load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const latestCompletedWeek = useMemo(
@@ -271,7 +260,7 @@ export function StandingsPage() {
 
   const insights = computeStandingsInsights(teams);
   const hasDivisionData = teams.some((team) => team.divisionId !== null);
-  const hasStandingsData = teams.some((team) => gamesPlayedBy(team) > 0);
+  const hasStandingsData = teams.some((team) => gamesPlayed(team) > 0);
   const preseasonDivisions = useMemo(() => groupTeamsByDivision(teams), [teams]);
   const season = historyScope?.season ?? null;
 
@@ -479,8 +468,8 @@ export function StandingsPage() {
                   </thead>
                   <tbody>
                     {teams.map((team) => {
-                      const gamesPlayed = gamesPlayedBy(team);
-                      const avgPoints = gamesPlayed > 0 ? team.pointsFor / gamesPlayed : 0;
+                      const played = gamesPlayed(team);
+                      const avgPoints = played > 0 ? team.pointsFor / played : 0;
                       const paPfRatio =
                         team.pointsFor > 0 ? team.pointsAgainst / team.pointsFor : null;
                       const bw = bestWorstRange(team, teams, marginByTeam, latestCompletedWeek);
