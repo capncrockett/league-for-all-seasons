@@ -14,6 +14,7 @@ import {
   getStoredMatchups,
   normalizeTeamName,
 } from '../data/matchupHistory';
+import type { MatchupHistoryScope } from '../data/matchupHistoryTypes';
 import { LEAGUE_ID } from '../config/league';
 
 const formatRecord = (record: Team['record']): string => {
@@ -26,6 +27,7 @@ export function StandingsPage() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [regularSeasonWeeks, setRegularSeasonWeeks] = useState<number>(14);
+  const [historyScope, setHistoryScope] = useState<MatchupHistoryScope | null>(null);
 
   const winPoints = (team: Team): number => team.record.wins + team.record.ties * 0.5;
 
@@ -37,11 +39,11 @@ export function StandingsPage() {
     return sorted.map((entry) => entry.id);
   };
 
-  // Sleeper league IDs are per season, so this keeps other seasons' rows out of
-  // the current season's history-based hints. Full league/season scoping: #6.
+  // History-based hints use only the active league season. Without stored rows
+  // for that season, they are omitted rather than borrowed from another season.
   const storedMatchups = useMemo(
-    () => getStoredMatchups().filter((matchup) => matchup.leagueId === LEAGUE_ID),
-    [],
+    () => (historyScope ? getStoredMatchups(historyScope) : []),
+    [historyScope],
   );
 
   const findMatchup = (teamName: string, week?: number) =>
@@ -182,6 +184,8 @@ export function StandingsPage() {
             ? Math.max(1, league.settings.playoff_week_start - 1)
             : 14;
         setRegularSeasonWeeks(totalWeeks);
+        const season = Number.parseInt(league.season, 10);
+        setHistoryScope(Number.isFinite(season) ? { leagueId: LEAGUE_ID, season } : null);
 
         const merged = mergeRostersAndUsersToTeams(rosters, users, league);
         const withSeeds = computeSeeds(merged);
