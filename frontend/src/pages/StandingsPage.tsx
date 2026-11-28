@@ -490,7 +490,8 @@ export function StandingsPage() {
                 </ul>
               )}
               <div className="overflow-auto overscroll-x-contain touch-pan-x touch-pan-y max-h-[70vh]">
-                <table className="table table-zebra w-full">
+                {/* Tighter cells on phones keep Seed, Team and the whole Outlook bar on screen. */}
+                <table className="table table-zebra w-full max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
                   <thead className="sticky top-0 z-10 bg-base-200">
                     <tr>
                       <th>Seed</th>

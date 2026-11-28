@@ -44,7 +44,7 @@ export function SeasonOutlookBar({ teamName, outlook, bounds }: SeasonOutlookBar
   const summary = segments.map((segment) => `${segment.label} ${segment.text}`).join(', ');
 
   return (
-    <div className="flex min-w-[9rem] flex-col gap-1">
+    <div className="flex min-w-[7rem] flex-col gap-1 sm:min-w-[9rem]">
       <button
         type="button"
         className="flex h-4 w-full cursor-pointer gap-0.5 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content"
