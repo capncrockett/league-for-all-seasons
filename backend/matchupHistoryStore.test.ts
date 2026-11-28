@@ -4,7 +4,10 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import type { MatchupHistoryScope, StoredMatchup } from '../frontend/src/data/matchupHistoryTypes.ts';
+import type {
+  MatchupHistoryScope,
+  StoredMatchup,
+} from '../frontend/src/data/matchupHistoryTypes.ts';
 import { getMarginsForWeekFromEntries, getMatchupStore } from './matchupHistoryStore.ts';
 
 const SEASON_2025: MatchupHistoryScope = { leagueId: 'league-2025', season: 2025 };
@@ -51,11 +54,14 @@ describe('JSON matchup store', () => {
 
     const updated = await store.appendWeek(SEASON_2026, 3, [row(SEASON_2026, 3, 'Alpha', -7)]);
 
-    assert.deepEqual(updated.map((m) => [scopeKey(m), m.margin]), [
-      ['league-2025/2025/3', 25],
-      ['league-2025/2025/4', 4],
-      ['league-2026/2026/3', -7],
-    ]);
+    assert.deepEqual(
+      updated.map((m) => [scopeKey(m), m.margin]),
+      [
+        ['league-2025/2025/3', 25],
+        ['league-2025/2025/4', 4],
+        ['league-2026/2026/3', -7],
+      ],
+    );
     const onDisk = JSON.parse(await readFile(jsonPath, 'utf8')) as StoredMatchup[];
     assert.equal(onDisk.length, 3);
     store.close();
@@ -104,11 +110,14 @@ describe('SQLite matchup store', { skip: sqliteUnavailable }, () => {
     const updated = await store.appendWeek(SEASON_2025, 3, [row(SEASON_2025, 3, 'Alpha', -3)]);
     store.close();
 
-    assert.deepEqual(updated.map((m) => [scopeKey(m), m.margin]), [
-      ['league-2025/2025/3', -3],
-      ['league-2025/2025/4', 4],
-      ['league-2026/2026/3', 26],
-    ]);
+    assert.deepEqual(
+      updated.map((m) => [scopeKey(m), m.margin]),
+      [
+        ['league-2025/2025/3', -3],
+        ['league-2025/2025/4', 4],
+        ['league-2026/2026/3', 26],
+      ],
+    );
   });
 
   it('preserves an unscoped legacy table instead of guessing its season', async () => {

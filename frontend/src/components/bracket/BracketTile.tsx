@@ -178,10 +178,7 @@ const TeamRow: FC<TeamRowProps> = ({ team, pos, mode, round, hasBye }) => {
       <div className="flex justify-between items-start gap-2 min-w-0">
         {/* Empty avatar placeholder to keep layout consistent */}
         <div className="flex items-center gap-1 md:gap-2 min-w-0">
-          <div
-            className="rounded-full invisible shrink-0 w-8 h-8 md:w-10 md:h-10"
-            aria-hidden
-          />
+          <div className="rounded-full invisible shrink-0 w-8 h-8 md:w-10 md:h-10" aria-hidden />
         </div>
 
         {/* Scores on the right */}
@@ -299,9 +296,7 @@ export const BracketTile: FC<BracketTileProps> = ({
   const involvesHighlight =
     highlightTeamId != null && slot.positions.some((pos) => pos?.teamId === highlightTeamId);
   const hasBye = slot.positions.some((pos) => pos?.isBye);
-  const rewardTitle = slot.rewardTitle
-    ? renderRewardTitle(slot.id, slot.rewardTitle)
-    : undefined;
+  const rewardTitle = slot.rewardTitle ? renderRewardTitle(slot.id, slot.rewardTitle) : undefined;
 
   const cardClassName = [
     'card card-compact rounded-[2px] bg-base-100 w-full max-w-full min-w-0 h-full overflow-hidden border border-base-300',

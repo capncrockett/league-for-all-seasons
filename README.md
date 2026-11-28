@@ -9,7 +9,7 @@ Playoff visualization and bracket UI for a Sleeper dynasty league.
 - TypeScript
 - Tailwind CSS
 - DaisyUI
-- ESLint + Prettier (soon)
+- ESLint and Prettier (`npm run lint`, `npm run format`), with a pre-commit hook that formats staged files
 
 ## Testing
 
@@ -18,14 +18,14 @@ Playoff visualization and bracket UI for a Sleeper dynasty league.
 
 ## Pages
 
-| Route | Page |
-| --- | --- |
-| `/` | Lands on Live Playoffs from Week 15 through the NFL postseason, and on Standings otherwise |
-| `/playoffs/live` | Live Playoffs: the real Champ, Middling, and Toilet brackets |
-| `/playoffs/if-today` | If Today: the brackets as if the season ended now, with race panels |
-| `/matchups` | Weekly matchups with live scores |
-| `/standings` | Standings with seeds, best/worst ranges, and odds |
-| `/draftboard` | The current season's rookie draft |
+| Route                | Page                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| `/`                  | Lands on Live Playoffs from Week 15 through the NFL postseason, and on Standings otherwise |
+| `/playoffs/live`     | Live Playoffs: the real Champ, Middling, and Toilet brackets                               |
+| `/playoffs/if-today` | If Today: the brackets as if the season ended now, with race panels                        |
+| `/matchups`          | Weekly matchups with live scores                                                           |
+| `/standings`         | Standings with seeds, best/worst ranges, and odds                                          |
+| `/draftboard`        | The current season's rookie draft                                                          |
 
 See [CONTEXT.md](./CONTEXT.md) for league terms.
 
@@ -56,14 +56,12 @@ Releases use semantic versioning: the root `package.json` version is the release
 ## Bracket rules (routing)
 
 - Champ Bowl
-
   - Seeds 1 and 2 get byes into Round 2.
   - Round 1: 4 vs 5 (top), and 3 vs 6 (bottom). Winners stay in Champ; losers drop into the Middling Bowl semifinals.
   - Round 2: 1 plays winner of 4/5; 2 plays winner of 3/6.
   - Finals: Round 2 winners play for 1st/2nd; Round 2 losers play to determine 3rd/4th. Champ finishers draft in reverse order (1.12–1.09).
 
 - Middling Bowl
-
   - Round 2: two semifinals.
     - Semi 1: Champ R1 loser (3 vs 6) vs Seed 7.
     - Semi 2: Champ R1 loser (4 vs 5) vs Seed 8.

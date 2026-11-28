@@ -61,7 +61,7 @@ export const ROUTING_RULES: BracketRoutingRule[] = [
     winnerGoesTo: { slotId: 'toilet_finals', positionIndex: 1 },
     loserGoesTo: { slotId: 'toilet_9th_10th', positionIndex: 1 },
   },
- 
+
   //
   // MIDLING BOWL
   //

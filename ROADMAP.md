@@ -63,19 +63,16 @@ Remaining `npm audit` advisories (after `npm audit fix`, 2026-11-28): 18 moderat
 **What's Needed:**
 
 1. **Fetch Player Projections**
-
    - Call `getPlayerProjections(season, week)` for current week
    - Returns array of projections keyed by `player_id` with scoring formats (std/half_ppr/ppr)
 
 2. **Map to Team Totals**
-
    - For each matchup, get roster's starter player IDs from `SleeperMatchup.starters`
    - Look up each starter's projection
    - Sum projected points based on league scoring format (need to detect from league settings)
    - Add to current points for players who haven't played yet
 
 3. **Calculate Win Probability**
-
    - Simple approach: `winProbA = projectedA / (projectedA + projectedB)`
    - Better approach: Use statistical model considering variance, time remaining, players left to play
    - Note: Will never match Sleeper's proprietary win probability calculation
@@ -118,7 +115,6 @@ Remaining `npm audit` advisories (after `npm audit fix`, 2026-11-28): 18 moderat
 **Approach Options:**
 
 1. **Use ESPN's undocumented API** (Recommended - Free)
-
    - ESPN scoreboard API: `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week={week}`
    - Returns game status: `STATUS_SCHEDULED`, `STATUS_IN_PROGRESS`, `STATUS_FINAL`, `STATUS_HALFTIME`, etc.
    - Get all players from Sleeper (`https://api.sleeper.app/v1/players/nfl`)
@@ -126,7 +122,6 @@ Remaining `npm audit` advisories (after `npm audit fix`, 2026-11-28): 18 moderat
    - Count starters whose games are `STATUS_FINAL` vs still in progress
 
 2. **Use Sleeper Stats API**
-
    - `https://api.sleeper.com/stats/nfl/{season}/{week}?season_type=regular`
    - Check if player has non-zero stats (indicates they've played)
    - Less reliable: player could be active but have 0 stats

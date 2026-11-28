@@ -49,7 +49,14 @@ describe('applyMatchupScoresToBracket', () => {
       },
     ];
     const matchups: SleeperMatchup[] = [
-      { roster_id: 1, matchup_id: 1, points: 135.8, custom_points: 113.98, starters: [], players: [] },
+      {
+        roster_id: 1,
+        matchup_id: 1,
+        points: 135.8,
+        custom_points: 113.98,
+        starters: [],
+        players: [],
+      },
       { roster_id: 2, matchup_id: 1, points: 90, custom_points: null, starters: [], players: [] },
     ];
 

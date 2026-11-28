@@ -467,7 +467,11 @@ describe('StandingsPage', () => {
       expect(await screen.findByText(/simulated finishes to the regular season/i)).toBeVisible();
       expect(screen.getByText(/regular-season seeding odds, not draft positions/i)).toBeVisible();
       const key = screen.getByRole('list', { name: 'Outlook key' });
-      expect(within(key).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect(
+        within(key)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual([
         'Outlook',
         'Bye seeds 1-2',
         'Champ R1 seeds 3-6',

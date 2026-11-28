@@ -54,7 +54,7 @@ export interface BracketSlot {
   id: BracketSlotId;
   bracketId: BracketId;
   round: BracketRound;
-/** Human-readable label: "Champ R1 G1 (4 vs 5)", "Middling Semi 1", etc. */
+  /** Human-readable label: "Champ R1 G1 (4 vs 5)", "Middling Semi 1", etc. */
   label: string;
   /** Two sides of the matchup: top/left and bottom/right. */
   positions: [BracketTeamRef | null, BracketTeamRef | null];
