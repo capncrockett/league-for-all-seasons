@@ -1,0 +1,1258 @@
+{
+  "seasons": [
+    {
+      "season": "2025",
+      "leagueId": "1225292474453336064",
+      "draftId": "1225292474465923072",
+      "kind": "rookie",
+      "type": "linear",
+      "rounds": 4,
+      "teams": 12,
+      "slotToRosterId": {
+        "1": 3,
+        "2": 11,
+        "3": 4,
+        "4": 12,
+        "5": 8,
+        "6": 6,
+        "7": 5,
+        "8": 7,
+        "9": 10,
+        "10": 1,
+        "11": 2,
+        "12": 9
+      },
+      "franchises": [
+        {
+          "rosterId": 1,
+          "teamName": "tatsntubes",
+          "managerName": "tatsntubes",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/27f97999e727447a7f4d4822aeb68ca4"
+        },
+        {
+          "rosterId": 2,
+          "teamName": "Passless Chaps",
+          "managerName": "mitchellamstutz",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/319bd4869ff06b26cf841680697766e1"
+        },
+        {
+          "rosterId": 3,
+          "teamName": "The Naberhood",
+          "managerName": "kaivei2021",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/7e876ca32226f65c496d0aa8cc03d79f"
+        },
+        {
+          "rosterId": 4,
+          "teamName": "Better Business Burrow",
+          "managerName": "LastChargerFan",
+          "avatarUrl": "https://sleepercdn.com/uploads/b335d6d0797cc8415d9d5e11be5ce62b.jpg"
+        },
+        {
+          "rosterId": 5,
+          "teamName": "Volk Smash",
+          "managerName": "ffavork",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/1d5722b1429bebb7a3f905e1ee2d3782"
+        },
+        {
+          "rosterId": 6,
+          "teamName": "8-Pete",
+          "managerName": "xDorz",
+          "avatarUrl": null
+        },
+        {
+          "rosterId": 7,
+          "teamName": "Cascadia Corsairs",
+          "managerName": "Crockett",
+          "avatarUrl": "https://sleepercdn.com/uploads/5b74acdf43a85dbe059370f2dc46e473.jpg"
+        },
+        {
+          "rosterId": 8,
+          "teamName": "Duck Norris",
+          "managerName": "COLONELofcorn",
+          "avatarUrl": "https://sleepercdn.com/uploads/39077d3bdd1ef50f51a0d11d31f67cfe.jpg"
+        },
+        {
+          "rosterId": 9,
+          "teamName": "Tig Ol Bittys",
+          "managerName": "purplenurples",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/75f89195fa798ad61f038cef7b1e702e"
+        },
+        {
+          "rosterId": 10,
+          "teamName": "Shlong long",
+          "managerName": "willislee",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/4fb394f49d806fbad75dd79ecc68f525"
+        },
+        {
+          "rosterId": 11,
+          "teamName": "My Team is Boutte",
+          "managerName": "ziggyhersh",
+          "avatarUrl": null
+        },
+        {
+          "rosterId": 12,
+          "teamName": "grantalex123",
+          "managerName": "grantalex123",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/8eb8f8bf999945d523f2c4033f70473e"
+        }
+      ],
+      "picks": [
+        {
+          "pickNo": 1,
+          "round": 1,
+          "slot": 1,
+          "rosterId": 3,
+          "playerId": "12527",
+          "firstName": "Ashton",
+          "lastName": "Jeanty",
+          "position": "RB",
+          "nflTeam": "LV"
+        },
+        {
+          "pickNo": 2,
+          "round": 1,
+          "slot": 2,
+          "rosterId": 11,
+          "playerId": "12507",
+          "firstName": "Omarion",
+          "lastName": "Hampton",
+          "position": "RB",
+          "nflTeam": "LAC"
+        },
+        {
+          "pickNo": 3,
+          "round": 1,
+          "slot": 3,
+          "rosterId": 3,
+          "playerId": "12526",
+          "firstName": "Tetairoa",
+          "lastName": "McMillan",
+          "position": "WR",
+          "nflTeam": "CAR"
+        },
+        {
+          "pickNo": 4,
+          "round": 1,
+          "slot": 4,
+          "rosterId": 3,
+          "playerId": "12529",
+          "firstName": "TreVeyon",
+          "lastName": "Henderson",
+          "position": "RB",
+          "nflTeam": "NE"
+        },
+        {
+          "pickNo": 5,
+          "round": 1,
+          "slot": 5,
+          "rosterId": 6,
+          "playerId": "12530",
+          "firstName": "Travis",
+          "lastName": "Hunter",
+          "position": "WR",
+          "nflTeam": "JAX"
+        },
+        {
+          "pickNo": 6,
+          "round": 1,
+          "slot": 6,
+          "rosterId": 8,
+          "playerId": "12512",
+          "firstName": "Quinshon",
+          "lastName": "Judkins",
+          "position": "RB",
+          "nflTeam": "CLE"
+        },
+        {
+          "pickNo": 7,
+          "round": 1,
+          "slot": 7,
+          "rosterId": 5,
+          "playerId": "12489",
+          "firstName": "RJ",
+          "lastName": "Harvey",
+          "position": "RB",
+          "nflTeam": "DEN"
+        },
+        {
+          "pickNo": 8,
+          "round": 1,
+          "slot": 8,
+          "rosterId": 7,
+          "playerId": "12514",
+          "firstName": "Emeka",
+          "lastName": "Egbuka",
+          "position": "WR",
+          "nflTeam": "TB"
+        },
+        {
+          "pickNo": 9,
+          "round": 1,
+          "slot": 9,
+          "rosterId": 10,
+          "playerId": "12504",
+          "firstName": "Kaleb",
+          "lastName": "Johnson",
+          "position": "RB",
+          "nflTeam": "PIT"
+        },
+        {
+          "pickNo": 10,
+          "round": 1,
+          "slot": 10,
+          "rosterId": 8,
+          "playerId": "12518",
+          "firstName": "Tyler",
+          "lastName": "Warren",
+          "position": "TE",
+          "nflTeam": "IND"
+        },
+        {
+          "pickNo": 11,
+          "round": 1,
+          "slot": 11,
+          "rosterId": 4,
+          "playerId": "12481",
+          "firstName": "Cam",
+          "lastName": "Skattebo",
+          "position": "RB",
+          "nflTeam": "NYG"
+        },
+        {
+          "pickNo": 12,
+          "round": 1,
+          "slot": 12,
+          "rosterId": 7,
+          "playerId": "12517",
+          "firstName": "Colston",
+          "lastName": "Loveland",
+          "position": "TE",
+          "nflTeam": "CHI"
+        },
+        {
+          "pickNo": 13,
+          "round": 2,
+          "slot": 1,
+          "rosterId": 4,
+          "playerId": "12519",
+          "firstName": "Luther",
+          "lastName": "Burden",
+          "position": "WR",
+          "nflTeam": "CHI"
+        },
+        {
+          "pickNo": 14,
+          "round": 2,
+          "slot": 2,
+          "rosterId": 3,
+          "playerId": "12501",
+          "firstName": "Matthew",
+          "lastName": "Golden",
+          "position": "WR",
+          "nflTeam": "GB"
+        },
+        {
+          "pickNo": 15,
+          "round": 2,
+          "slot": 3,
+          "rosterId": 4,
+          "playerId": "12484",
+          "firstName": "Jayden",
+          "lastName": "Higgins",
+          "position": "WR",
+          "nflTeam": "HOU"
+        },
+        {
+          "pickNo": 16,
+          "round": 2,
+          "slot": 4,
+          "rosterId": 12,
+          "playerId": "12509",
+          "firstName": "Tre",
+          "lastName": "Harris",
+          "position": "WR",
+          "nflTeam": "LAC"
+        },
+        {
+          "pickNo": 17,
+          "round": 2,
+          "slot": 5,
+          "rosterId": 8,
+          "playerId": "12522",
+          "firstName": "Cameron",
+          "lastName": "Ward",
+          "position": "QB",
+          "nflTeam": "TEN"
+        },
+        {
+          "pickNo": 18,
+          "round": 2,
+          "slot": 6,
+          "rosterId": 8,
+          "playerId": "12483",
+          "firstName": "Jack",
+          "lastName": "Bech",
+          "position": "WR",
+          "nflTeam": "LV"
+        },
+        {
+          "pickNo": 19,
+          "round": 2,
+          "slot": 7,
+          "rosterId": 5,
+          "playerId": "12457",
+          "firstName": "Jaydon",
+          "lastName": "Blue",
+          "position": "RB",
+          "nflTeam": "DAL"
+        },
+        {
+          "pickNo": 20,
+          "round": 2,
+          "slot": 8,
+          "rosterId": 6,
+          "playerId": "12490",
+          "firstName": "Bhayshul",
+          "lastName": "Tuten",
+          "position": "RB",
+          "nflTeam": "JAX"
+        },
+        {
+          "pickNo": 21,
+          "round": 2,
+          "slot": 9,
+          "rosterId": 7,
+          "playerId": "12510",
+          "firstName": "Jalen",
+          "lastName": "Milroe",
+          "position": "QB",
+          "nflTeam": "SEA"
+        },
+        {
+          "pickNo": 22,
+          "round": 2,
+          "slot": 10,
+          "rosterId": 10,
+          "playerId": "12547",
+          "firstName": "Kyle",
+          "lastName": "Williams",
+          "position": "WR",
+          "nflTeam": "NE"
+        },
+        {
+          "pickNo": 23,
+          "round": 2,
+          "slot": 11,
+          "rosterId": 2,
+          "playerId": "12498",
+          "firstName": "Mason",
+          "lastName": "Taylor",
+          "position": "TE",
+          "nflTeam": "NYJ"
+        },
+        {
+          "pickNo": 24,
+          "round": 2,
+          "slot": 12,
+          "rosterId": 7,
+          "playerId": "12536",
+          "firstName": "Jaylin",
+          "lastName": "Noel",
+          "position": "WR",
+          "nflTeam": "HOU"
+        },
+        {
+          "pickNo": 25,
+          "round": 3,
+          "slot": 1,
+          "rosterId": 12,
+          "playerId": "12505",
+          "firstName": "Jalen",
+          "lastName": "Royals",
+          "position": "WR",
+          "nflTeam": "KC"
+        },
+        {
+          "pickNo": 26,
+          "round": 3,
+          "slot": 2,
+          "rosterId": 11,
+          "playerId": "12469",
+          "firstName": "Dylan",
+          "lastName": "Sampson",
+          "position": "RB",
+          "nflTeam": "CLE"
+        },
+        {
+          "pickNo": 27,
+          "round": 3,
+          "slot": 3,
+          "rosterId": 4,
+          "playerId": "12467",
+          "firstName": "Jordan",
+          "lastName": "James",
+          "position": "RB",
+          "nflTeam": "SF"
+        },
+        {
+          "pickNo": 28,
+          "round": 3,
+          "slot": 4,
+          "rosterId": 3,
+          "playerId": "12508",
+          "firstName": "Jaxson",
+          "lastName": "Dart",
+          "position": "QB",
+          "nflTeam": "NYG"
+        },
+        {
+          "pickNo": 29,
+          "round": 3,
+          "slot": 5,
+          "rosterId": 8,
+          "playerId": "12476",
+          "firstName": "Devin",
+          "lastName": "Neal",
+          "position": "RB",
+          "nflTeam": "NO"
+        },
+        {
+          "pickNo": 30,
+          "round": 3,
+          "slot": 6,
+          "rosterId": 6,
+          "playerId": "12492",
+          "firstName": "Pat",
+          "lastName": "Bryant",
+          "position": "WR",
+          "nflTeam": "DEN"
+        },
+        {
+          "pickNo": 31,
+          "round": 3,
+          "slot": 7,
+          "rosterId": 5,
+          "playerId": "12487",
+          "firstName": "Terrance",
+          "lastName": "Ferguson",
+          "position": "TE",
+          "nflTeam": "LAR"
+        },
+        {
+          "pickNo": 32,
+          "round": 3,
+          "slot": 8,
+          "rosterId": 7,
+          "playerId": "12531",
+          "firstName": "Trevor",
+          "lastName": "Etienne",
+          "position": "RB",
+          "nflTeam": "CAR"
+        },
+        {
+          "pickNo": 33,
+          "round": 3,
+          "slot": 9,
+          "rosterId": 10,
+          "playerId": "12524",
+          "firstName": "Shedeur",
+          "lastName": "Sanders",
+          "position": "QB",
+          "nflTeam": "CLE"
+        },
+        {
+          "pickNo": 34,
+          "round": 3,
+          "slot": 10,
+          "rosterId": 12,
+          "playerId": "12521",
+          "firstName": "Elijah",
+          "lastName": "Arroyo",
+          "position": "TE",
+          "nflTeam": "SEA"
+        },
+        {
+          "pickNo": 35,
+          "round": 3,
+          "slot": 11,
+          "rosterId": 12,
+          "playerId": "12495",
+          "firstName": "Ollie",
+          "lastName": "Gordon",
+          "position": "RB",
+          "nflTeam": "MIA"
+        },
+        {
+          "pickNo": 36,
+          "round": 3,
+          "slot": 12,
+          "rosterId": 3,
+          "playerId": "12499",
+          "firstName": "Elic",
+          "lastName": "Ayomanor",
+          "position": "WR",
+          "nflTeam": "TEN"
+        },
+        {
+          "pickNo": 37,
+          "round": 4,
+          "slot": 1,
+          "rosterId": 3,
+          "playerId": "12474",
+          "firstName": "Woody",
+          "lastName": "Marks",
+          "position": "RB",
+          "nflTeam": "HOU"
+        },
+        {
+          "pickNo": 38,
+          "round": 4,
+          "slot": 2,
+          "rosterId": 11,
+          "playerId": "12506",
+          "firstName": "Harold",
+          "lastName": "Fannin",
+          "position": "TE",
+          "nflTeam": "CLE"
+        },
+        {
+          "pickNo": 39,
+          "round": 4,
+          "slot": 3,
+          "rosterId": 4,
+          "playerId": "11569",
+          "firstName": "Jarquez",
+          "lastName": "Hunter",
+          "position": "RB",
+          "nflTeam": "LAR"
+        },
+        {
+          "pickNo": 40,
+          "round": 4,
+          "slot": 4,
+          "rosterId": 12,
+          "playerId": "12535",
+          "firstName": "Isaac",
+          "lastName": "TeSlaa",
+          "position": "WR",
+          "nflTeam": "DET"
+        },
+        {
+          "pickNo": 41,
+          "round": 4,
+          "slot": 5,
+          "rosterId": 8,
+          "playerId": "12455",
+          "firstName": "Brashard",
+          "lastName": "Smith",
+          "position": "RB",
+          "nflTeam": "KC"
+        },
+        {
+          "pickNo": 42,
+          "round": 4,
+          "slot": 6,
+          "rosterId": 6,
+          "playerId": "12497",
+          "firstName": "Tory",
+          "lastName": "Horton",
+          "position": "WR",
+          "nflTeam": "SEA"
+        },
+        {
+          "pickNo": 43,
+          "round": 4,
+          "slot": 7,
+          "rosterId": 5,
+          "playerId": "12471",
+          "firstName": "DJ",
+          "lastName": "Giddens",
+          "position": "RB",
+          "nflTeam": "IND"
+        },
+        {
+          "pickNo": 44,
+          "round": 4,
+          "slot": 8,
+          "rosterId": 7,
+          "playerId": "12543",
+          "firstName": "Tahj",
+          "lastName": "Brooks",
+          "position": "RB",
+          "nflTeam": "CIN"
+        },
+        {
+          "pickNo": 45,
+          "round": 4,
+          "slot": 9,
+          "rosterId": 10,
+          "playerId": "12462",
+          "firstName": "Damien",
+          "lastName": "Martinez",
+          "position": "RB",
+          "nflTeam": "SEA"
+        },
+        {
+          "pickNo": 46,
+          "round": 4,
+          "slot": 10,
+          "rosterId": 1,
+          "playerId": "12534",
+          "firstName": "Kyle",
+          "lastName": "Monangai",
+          "position": "RB",
+          "nflTeam": "CHI"
+        },
+        {
+          "pickNo": 47,
+          "round": 4,
+          "slot": 11,
+          "rosterId": 2,
+          "playerId": "12523",
+          "firstName": "Jimmy",
+          "lastName": "Horn",
+          "position": "WR",
+          "nflTeam": "CAR"
+        },
+        {
+          "pickNo": 48,
+          "round": 4,
+          "slot": 12,
+          "rosterId": 9,
+          "playerId": "12511",
+          "firstName": "Will",
+          "lastName": "Howard",
+          "position": "QB",
+          "nflTeam": "PIT"
+        }
+      ]
+    },
+    {
+      "season": "2024",
+      "leagueId": "1076231811723808768",
+      "draftId": "1076231811723808769",
+      "kind": "rookie",
+      "type": "linear",
+      "rounds": 4,
+      "teams": 12,
+      "slotToRosterId": {
+        "1": 8,
+        "2": 3,
+        "3": 9,
+        "4": 11,
+        "5": 6,
+        "6": 10,
+        "7": 5,
+        "8": 4,
+        "9": 1,
+        "10": 7,
+        "11": 2,
+        "12": 12
+      },
+      "franchises": [
+        {
+          "rosterId": 1,
+          "teamName": "SaQuon-Do",
+          "managerName": "Prodigal",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/7e2ad4c3bda220c1f569d9fededd92c9"
+        },
+        {
+          "rosterId": 2,
+          "teamName": "Passless Chaps",
+          "managerName": "mitchellamstutz",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/319bd4869ff06b26cf841680697766e1"
+        },
+        {
+          "rosterId": 3,
+          "teamName": "The Naberhood",
+          "managerName": "kaivei2021",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/7e876ca32226f65c496d0aa8cc03d79f"
+        },
+        {
+          "rosterId": 4,
+          "teamName": "Keenan's Kickstarters",
+          "managerName": "LastChargerFan",
+          "avatarUrl": null
+        },
+        {
+          "rosterId": 5,
+          "teamName": "Volk Smash",
+          "managerName": "ffavork",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/1d5722b1429bebb7a3f905e1ee2d3782"
+        },
+        {
+          "rosterId": 6,
+          "teamName": "8-Pete",
+          "managerName": "xDorz",
+          "avatarUrl": null
+        },
+        {
+          "rosterId": 7,
+          "teamName": "Cascadia Corsairs",
+          "managerName": "Crockett",
+          "avatarUrl": "https://sleepercdn.com/uploads/5b74acdf43a85dbe059370f2dc46e473.jpg"
+        },
+        {
+          "rosterId": 8,
+          "teamName": "Duck Norris",
+          "managerName": "COLONELofcorn",
+          "avatarUrl": "https://sleepercdn.com/uploads/39077d3bdd1ef50f51a0d11d31f67cfe.jpg"
+        },
+        {
+          "rosterId": 9,
+          "teamName": "Tig Ol Bittys",
+          "managerName": "purplenurples",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/75f89195fa798ad61f038cef7b1e702e"
+        },
+        {
+          "rosterId": 10,
+          "teamName": "Shlong long",
+          "managerName": "willislee",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/4fb394f49d806fbad75dd79ecc68f525"
+        },
+        {
+          "rosterId": 11,
+          "teamName": "My Team is Boutte",
+          "managerName": "ziggyhersh",
+          "avatarUrl": null
+        },
+        {
+          "rosterId": 12,
+          "teamName": "grantalex123",
+          "managerName": "grantalex123",
+          "avatarUrl": "https://sleepercdn.com/avatars/thumbs/8eb8f8bf999945d523f2c4033f70473e"
+        }
+      ],
+      "picks": [
+        {
+          "pickNo": 1,
+          "round": 1,
+          "slot": 1,
+          "rosterId": 8,
+          "playerId": "11628",
+          "firstName": "Marvin",
+          "lastName": "Harrison",
+          "position": "WR",
+          "nflTeam": "ARI"
+        },
+        {
+          "pickNo": 2,
+          "round": 1,
+          "slot": 2,
+          "rosterId": 3,
+          "playerId": "11632",
+          "firstName": "Malik",
+          "lastName": "Nabers",
+          "position": "WR",
+          "nflTeam": "NYG"
+        },
+        {
+          "pickNo": 3,
+          "round": 1,
+          "slot": 3,
+          "rosterId": 9,
+          "playerId": "11620",
+          "firstName": "Rome",
+          "lastName": "Odunze",
+          "position": "WR",
+          "nflTeam": "CHI"
+        },
+        {
+          "pickNo": 4,
+          "round": 1,
+          "slot": 4,
+          "rosterId": 9,
+          "playerId": "11604",
+          "firstName": "Brock",
+          "lastName": "Bowers",
+          "position": "TE",
+          "nflTeam": "LV"
+        },
+        {
+          "pickNo": 5,
+          "round": 1,
+          "slot": 5,
+          "rosterId": 6,
+          "playerId": "11624",
+          "firstName": "Xavier",
+          "lastName": "Worthy",
+          "position": "WR",
+          "nflTeam": "KC"
+        },
+        {
+          "pickNo": 6,
+          "round": 1,
+          "slot": 6,
+          "rosterId": 10,
+          "playerId": "11635",
+          "firstName": "Ladd",
+          "lastName": "McConkey",
+          "position": "WR",
+          "nflTeam": "LAC"
+        },
+        {
+          "pickNo": 7,
+          "round": 1,
+          "slot": 7,
+          "rosterId": 5,
+          "playerId": "11560",
+          "firstName": "Caleb",
+          "lastName": "Williams",
+          "position": "QB",
+          "nflTeam": "CHI"
+        },
+        {
+          "pickNo": 8,
+          "round": 1,
+          "slot": 8,
+          "rosterId": 3,
+          "playerId": "11631",
+          "firstName": "Brian",
+          "lastName": "Thomas",
+          "position": "WR",
+          "nflTeam": "JAX"
+        },
+        {
+          "pickNo": 9,
+          "round": 1,
+          "slot": 9,
+          "rosterId": 3,
+          "playerId": "11583",
+          "firstName": "Jonathon",
+          "lastName": "Brooks",
+          "position": "RB",
+          "nflTeam": "CAR"
+        },
+        {
+          "pickNo": 10,
+          "round": 1,
+          "slot": 10,
+          "rosterId": 8,
+          "playerId": "11637",
+          "firstName": "Keon",
+          "lastName": "Coleman",
+          "position": "WR",
+          "nflTeam": "BUF"
+        },
+        {
+          "pickNo": 11,
+          "round": 1,
+          "slot": 11,
+          "rosterId": 4,
+          "playerId": "11589",
+          "firstName": "Trey",
+          "lastName": "Benson",
+          "position": "RB",
+          "nflTeam": "ARI"
+        },
+        {
+          "pickNo": 12,
+          "round": 1,
+          "slot": 12,
+          "rosterId": 12,
+          "playerId": "11566",
+          "firstName": "Jayden",
+          "lastName": "Daniels",
+          "position": "QB",
+          "nflTeam": "WAS"
+        },
+        {
+          "pickNo": 13,
+          "round": 2,
+          "slot": 1,
+          "rosterId": 8,
+          "playerId": "11586",
+          "firstName": "Blake",
+          "lastName": "Corum",
+          "position": "RB",
+          "nflTeam": "LAR"
+        },
+        {
+          "pickNo": 14,
+          "round": 2,
+          "slot": 2,
+          "rosterId": 6,
+          "playerId": "11638",
+          "firstName": "Ricky",
+          "lastName": "Pearsall",
+          "position": "WR",
+          "nflTeam": "SF"
+        },
+        {
+          "pickNo": 15,
+          "round": 2,
+          "slot": 3,
+          "rosterId": 9,
+          "playerId": "11625",
+          "firstName": "Adonai",
+          "lastName": "Mitchell",
+          "position": "WR",
+          "nflTeam": "IND"
+        },
+        {
+          "pickNo": 16,
+          "round": 2,
+          "slot": 4,
+          "rosterId": 9,
+          "playerId": "11640",
+          "firstName": "Jermaine",
+          "lastName": "Burton",
+          "position": "WR",
+          "nflTeam": "CIN"
+        },
+        {
+          "pickNo": 17,
+          "round": 2,
+          "slot": 5,
+          "rosterId": 6,
+          "playerId": "11626",
+          "firstName": "Xavier",
+          "lastName": "Legette",
+          "position": "WR",
+          "nflTeam": "CAR"
+        },
+        {
+          "pickNo": 18,
+          "round": 2,
+          "slot": 6,
+          "rosterId": 10,
+          "playerId": "11581",
+          "firstName": "MarShawn",
+          "lastName": "Lloyd",
+          "position": "RB",
+          "nflTeam": "GB"
+        },
+        {
+          "pickNo": 19,
+          "round": 2,
+          "slot": 7,
+          "rosterId": 5,
+          "playerId": "11643",
+          "firstName": "Jaylen",
+          "lastName": "Wright",
+          "position": "RB",
+          "nflTeam": "MIA"
+        },
+        {
+          "pickNo": 20,
+          "round": 2,
+          "slot": 8,
+          "rosterId": 3,
+          "playerId": "11619",
+          "firstName": "Ja'Lynn",
+          "lastName": "Polk",
+          "position": "WR",
+          "nflTeam": "NE"
+        },
+        {
+          "pickNo": 21,
+          "round": 2,
+          "slot": 9,
+          "rosterId": 6,
+          "playerId": "11564",
+          "firstName": "Drake",
+          "lastName": "Maye",
+          "position": "QB",
+          "nflTeam": "NE"
+        },
+        {
+          "pickNo": 22,
+          "round": 2,
+          "slot": 10,
+          "rosterId": 6,
+          "playerId": "11627",
+          "firstName": "Troy",
+          "lastName": "Franklin",
+          "position": "WR",
+          "nflTeam": "DEN"
+        },
+        {
+          "pickNo": 23,
+          "round": 2,
+          "slot": 11,
+          "rosterId": 2,
+          "playerId": "11565",
+          "firstName": "J.J.",
+          "lastName": "McCarthy",
+          "position": "QB",
+          "nflTeam": "MIN"
+        },
+        {
+          "pickNo": 24,
+          "round": 2,
+          "slot": 12,
+          "rosterId": 12,
+          "playerId": "11596",
+          "firstName": "Ben",
+          "lastName": "Sinnott",
+          "position": "TE",
+          "nflTeam": "WAS"
+        },
+        {
+          "pickNo": 25,
+          "round": 3,
+          "slot": 1,
+          "rosterId": 4,
+          "playerId": "11647",
+          "firstName": "Kimani",
+          "lastName": "Vidal",
+          "position": "RB",
+          "nflTeam": "LAC"
+        },
+        {
+          "pickNo": 26,
+          "round": 3,
+          "slot": 2,
+          "rosterId": 3,
+          "playerId": "11617",
+          "firstName": "Malachi",
+          "lastName": "Corley",
+          "position": "WR",
+          "nflTeam": "NYJ"
+        },
+        {
+          "pickNo": 27,
+          "round": 3,
+          "slot": 3,
+          "rosterId": 9,
+          "playerId": "11650",
+          "firstName": "Luke",
+          "lastName": "McCaffrey",
+          "position": "WR",
+          "nflTeam": "WAS"
+        },
+        {
+          "pickNo": 28,
+          "round": 3,
+          "slot": 4,
+          "rosterId": 9,
+          "playerId": "11576",
+          "firstName": "Braelon",
+          "lastName": "Allen",
+          "position": "RB",
+          "nflTeam": "NYJ"
+        },
+        {
+          "pickNo": 29,
+          "round": 3,
+          "slot": 5,
+          "rosterId": 6,
+          "playerId": "11575",
+          "firstName": "Ray",
+          "lastName": "Davis",
+          "position": "RB",
+          "nflTeam": "BUF"
+        },
+        {
+          "pickNo": 30,
+          "round": 3,
+          "slot": 6,
+          "rosterId": 10,
+          "playerId": "11630",
+          "firstName": "Roman",
+          "lastName": "Wilson",
+          "position": "WR",
+          "nflTeam": "PIT"
+        },
+        {
+          "pickNo": 31,
+          "round": 3,
+          "slot": 7,
+          "rosterId": 5,
+          "playerId": "11655",
+          "firstName": "Tyrone",
+          "lastName": "Tracy",
+          "position": "RB",
+          "nflTeam": "NYG"
+        },
+        {
+          "pickNo": 32,
+          "round": 3,
+          "slot": 8,
+          "rosterId": 6,
+          "playerId": "11645",
+          "firstName": "Javon",
+          "lastName": "Baker",
+          "position": "WR",
+          "nflTeam": "NE"
+        },
+        {
+          "pickNo": 33,
+          "round": 3,
+          "slot": 9,
+          "rosterId": 3,
+          "playerId": "11610",
+          "firstName": "Malik",
+          "lastName": "Washington",
+          "position": "WR",
+          "nflTeam": "MIA"
+        },
+        {
+          "pickNo": 34,
+          "round": 3,
+          "slot": 10,
+          "rosterId": 10,
+          "playerId": "11600",
+          "firstName": "Ja'Tavion",
+          "lastName": "Sanders",
+          "position": "TE",
+          "nflTeam": "CAR"
+        },
+        {
+          "pickNo": 35,
+          "round": 3,
+          "slot": 11,
+          "rosterId": 2,
+          "playerId": "11584",
+          "firstName": "Bucky",
+          "lastName": "Irving",
+          "position": "RB",
+          "nflTeam": "TB"
+        },
+        {
+          "pickNo": 36,
+          "round": 3,
+          "slot": 12,
+          "rosterId": 12,
+          "playerId": "11579",
+          "firstName": "Audric",
+          "lastName": "Estime",
+          "position": "RB",
+          "nflTeam": "DEN"
+        },
+        {
+          "pickNo": 37,
+          "round": 4,
+          "slot": 1,
+          "rosterId": 8,
+          "playerId": "11563",
+          "firstName": "Bo",
+          "lastName": "Nix",
+          "position": "QB",
+          "nflTeam": "DEN"
+        },
+        {
+          "pickNo": 38,
+          "round": 4,
+          "slot": 2,
+          "rosterId": 3,
+          "playerId": "11616",
+          "firstName": "Jacob",
+          "lastName": "Cowing",
+          "position": "WR",
+          "nflTeam": "SF"
+        },
+        {
+          "pickNo": 39,
+          "round": 4,
+          "slot": 3,
+          "rosterId": 7,
+          "playerId": "11559",
+          "firstName": "Michael",
+          "lastName": "Penix",
+          "position": "QB",
+          "nflTeam": "ATL"
+        },
+        {
+          "pickNo": 40,
+          "round": 4,
+          "slot": 4,
+          "rosterId": 11,
+          "playerId": "11618",
+          "firstName": "Jalen",
+          "lastName": "McMillan",
+          "position": "WR",
+          "nflTeam": "TB"
+        },
+        {
+          "pickNo": 41,
+          "round": 4,
+          "slot": 5,
+          "rosterId": 6,
+          "playerId": "11574",
+          "firstName": "Dylan",
+          "lastName": "Laube",
+          "position": "RB",
+          "nflTeam": "LV"
+        },
+        {
+          "pickNo": 42,
+          "round": 4,
+          "slot": 6,
+          "rosterId": 10,
+          "playerId": "11621",
+          "firstName": "Brenden",
+          "lastName": "Rice",
+          "position": "WR",
+          "nflTeam": "LAC"
+        },
+        {
+          "pickNo": 43,
+          "round": 4,
+          "slot": 7,
+          "rosterId": 5,
+          "playerId": "11577",
+          "firstName": "Will",
+          "lastName": "Shipley",
+          "position": "RB",
+          "nflTeam": "PHI"
+        },
+        {
+          "pickNo": 44,
+          "round": 4,
+          "slot": 8,
+          "rosterId": 4,
+          "playerId": "11595",
+          "firstName": "Jared",
+          "lastName": "Wiley",
+          "position": "TE",
+          "nflTeam": "KC"
+        },
+        {
+          "pickNo": 45,
+          "round": 4,
+          "slot": 9,
+          "rosterId": 1,
+          "playerId": "11573",
+          "firstName": "Frank",
+          "lastName": "Gore",
+          "position": "RB",
+          "nflTeam": "BUF"
+        },
+        {
+          "pickNo": 46,
+          "round": 4,
+          "slot": 10,
+          "rosterId": 9,
+          "playerId": "11651",
+          "firstName": "Isaac",
+          "lastName": "Guerendo",
+          "position": "RB",
+          "nflTeam": "SF"
+        },
+        {
+          "pickNo": 47,
+          "round": 4,
+          "slot": 11,
+          "rosterId": 2,
+          "playerId": "11629",
+          "firstName": "Devontez",
+          "lastName": "Walker",
+          "position": "WR",
+          "nflTeam": "BAL"
+        },
+        {
+          "pickNo": 48,
+          "round": 4,
+          "slot": 12,
+          "rosterId": 12,
+          "playerId": "11571",
+          "firstName": "Isaiah",
+          "lastName": "Davis",
+          "position": "RB",
+          "nflTeam": "NYJ"
+        }
+      ]
+    }
+  ]
+}

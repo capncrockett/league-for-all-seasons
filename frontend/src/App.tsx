@@ -9,9 +9,7 @@ import PlayoffsLivePage from './pages/PlayoffsLivePage';
 import { StandingsPage } from './pages/StandingsPage';
 
 // The Draftboard matters a few weeks a year, so it loads on demand.
-const DraftBoardPage = lazy(() =>
-  import('./pages/DraftBoardPage').then((module) => ({ default: module.DraftBoardPage })),
-);
+const DraftBoardRoute = lazy(() => import('./pages/DraftBoardRoute'));
 
 function RouteFallback() {
   return (
@@ -167,7 +165,8 @@ export default function App() {
           <Route path="/playoffs/if-today" element={<PlayoffsIfTodayPage />} />
           <Route path="/playoffs/live" element={<PlayoffsLivePage />} />
           <Route path="/standings" element={<StandingsPage />} />
-          <Route path="/draftboard" element={onDemand(<DraftBoardPage />)} />
+          <Route path="/draftboard" element={onDemand(<DraftBoardRoute />)} />
+          <Route path="/draftboard/:season" element={onDemand(<DraftBoardRoute />)} />
         </Routes>
       </main>
 

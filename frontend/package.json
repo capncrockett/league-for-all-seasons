@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "fetch:drafts": "ts-node --project ../backend/tsconfig.json --esm ../backend/scripts/updateDraftHistory.ts",
     "preview": "vite preview",
     "test": "jest",
     "test:watch": "jest --watch",

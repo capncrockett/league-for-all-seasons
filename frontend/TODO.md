@@ -2,9 +2,9 @@
 
 ## Draft history
 
-- Discover and display every past Sleeper rookie draft by walking the league season chain and fetching each season's drafts/picks.
+- [x] Discover and display every past Sleeper draft by walking the league season chain (`npm run fetch:drafts -w frontend` writes `src/data/draftHistoryStore.json`).
 - Import the league's older FleaFlicker rookie drafts from before the move to Sleeper, with a normalized team/owner mapping across platforms.
-- Add a season selector to the draftboard once both historical sources are available.
+- [x] Add a season selector to the draftboard (`/draftboard/:season`). FleaFlicker seasons can join it once imported.
 
 ## Tailwind cleanup (optional)
 
