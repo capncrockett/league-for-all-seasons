@@ -8,6 +8,7 @@ import {
 import * as sleeperApi from '../api/sleeper';
 import * as matchupHistory from '../data/matchupHistory';
 import type { StoredMatchup } from '../data/matchupHistoryTypes';
+import { LEAGUE_ID } from '../config/league';
 
 describe('StandingsPage', () => {
   let leagueSpy: jest.SpyInstance;
@@ -65,6 +66,8 @@ describe('StandingsPage', () => {
   it('flags stat-correction risk when a small margin flip changes seeding', async () => {
     const closeMatchups: StoredMatchup[] = [
       {
+        leagueId: LEAGUE_ID,
+        season: 2026,
         week: 1,
         team: "Big Ol' TDs",
         opponent: 'Kitchen Chubbards',
@@ -74,6 +77,8 @@ describe('StandingsPage', () => {
         finished: true,
       },
       {
+        leagueId: LEAGUE_ID,
+        season: 2026,
         week: 1,
         team: 'Kitchen Chubbards',
         opponent: "Big Ol' TDs",
