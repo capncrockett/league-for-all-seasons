@@ -94,6 +94,7 @@ export default function PlayoffsLivePage() {
     null,
   );
   const [currentWeek, setCurrentWeek] = useState<number | null>(null);
+  const [playoffsNotStarted, setPlayoffsNotStarted] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
@@ -138,6 +139,10 @@ export default function PlayoffsLivePage() {
         // Apply matchup scores by playoff week
         const currentWeek = nflState.display_week;
         setCurrentWeek(currentWeek);
+        setPlayoffsNotStarted(
+          (nflState.season_type === 'pre' || nflState.season_type === 'regular') &&
+            currentWeek < PLAYOFF_WEEKS.round1,
+        );
 
         bracketSlots = applyMatchupScoresToBracket(bracketSlots, round1Matchups, {
           rounds: ROUND_1_ROUNDS,
@@ -312,6 +317,15 @@ export default function PlayoffsLivePage() {
 
       {!isLoading && !error && teams.length === 0 && (
         <p className="text-sm text-base-content/60">No teams found.</p>
+      )}
+
+      {!isLoading && !error && playoffsNotStarted && (
+        <div role="status" className="alert alert-info">
+          <span>
+            Playoffs start in Week {PLAYOFF_WEEKS.round1}. Until then, this bracket is seeded from
+            current standings and scores stay empty. See If Today for the playoff picture.
+          </span>
+        </div>
       )}
 
       {!isLoading && !error && teams.length > 0 && (

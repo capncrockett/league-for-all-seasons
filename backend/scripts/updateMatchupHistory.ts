@@ -14,8 +14,7 @@ import {
   type StoreConfig,
 } from '../matchupHistoryStore.ts';
 import type { StoredMatchup } from '../../frontend/src/data/matchupHistoryTypes';
-
-const DEFAULT_LEAGUE_ID = '1225292474453336064';
+import { LEAGUE_ID as DEFAULT_LEAGUE_ID } from '../../frontend/src/config/league.ts';
 
 type CliMode = 'explicit' | 'regular' | 'playoffs';
 
@@ -265,7 +264,7 @@ async function main(storeConfig: StoreConfig = {}) {
       visitedLeagueIds.add(currentLeagueId);
       depth += 1;
 
-      const { written, weeks } = await fetchSeasonForLeague(store, options, currentLeagueId);
+      const { written } = await fetchSeasonForLeague(store, options, currentLeagueId);
       grandTotal += written;
 
       const league = await getLeague(currentLeagueId);

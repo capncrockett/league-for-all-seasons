@@ -3,6 +3,7 @@ import {
   buildSleeperAvatarThumbUrl,
   getDraft,
   getDraftPicks,
+  getLeague,
   getLeagueRosters,
   getLeagueUsers,
   getTradedPicks,
@@ -12,7 +13,7 @@ import {
   type SleeperTradedPick,
   type SleeperUser,
 } from '../api/sleeper';
-import { CURRENT_DRAFT_ID, DRAFT_LEAGUE_ID } from '../config/league';
+import { LEAGUE_ID } from '../config/league';
 import { buildDraftBoardSlots } from './draftBoardUtils';
 
 const REFRESH_INTERVAL_MS = 30_000;
@@ -45,12 +46,16 @@ export function DraftBoardPage() {
       setIsLoading(true);
     }
     try {
-      const [nextDraft, nextPicks, nextUsers, nextRosters, nextTradedPicks] = await Promise.all([
-        getDraft(CURRENT_DRAFT_ID),
-        getDraftPicks(CURRENT_DRAFT_ID),
-        getLeagueUsers(DRAFT_LEAGUE_ID),
-        getLeagueRosters(DRAFT_LEAGUE_ID),
-        getTradedPicks(DRAFT_LEAGUE_ID),
+      const [league, nextUsers, nextRosters, nextTradedPicks] = await Promise.all([
+        getLeague(LEAGUE_ID),
+        getLeagueUsers(LEAGUE_ID),
+        getLeagueRosters(LEAGUE_ID),
+        getTradedPicks(LEAGUE_ID),
+      ]);
+      // Each season's league record points at that season's rookie draft.
+      const [nextDraft, nextPicks] = await Promise.all([
+        getDraft(league.draft_id),
+        getDraftPicks(league.draft_id),
       ]);
       setDraft(nextDraft);
       setPicks(nextPicks);
