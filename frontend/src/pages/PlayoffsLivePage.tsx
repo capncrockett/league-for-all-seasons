@@ -4,6 +4,7 @@ import {
   getLeagueUsers,
   getNFLState,
   getLeagueMatchupsForWeek,
+  scoreFor,
 } from '../api/sleeper';
 import { mergeRostersAndUsersToTeams, computeSeeds } from '../utils/sleeperTransforms';
 import { applyMatchupScoresToBracket } from '../utils/applyMatchupScores';
@@ -127,7 +128,7 @@ export default function PlayoffsLivePage() {
 
         const byeWeekPoints = new Map<number, number>();
         round1Matchups.forEach((matchup) => {
-          byeWeekPoints.set(matchup.roster_id, matchup.points);
+          byeWeekPoints.set(matchup.roster_id, scoreFor(matchup));
         });
         setByeWeekPointsByTeamId(byeWeekPoints);
 
