@@ -31,3 +31,6 @@ test-results/
 .vercel
 .env
 .env*.local
+
+# Held while npm run verify or Playwright runs (scripts/verification-lock.mjs)
+.verification-lock
