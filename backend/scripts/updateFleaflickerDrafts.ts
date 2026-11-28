@@ -26,9 +26,10 @@ type FleaflickerDraftSpec = {
 /**
  * The drafts worth keeping, picked by hand after reading every draft Fleaflicker has
  * for the league:
- * - 2018 draft 1 is the 28-round startup draft, a snake draft.
- * - 2018 draft 2 opens like a 2018 rookie draft, but its later rounds list players who
- *   retired years earlier, so it stays out until the owner says what it was.
+ * - 2018 draft 1 is the 28-round startup draft, a snake draft. A few last-round picks of
+ *   long-retired players were joke picks.
+ * - 2018 draft 2 is the 2018 rookie draft, 12 rounds deep. Managers autodrafted near the
+ *   end, which is why its late rounds hold long-retired players and some picks were never made.
  * - 2021 draft 1 stopped after 13 picks and was redone as draft 2.
  * - The 2023 Fleaflicker season auto-played after the move to Sleeper; only its rookie
  *   draft is real.
@@ -39,27 +40,30 @@ export const FLEAFLICKER_DRAFTS: readonly FleaflickerDraftSpec[] = [
   { season: 2021, draftNumber: 2, kind: 'rookie', type: 'linear' },
   { season: 2020, draftNumber: 1, kind: 'rookie', type: 'linear' },
   { season: 2019, draftNumber: 1, kind: 'rookie', type: 'linear' },
+  { season: 2018, draftNumber: 2, kind: 'rookie', type: 'linear' },
   { season: 2018, draftNumber: 1, kind: 'startup', type: 'snake' },
 ];
 
 /**
  * Each Fleaflicker franchise (team id, stable 2018-2023) mapped to the Sleeper roster
  * that continued it from 2023 on. Managers changed over the years, but every orphaned
- * team was taken over, so the 12 franchises carry straight through.
+ * team was taken over. Confirmed by rosters: each team's 2023 Fleaflicker roster shares
+ * 20-28 players with exactly one roster in Sleeper's 2023 migration draft, and none with
+ * any other.
  */
 export const FLEAFLICKER_TEAM_TO_ROSTER: Readonly<Record<number, number>> = {
   1376052: 1, // Hogan's Heroes / SaQuon-Do
   1376551: 2, // Passless Chaps
-  1376990: 3, // Too Many Cooks in the Mixon (Kaivei13 -> kaivei2021)
-  1375935: 4, // CeeDee's TDs: matched by elimination, needs the owner's confirmation
+  1376990: 3, // Too Many Cooks in the Mixon
+  1375935: 4, // Guess Who's Mack / CeeDee's TDs
   1375910: 5, // Volk Smash
   1375804: 6, // 8-Pete
   1375810: 7, // Cascadia
   1375764: 8, // Duck Norris
   1376015: 9, // Tig Ol Bitties
   1375851: 10, // Schlong long
-  1375735: 11, // El Fuego de Chaz: matched by elimination, needs the owner's confirmation
-  1375775: 12, // The Bruise Cruise (grantalex123)
+  1375735: 11, // El Fuego de Chaz
+  1375775: 12, // Bend it Like Beckham / The Bruise Cruise
 };
 
 // Only the fields the importer reads from Fleaflicker's responses.

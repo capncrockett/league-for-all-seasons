@@ -11,21 +11,24 @@ describe('draft history archive', () => {
       '2021',
       '2020',
       '2019',
+      '2018',
       '2018-startup',
     ]);
     expect(ARCHIVED_DRAFTS.map((archived) => archived.source)).toEqual([
       'sleeper',
       'sleeper',
-      ...Array<string>(6).fill('fleaflicker'),
+      ...Array<string>(7).fill('fleaflicker'),
     ]);
 
     for (const archived of ARCHIVED_DRAFTS) {
       expect(archived.franchises.map((team) => team.rosterId)).toEqual(
         Array.from({ length: archived.teams }, (_, index) => index + 1),
       );
-      // Only Fleaflicker's 2018 startup left a pick unmade (28.12).
+      // Only Fleaflicker's 2018 drafts left picks unmade: 28.12 in the startup, and the
+      // tail of the 12-round rookie draft, where managers stopped picking.
+      const unmade: Record<string, number> = { '2018-startup': 1, '2018': 31 };
       expect(archived.picks).toHaveLength(
-        archived.rounds * archived.teams - (archived.id === '2018-startup' ? 1 : 0),
+        archived.rounds * archived.teams - (unmade[archived.id] ?? 0),
       );
     }
   });
@@ -77,6 +80,5 @@ describe('draft history archive', () => {
 
   it('returns nothing for a season that was never archived', () => {
     expect(findArchivedDraft('2017')).toBeUndefined();
-    expect(findArchivedDraft('2018')).toBeUndefined();
   });
 });
