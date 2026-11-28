@@ -118,6 +118,8 @@ The backend provides a script to cache matchup history into the frontend data st
 
 This invokes `backend/scripts/updateMatchupHistory.ts` (via `ts-node`) to update `frontend/src/data/matchupHistoryStore.json`.
 
+Pass the weeks to fetch after `--`, for example `npm run fetch:matchups -w frontend -- --week=12`, `--weeks=10,11`, `--range=1-14`, or `--regular-season-only`. Add `--league=ID` for another season's league and `--all-seasons` to follow `previous_league_id` back. Unknown arguments are rejected. Rows are stamped with the league and season Sleeper reports. Backend tests: `npm run test -w backend`; typecheck: `npm run typecheck -w backend`.
+
 ## High-Level Architecture
 
 ### Frontend SPA

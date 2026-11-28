@@ -7,6 +7,7 @@
   },
   "scripts": {
     "lint": "cd .. && node ./frontend/node_modules/.bin/eslint \"backend/**/*.ts\" --config ./frontend/eslint.config.js --no-warn-ignored",
-    "test": "node --test ./*.test.ts"
+    "test": "node --test ./*.test.ts ./scripts/*.test.ts",
+    "typecheck": "cd .. && node ./frontend/node_modules/typescript/bin/tsc --noEmit --project backend/tsconfig.json"
   }
 }
