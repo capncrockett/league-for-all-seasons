@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 const routes = [
   { path: '/playoffs/if-today', heading: /if the season ended today/i },
