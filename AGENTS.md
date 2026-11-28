@@ -58,4 +58,5 @@ If a required check fails, fix it or clearly report the blocker before committin
 
 - Normal feature, fix, chore, and docs branches merge through a pull request rather than directly into `main`.
 - Release preparation happens on `release/<version>` branches. Urgent production work uses `hotfix/<description>`.
+- Choose release numbers and set the root `package.json` version as described in [`docs/versioning.md`](docs/versioning.md).
 - Never push a branch, open or merge a pull request, tag a release, or deploy without the user’s explicit approval.
