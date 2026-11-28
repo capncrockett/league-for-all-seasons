@@ -34,6 +34,7 @@ function NavLink({ to, label, icon }: NavLinkProps) {
 type BuildInfo = typeof __BUILD_INFO__;
 
 const fallbackBuildInfo: BuildInfo = {
+  appVersion: null,
   buildAt: 'local',
   gitSha: null,
   gitRef: null,
@@ -76,6 +77,7 @@ const deploymentLabel = buildInfo.deploymentId ? buildInfo.deploymentId.slice(0,
 const projectLabel = buildInfo.projectId ? buildInfo.projectId.slice(0, 8) : null;
 const buildMetaItems = [
   { label: 'App', value: 'League For All Seasons Playoffs' },
+  { label: 'Version', value: buildInfo.appVersion },
   { label: 'Env', value: envLabel },
   { label: releaseTag ? 'Release' : 'Branch', value: releaseTag ?? buildRef },
   { label: 'SHA', value: shortSha },
