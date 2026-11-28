@@ -11,10 +11,15 @@ import {
   regularSeasonWeeksFor,
 } from '../utils/leagueSeedRanges';
 import {
-  BYE_SEEDS,
-  PLAYOFF_TEAMS,
+  BYE_BAND,
+  MIDDLING_BAND,
+  PLAYOFF_BAND,
+  TOILET_BAND,
   loadCompletedScores,
+  seedBandOdds,
+  seedBandSettled,
   simulateLeagueSeason,
+  type SeedBand,
 } from '../utils/leagueOdds';
 import { formatOdds } from '../utils/seasonSimulation';
 import type { Team } from '../models/fantasy';
@@ -49,6 +54,31 @@ const InsightChip = ({
     <span className="truncate">{value}</span>
   </span>
 );
+
+type OddsView = 'playoffs' | 'draft';
+
+type OddsColumn = { header: string; title: string; band: SeedBand };
+
+// Two odds views share the same two columns so the table stays narrow on phones.
+const ODDS_COLUMNS: Record<OddsView, [OddsColumn, OddsColumn]> = {
+  playoffs: [
+    { header: 'Playoffs', title: 'Seeds 1-6: Champ Bowl', band: PLAYOFF_BAND },
+    { header: 'Bye', title: 'Seeds 1-2: Champ Bowl bye', band: BYE_BAND },
+  ],
+  draft: [
+    {
+      header: 'Middling',
+      title: 'Seeds 7-8: straight into the Middling Bowl',
+      band: MIDDLING_BAND,
+    },
+    { header: 'Toilet', title: 'Seeds 9-12: Toilet Bowl lottery', band: TOILET_BAND },
+  ],
+};
+
+const ODDS_VIEW_LABELS: Record<OddsView, string> = {
+  playoffs: 'Playoff / Bye',
+  draft: 'Middling / Toilet',
+};
 
 const formatRecord = (record: Team['record']): string => {
   const base = `${record.wins.toString()}-${record.losses.toString()}`;
@@ -96,6 +126,8 @@ export function StandingsPage() {
   const [remainingGames, setRemainingGames] = useState<ScheduledGame[] | null>(null);
   const [completedScores, setCompletedScores] = useState<Map<number, number[]> | null>(null);
   const [oddsPending, setOddsPending] = useState<boolean>(true);
+  const [oddsView, setOddsView] = useState<OddsView>('playoffs');
+  const oddsColumns = ODDS_COLUMNS[oddsView];
 
   // Best/worst seeds from the real remaining schedule (see leagueSeedRanges.ts).
   const seedRanges = useMemo(
@@ -478,6 +510,28 @@ export function StandingsPage() {
           ) : null}
           {hasStandingsData && (
             <>
+              {gamesRemain && (
+                <div className="flex flex-wrap items-center justify-end gap-2 mb-2">
+                  <span className="text-xs text-base-content/60" id="odds-view-label">
+                    Odds
+                  </span>
+                  <div className="join" role="group" aria-labelledby="odds-view-label">
+                    {(Object.keys(ODDS_VIEW_LABELS) as OddsView[]).map((view) => (
+                      <button
+                        key={view}
+                        type="button"
+                        className={`btn btn-xs join-item ${oddsView === view ? 'btn-primary' : 'btn-ghost'}`}
+                        aria-pressed={oddsView === view}
+                        onClick={() => {
+                          setOddsView(view);
+                        }}
+                      >
+                        {ODDS_VIEW_LABELS[view]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="overflow-auto overscroll-x-contain touch-pan-x touch-pan-y max-h-[70vh]">
                 <table className="table table-zebra w-full">
                   <thead className="sticky top-0 z-10 bg-base-200">
@@ -486,8 +540,11 @@ export function StandingsPage() {
                       <th>Team</th>
                       <th>Division</th>
                       <th>B/W</th>
-                      <th className="text-right">Playoffs</th>
-                      <th className="text-right">Bye</th>
+                      {oddsColumns.map((column) => (
+                        <th key={column.header} className="text-right" title={column.title}>
+                          {column.header}
+                        </th>
+                      ))}
                       <th>Owner</th>
                       <th>Record</th>
                       <th>Points For</th>
@@ -543,22 +600,16 @@ export function StandingsPage() {
                               <span className="ml-1 text-[0.65rem] text-base-content/60">sc</span>
                             )}
                           </td>
-                          <td className="text-right tabular-nums">
-                            {outlook
-                              ? formatOdds(outlook.playoffOdds, {
-                                  clinched: bw.worst <= PLAYOFF_TEAMS,
-                                  eliminated: bw.best > PLAYOFF_TEAMS,
-                                })
-                              : '-'}
-                          </td>
-                          <td className="text-right tabular-nums">
-                            {outlook
-                              ? formatOdds(outlook.byeOdds, {
-                                  clinched: bw.worst <= BYE_SEEDS,
-                                  eliminated: bw.best > BYE_SEEDS,
-                                })
-                              : '-'}
-                          </td>
+                          {oddsColumns.map((column) => (
+                            <td key={column.header} className="text-right tabular-nums">
+                              {outlook
+                                ? formatOdds(
+                                    seedBandOdds(outlook, column.band),
+                                    seedBandSettled(bw, column.band),
+                                  )
+                                : '-'}
+                            </td>
+                          ))}
                           <td>
                             <div className="flex items-center gap-2">
                               {team.userAvatarUrl && (
@@ -607,6 +658,17 @@ export function StandingsPage() {
                       week-to-week swings, then seeded by league rules: division winners, the next
                       two records, and the points-for seed. They are estimates, not guarantees; 100%
                       and 0% appear only once a result is mathematically settled.
+                    </p>
+                  )}
+                  {gamesRemain && simulation?.scheduleComplete && oddsView === 'draft' && (
+                    <p className="text-xs text-base-content/70 pt-2">
+                      <span className="font-semibold">Middling</span> is the chance of finishing
+                      seed 7 or 8, which goes straight into the Middling Bowl (picks 1.05-1.08).{' '}
+                      <span className="font-semibold">Toilet</span> is the chance of finishing seed
+                      9-12, which plays the Toilet Bowl for lottery tickets on picks 1.01-1.04.
+                      These are regular-season seeding odds, not draft positions: seeds 3-6 can
+                      still drop into the Middling Bowl by losing in Champ Round 1, and the lottery
+                      decides the top four picks.
                     </p>
                   )}
                   {gamesRemain && oddsPending && (

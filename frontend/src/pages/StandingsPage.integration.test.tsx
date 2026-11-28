@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StandingsPage } from './StandingsPage';
 import { mockSleeperLeague, mockSleeperRosters, mockSleeperUsers } from '../test/fixtures/sleeper';
 import * as sleeperApi from '../api/sleeper';
@@ -448,6 +448,44 @@ describe('StandingsPage', () => {
 
       const longShot = await oddsCells('Team Twelve');
       expect(longShot.playoffs).toHaveTextContent(/^(<1%|\d+%)$/);
+    });
+
+    it('switches the odds columns to Middling and Toilet seeding odds', async () => {
+      jest
+        .spyOn(sleeperApi, 'getLeagueMatchupsForWeek')
+        .mockImplementation((_, week) =>
+          Promise.resolve(week === 14 ? finalWeekMatchups : completedWeekMatchups),
+        );
+
+      render(<StandingsPage />);
+
+      expect(await screen.findByText(/simulated finishes to the regular season/i)).toBeVisible();
+      const playoffView = screen.getByRole('button', { name: 'Playoff / Bye' });
+      const draftView = screen.getByRole('button', { name: 'Middling / Toilet' });
+      expect(playoffView).toHaveAttribute('aria-pressed', 'true');
+
+      fireEvent.click(draftView);
+
+      expect(draftView).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('columnheader', { name: /^Middling$/i })).toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: /^Toilet$/i })).toBeInTheDocument();
+      expect(screen.queryByRole('columnheader', { name: /^Playoffs$/i })).not.toBeInTheDocument();
+      expect(screen.getByText(/regular-season seeding odds, not draft positions/i)).toBeVisible();
+
+      // Clinched a playoff spot (B-W 3-5), so it can no longer land in either bowl.
+      const bubble = await oddsCells('5 Fingers 2 Ur Face');
+      expect(bubble.playoffs).toHaveTextContent('0%');
+      expect(bubble.bye).toHaveTextContent('0%');
+
+      // 1-12 with a week left: every simulation lands in seeds 9-12. The
+      // points-for seed keeps 6 within its B-W range while games remain, so
+      // neither bowl is settled and the odds stop short of 0% and 100%.
+      const lastPlace = await oddsCells('Team Twelve');
+      expect(lastPlace.playoffs).toHaveTextContent('<1%');
+      expect(lastPlace.bye).toHaveTextContent('>99%');
+
+      fireEvent.click(playoffView);
+      expect(screen.getByRole('columnheader', { name: /^Playoffs$/i })).toBeInTheDocument();
     });
 
     it('says odds are loading until scores and the schedule arrive', async () => {
