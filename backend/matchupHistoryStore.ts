@@ -244,7 +244,9 @@ export async function getMatchupStore(config: StoreConfig = {}): Promise<Matchup
   const kind = config.kind ?? envKindParsed ?? 'json';
 
   if (kind === 'sqlite') {
-    return createSqliteStore(config.sqlitePath ?? process.env.MATCHUP_SQLITE_PATH);
+    // A blank MATCHUP_SQLITE_PATH must not reach better-sqlite3, which treats ''
+    // as a temporary database; fall back to the persistent default instead.
+    return createSqliteStore(config.sqlitePath ?? (process.env.MATCHUP_SQLITE_PATH || undefined));
   }
 
   return createJsonStore(config.jsonPath);

@@ -7,7 +7,8 @@ import { defineConfig, devices } from '@playwright/test';
 dotenv.config({ path: path.resolve(process.cwd(), '..', '.env') });
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
-const baseURL = process.env.E2E_BASE_URL ?? 'https://league-for-all-seasons-staging.vercel.app';
+// `||`, not `??`: a blank `E2E_BASE_URL=` in .env must fall back to staging too.
+const baseURL = process.env.E2E_BASE_URL || 'https://league-for-all-seasons-staging.vercel.app';
 const automationBypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 // `npm run test:e2e:local` targets the checked-out code: Playwright starts Vite
 // (or reuses a dev server already running locally) instead of hitting a deployment.

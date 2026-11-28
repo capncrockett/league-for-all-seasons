@@ -25,6 +25,9 @@ dist-ssr
 
 # Test artifacts
 test-results/
+
+# Vite dependency pre-bundling cache
+.vite/
 .vercel
 .env
 .env*.local

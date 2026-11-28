@@ -24,6 +24,8 @@ npm install
 npm run dev
 ```
 
+Local-only settings (the Playwright target, the Vercel bypass secret, and the backend store switches) go in a gitignored `.env`. Copy [`.env.example`](./.env.example) to start.
+
 ## Contributing workflow
 
 Development happens on purpose-named branches such as `feature/draftboard`, with small conventional commits and pull-request review before merging to `main`. Agents and contributors must follow the authoritative Git and verification rules in [`AGENTS.md`](./AGENTS.md).
