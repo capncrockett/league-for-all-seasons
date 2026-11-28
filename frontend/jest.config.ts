@@ -9,9 +9,6 @@ const config: Config = {
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
     '^(\\.{1,2}/.*)\\.js$': '$1',
     '@vercel/speed-insights/react': '<rootDir>/src/test/__mocks__/speedInsights.tsx',
-    '^msw/node$': '<rootDir>/node_modules/msw/node',
-    '^@mswjs/interceptors/ClientRequest$':
-      '<rootDir>/node_modules/@mswjs/interceptors/ClientRequest',
   },
   transformIgnorePatterns: [
     'node_modules/(?!(msw|@mswjs|until-async)/)',
