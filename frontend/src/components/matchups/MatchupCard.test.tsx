@@ -44,6 +44,8 @@ const mockLiveMatchData: LiveMatchData = {
   teamIdB: 4,
   pointsA: 87.88,
   pointsB: 85.64,
+  pointsAEdited: false,
+  pointsBEdited: false,
   startersA: 9,
   startersB: 9,
   playersFinishedA: 8,
@@ -66,6 +68,22 @@ describe('MatchupCard', () => {
 
     expect(screen.getByText('87.88')).toBeInTheDocument();
     expect(screen.getByText('85.64')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/manually set by the commissioner/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/score manually set/i)).not.toBeInTheDocument();
+  });
+
+  it('marks a commissioner-edited score with an asterisk and footnote', () => {
+    render(
+      <MatchupCard
+        live={{ ...mockLiveMatchData, pointsB: 113.98, pointsBEdited: true }}
+        teamA={mockTeamA}
+        teamB={mockTeamB}
+      />,
+    );
+
+    const mark = screen.getByLabelText('Manually set by the commissioner');
+    expect(mark.parentElement).toHaveTextContent('113.98*');
+    expect(screen.getByText(/score manually set by the commissioner/i)).toBeInTheDocument();
   });
 
   it('shows finished players count', () => {

@@ -1,6 +1,6 @@
 // frontend/src/utils/applyMatchupScores.ts
 
-import type { SleeperMatchup } from '../api/sleeper';
+import { scoreFor, type SleeperMatchup } from '../api/sleeper';
 import type { BracketSlot } from '../bracket/types';
 
 /**
@@ -40,7 +40,7 @@ export function applyMatchupScoresToBracket(
 
       return {
         ...pos,
-        currentPoints: matchup.points,
+        currentPoints: scoreFor(matchup),
       };
     };
 
