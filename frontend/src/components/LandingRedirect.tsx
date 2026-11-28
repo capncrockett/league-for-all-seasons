@@ -1,33 +1,40 @@
-import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { getNFLState } from '../api/sleeper';
 import { landingPathFor } from '../utils/landingPath';
 
+/**
+ * `/` picks the page that fits the season once Sleeper reports it. If the visitor clicks a
+ * nav link first, that click wins: React Router changes the URL at once but renders the new
+ * route in a transition, so this component can still be mounted when the season arrives.
+ * It only redirects while the browser is still on `/`.
+ */
 export function LandingRedirect() {
-  const [target, setTarget] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let cancelled = false;
+    const land = (target: string) => {
+      if (cancelled || window.location.pathname !== '/') return;
+      void navigate(target, { replace: true });
+    };
     getNFLState()
       .then((state) => {
-        if (!cancelled) setTarget(landingPathFor(state));
+        land(landingPathFor(state));
       })
       .catch((err: unknown) => {
         console.error(err);
         // Standings works at every stage of the season.
-        if (!cancelled) setTarget(landingPathFor(null));
+        land(landingPathFor(null));
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [navigate]);
 
-  if (!target) {
-    return (
-      <div className="flex justify-center py-10">
-        <span className="loading loading-spinner loading-lg" aria-label="Loading" />
-      </div>
-    );
-  }
-  return <Navigate to={target} replace />;
+  return (
+    <div className="flex justify-center py-10">
+      <span className="loading loading-spinner loading-lg" aria-label="Loading" />
+    </div>
+  );
 }

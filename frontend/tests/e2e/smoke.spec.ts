@@ -46,7 +46,13 @@ test.describe('Happy path smoke', () => {
   test('desktop nav links change routes', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.includes('iphone'), 'Nav labels are hidden on mobile width');
 
+    // Start from a settled landing page so the clicks below are the only navigation.
+    // LandingRedirect.test.tsx covers a click made while the landing redirect is pending.
+    await page.route('**/state/nfl**', (route) =>
+      route.fulfill({ json: { season: '2026', season_type: 'regular', week: 13 } }),
+    );
     await page.goto('/');
+    await expect(page).toHaveURL(/\/standings$/);
     await page.getByRole('link', { name: /if today/i }).click();
     await expect(page).toHaveURL(/\/playoffs\/if-today/);
     await expect(page.getByRole('heading', { name: /if the season ended today/i })).toBeVisible();
