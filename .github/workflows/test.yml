@@ -27,6 +27,9 @@ jobs:
       - name: Run tests
         run: npm run test:ci -w frontend
 
+      - name: Run backend matchup-history store tests
+        run: npm run test -w backend
+
   e2e-smoke:
     # Test the checked-out commit on release branch pushes, PRs targeting main or a
     # release branch, or manual runs.

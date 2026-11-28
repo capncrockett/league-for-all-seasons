@@ -2,6 +2,7 @@
 
 declare global {
   const __BUILD_INFO__: {
+    appVersion: string | null;
     buildAt: string;
     gitSha: string | null;
     gitRef: string | null;
