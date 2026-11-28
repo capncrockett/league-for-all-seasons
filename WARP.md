@@ -90,16 +90,19 @@ Playwright lives in the **frontend** workspace.
 
 From repo root:
 
-- Run E2E smoke tests against the URL configured via `E2E_BASE_URL` (used in CI against staging):
+- Install browsers once per Playwright upgrade:
+  - `npm run test:e2e:install -w frontend`
+- Run E2E tests against the checked-out code (Playwright starts Vite; this is what CI runs):
+  - `npm run test:e2e:local -w frontend`
+- Run E2E tests against the deployment in `E2E_BASE_URL` (defaults to staging):
   - `npm run test:e2e -w frontend`
 
 From `frontend/` directly:
 
 - E2E against `E2E_BASE_URL` (typically staging):
   - `npm run test:e2e`
-- E2E against a **local dev server** (expects app at `http://localhost:5173`):
-  - Start dev server: `npm run dev`
-  - In another shell: `npm run test:e2e:local`
+- E2E against the **checked-out code** (Playwright starts Vite at `http://localhost:5173`, or reuses a running dev server):
+  - `npm run test:e2e:local`
 - Headed mode for local debugging:
   - `npm run test:e2e:headed`
 
@@ -141,6 +144,6 @@ This invokes `backend/scripts/updateMatchupHistory.ts` (via `ts-node`) to update
   - Node 22, `npm ci`, then `npm run lint -w frontend`.
 - **Test workflow** (`.github/workflows/test.yml`):
   - Jest CI run: `npm run test:ci -w frontend`.
-  - Conditional Playwright E2E smoke run against staging (`E2E_BASE_URL` set to the deployed URL).
+  - Conditional Playwright E2E run against the checked-out commit (`npm run test:e2e:local -w frontend`, which starts Vite).
 
 Future changes to commands or workflows should keep these CI expectations in mind.
