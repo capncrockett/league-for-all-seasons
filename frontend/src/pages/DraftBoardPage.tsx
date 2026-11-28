@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   buildSleeperAvatarThumbUrl,
   getDraft,
@@ -39,48 +39,62 @@ export function DraftBoardPage() {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  const loadDraft = useCallback(async (background = false) => {
+  // Bumped by the Refresh and Try again buttons to re-run the load effect.
+  const [reloadCount, setReloadCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchDraft() {
+      try {
+        const [league, nextUsers, nextRosters, nextTradedPicks] = await Promise.all([
+          getLeague(LEAGUE_ID),
+          getLeagueUsers(LEAGUE_ID),
+          getLeagueRosters(LEAGUE_ID),
+          getTradedPicks(LEAGUE_ID),
+        ]);
+        // Each season's league record points at that season's rookie draft.
+        const [nextDraft, nextPicks] = await Promise.all([
+          getDraft(league.draft_id),
+          getDraftPicks(league.draft_id),
+        ]);
+        if (cancelled) return;
+        setDraft(nextDraft);
+        setPicks(nextPicks);
+        setUsers(nextUsers);
+        setRosters(nextRosters);
+        setTradedPicks(nextTradedPicks);
+        setLastUpdated(new Date());
+        setError(null);
+      } catch (loadError) {
+        if (cancelled) return;
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load the draft.');
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
+      }
+    }
+
+    void fetchDraft();
+    const interval = window.setInterval(() => {
+      setIsRefreshing(true);
+      void fetchDraft();
+    }, REFRESH_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [reloadCount]);
+
+  const reload = (background: boolean) => {
     if (background) {
       setIsRefreshing(true);
     } else {
       setIsLoading(true);
     }
-    try {
-      const [league, nextUsers, nextRosters, nextTradedPicks] = await Promise.all([
-        getLeague(LEAGUE_ID),
-        getLeagueUsers(LEAGUE_ID),
-        getLeagueRosters(LEAGUE_ID),
-        getTradedPicks(LEAGUE_ID),
-      ]);
-      // Each season's league record points at that season's rookie draft.
-      const [nextDraft, nextPicks] = await Promise.all([
-        getDraft(league.draft_id),
-        getDraftPicks(league.draft_id),
-      ]);
-      setDraft(nextDraft);
-      setPicks(nextPicks);
-      setUsers(nextUsers);
-      setRosters(nextRosters);
-      setTradedPicks(nextTradedPicks);
-      setLastUpdated(new Date());
-      setError(null);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Unable to load the draft.');
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadDraft();
-    const interval = window.setInterval(() => {
-      void loadDraft(true);
-    }, REFRESH_INTERVAL_MS);
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, [loadDraft]);
+    setReloadCount((count) => count + 1);
+  };
 
   const usersById = useMemo(() => new Map(users.map((user) => [user.user_id, user])), [users]);
   const teamByRosterId = useMemo(() => {
@@ -131,7 +145,12 @@ export function DraftBoardPage() {
         <div className="alert alert-error">
           <span>{error ?? 'Unable to load the 2026 draft.'}</span>
         </div>
-        <button className="btn btn-primary mt-4" onClick={() => void loadDraft()}>
+        <button
+          className="btn btn-primary mt-4"
+          onClick={() => {
+            reload(false);
+          }}
+        >
           Try again
         </button>
       </div>
@@ -176,7 +195,9 @@ export function DraftBoardPage() {
           <button
             className="btn btn-sm btn-outline"
             disabled={isRefreshing}
-            onClick={() => void loadDraft(true)}
+            onClick={() => {
+              reload(true);
+            }}
           >
             {isRefreshing ? <span className="loading loading-spinner loading-xs" /> : 'Refresh'}
           </button>
