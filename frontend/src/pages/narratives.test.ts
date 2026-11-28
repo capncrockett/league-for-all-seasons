@@ -170,6 +170,23 @@ describe('buildPlayoffNarratives', () => {
       });
     });
 
+    it('drops a third bye contender once the schedule rules out a bye for it', () => {
+      const open = buildPlayoffNarratives(teams, ranges, simulation.outlooks)?.bye;
+      const third = open?.odds?.entries[2]?.team;
+      if (!open?.note || !third) throw new Error('Expected Bye Chase to name a third team');
+
+      // Same standings, but the third team can no longer finish above seed 4.
+      const ruledOut = new Map(ranges);
+      ruledOut.set(third.sleeperRosterId, { best: 4, worst: 7 });
+      const bye = buildPlayoffNarratives(teams, ruledOut, simulation.outlooks)?.bye;
+
+      expect(bye).not.toBeNull();
+      expect(bye?.note).toBeUndefined();
+      expect(bye?.odds?.entries.map(({ team }) => team.sleeperRosterId)).not.toContain(
+        third.sleeperRosterId,
+      );
+    });
+
     it('omits odds when no complete simulation is supplied', () => {
       const narratives = buildPlayoffNarratives(teams, ranges);
       expect(narratives?.bubble).not.toBeNull();

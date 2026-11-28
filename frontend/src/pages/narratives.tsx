@@ -328,6 +328,7 @@ const buildBubbleNarrative = (
 
 const findByeThirdTeam = (
   teams: Team[],
+  ranges: Map<number, BestWorst>,
   holder: Team,
   challenger: Team,
   avgPf: number,
@@ -335,11 +336,14 @@ const findByeThirdTeam = (
   const seeded = teams
     .filter((team) => team.seed != null)
     .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99));
+  // Only teams that can still reach a bye seed count, so the note and the
+  // odds header never name a team the schedule has already ruled out.
   const candidates = seeded.filter(
     (team) =>
       (team.seed ?? 99) > 3 &&
       team.sleeperRosterId !== holder.sleeperRosterId &&
-      team.sleeperRosterId !== challenger.sleeperRosterId,
+      team.sleeperRosterId !== challenger.sleeperRosterId &&
+      (ranges.get(team.sleeperRosterId)?.best ?? 99) <= BYE_SEEDS,
   );
 
   const recordThreat = candidates.find((team) => Math.abs(gamesBack(holder, team)) <= 1);
@@ -377,7 +381,7 @@ const buildByeNarrative = (
   );
   const pfEdgePlain = formatPfEdge(pfGap, false);
   const avgPf = leagueAvgPfPerGame(teams);
-  const thirdTeam = findByeThirdTeam(teams, holder, challenger, avgPf);
+  const thirdTeam = findByeThirdTeam(teams, ranges, holder, challenger, avgPf);
 
   const summary = (
     <>
