@@ -26,6 +26,17 @@ Completed phases 0–6 removed for brevity; reopen if you need historical notes.
 
 ---
 
+## Coordinated major dependency migrations (deferred)
+
+Recorded with the 2026-11-28 dependency upgrade (#10: ESLint 10, Jest 30, Vite 8). Each of these needs its own change and the full gate set (lint, typecheck, Jest, build, Playwright).
+
+- **TypeScript 7** (latest 7.0): hold on `~5.9`. typescript-eslint and ts-jest don't support 7 yet.
+- **MSW 3** (latest 3.0), and any MSW after 2.12.3: hold on exactly `2.12.3`. 2.15's ESM interceptor breaks the CommonJS Jest transform. Moving needs an ESM Jest setup or a different test runner.
+- **@testing-library/jest-dom 8**: wait until it's confirmed with Jest 30 and the current TypeScript setup.
+- **undici 8** and **dotenv 17/18**: test-only and Playwright-config tools. Upgrade together and re-check the Jest fetch polyfills in `src/test/setupTests.ts`.
+
+Remaining `npm audit` advisories (after `npm audit fix`, 2026-11-28): 18 moderate. They're all in Jest 30's coverage tooling (`glob` and `minimatch` through `test-exclude`, `babel-plugin-istanbul`, and `@jest/*`). They're dev-only and never ship to the browser. npm's only offered fix is downgrading to Jest 29, which this upgrade deliberately left behind. Re-check when Jest ships updated `test-exclude`/`glob` dependencies.
+
 ## Open Questions / Parking Lot
 
 - Connectors: SVG vs CSS pseudo‑elements decision after geometry is locked
