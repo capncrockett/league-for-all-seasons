@@ -28,7 +28,7 @@ jobs:
         run: npm run test:ci -w frontend
 
   e2e-smoke:
-    # Run on release branch pushes, PRs targeting main, or when manually dispatched.
+    # Test the checked-out commit on release branch pushes, PRs targeting main, or manual runs.
     if: >
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')) ||
@@ -49,12 +49,12 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: '0'
         run: npx playwright install --with-deps chromium webkit
         working-directory: frontend
 
-      - name: Run Playwright smoke against staging
+      - name: Run Playwright against the checked-out commit
         env:
-          E2E_BASE_URL: https://league-for-all-seasons-staging.vercel.app
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           CI: '1'
-        run: npm run test:e2e -w frontend
+        run: npm run test:e2e:local -w frontend

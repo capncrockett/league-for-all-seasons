@@ -14,7 +14,7 @@ Playoff bracket visualization UI for a Sleeper fantasy football dynasty league. 
 - Tailwind CSS 4.1 + DaisyUI 5.5
 - react-router-dom 7.9 for routing
 - ESLint 9 + Prettier 3.6
-- Testing: Jest 29 + React Testing Library 16 + Playwright 1.49
+- Testing: Jest 29 + React Testing Library 16 + Playwright 1.65
 - Data: SQLite (better-sqlite3) for matchup history caching
 
 ## Development Commands
@@ -50,7 +50,7 @@ npm run test:watch
 # Run Playwright E2E tests (against deployed staging)
 npm run test:e2e
 
-# Run Playwright E2E tests locally
+# Run Playwright E2E tests against the checked-out code (starts Vite)
 npm run test:e2e:local
 
 # Fetch matchup history from Sleeper (backend script)
@@ -213,7 +213,7 @@ Sleeper API -> sleeperTransforms.ts -> Team models -> bracket/seedAssignment.ts 
 - ✅ Playwright E2E smoke tests (desktop + mobile)
 - ✅ MSW mocks for Sleeper API
 - ✅ Test fixtures and helpers
-- ✅ CI integration (Jest on every PR, Playwright on release branches)
+- ✅ CI integration (Jest on every PR; Playwright against the checked-out commit on PRs to `main` and release branches)
 - [ ] Complete smoke testing of all routes
 - [ ] Verify error surfacing
 - [ ] Deploy to production
@@ -257,7 +257,7 @@ Sleeper API -> sleeperTransforms.ts -> Team models -> bracket/seedAssignment.ts 
 
 - **Jest 29** with ts-jest for unit/integration tests
 - **React Testing Library 16** for component testing
-- **Playwright 1.49** for E2E smoke tests
+- **Playwright 1.65** for E2E smoke tests
 - **MSW 2.12** for API mocking
 
 **Running Tests:**
@@ -275,7 +275,7 @@ npm run test:ci
 # Run Playwright E2E tests (against staging)
 npm run test:e2e
 
-# Run Playwright E2E tests locally
+# Run Playwright E2E tests against the checked-out code (starts Vite)
 npm run test:e2e:local
 
 # Run linting

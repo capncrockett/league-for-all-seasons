@@ -4,7 +4,8 @@ const routes = [
   { path: '/', heading: /live playoffs/i },
   { path: '/playoffs/if-today', heading: /if the season ended today/i },
   { path: '/playoffs/live', heading: /live playoffs/i },
-  { path: '/standings', heading: /standings/i },
+  // Exact match: "Standings Glossary" is also a heading once league data loads.
+  { path: '/standings', heading: /^standings$/i },
 ];
 
 test.describe('Happy path smoke', () => {
