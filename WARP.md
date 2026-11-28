@@ -16,7 +16,7 @@ For **detailed frontend architecture and bracket engine docs**, see `frontend/WA
 
 - Root uses **npm workspaces** with `frontend` and `backend` as workspaces.
 - All Node tooling (ESLint, Jest, Playwright, TypeScript, Tailwind, DaisyUI) is configured under `frontend/` and reused by `backend/` where appropriate.
-- Default Node version in CI is **22** (see `.github/workflows/*`).
+- Node **26** everywhere: the root `package.json` declares `engines.node: "26.x"`, and CI uses Node 26 (see `.github/workflows/*`).
 - Repository branching, commit, verification, and push rules are defined in `AGENTS.md` and apply to all coding agents.
 
 ## Core Development Commands
@@ -142,8 +142,9 @@ This invokes `backend/scripts/updateMatchupHistory.ts` (via `ts-node`) to update
 ### CI Workflows
 
 - **Lint workflow** (`.github/workflows/lint.yml`):
-  - Node 22, `npm ci`, then `npm run lint -w frontend`.
+  - Node 26, `npm ci`, then `npm run lint` (frontend and backend). Runs on PRs and on pushes to `release/**`.
 - **Test workflow** (`.github/workflows/test.yml`):
+  - Production build: `npm run build -w frontend`.
   - Jest CI run: `npm run test:ci -w frontend`.
   - Conditional Playwright E2E run against the checked-out commit (`npm run test:e2e:local -w frontend`, which starts Vite).
 
