@@ -62,6 +62,21 @@ describe('sleeperTransforms', () => {
       const matchup1 = paired.find((p) => p.matchupId === 1);
       expect(matchup1?.pointsA).toBe(87.88);
       expect(matchup1?.pointsB).toBe(85.64);
+      expect(matchup1?.pointsAEdited).toBe(false);
+      expect(matchup1?.pointsBEdited).toBe(false);
+    });
+
+    it('shows a commissioner-edited score (custom_points) and flags it', () => {
+      // Sleeper keeps the computed score in `points` and the override in `custom_points`.
+      const paired = pairMatchups(5, [
+        { roster_id: 3, matchup_id: 2, points: 135.8, custom_points: 113.98, starters: [], players: [] },
+        { roster_id: 7, matchup_id: 2, points: 101.2, custom_points: null, starters: [], players: [] },
+      ]);
+
+      expect(paired[0].pointsA).toBe(113.98);
+      expect(paired[0].pointsAEdited).toBe(true);
+      expect(paired[0].pointsB).toBe(101.2);
+      expect(paired[0].pointsBEdited).toBe(false);
     });
 
     it('handles BYE weeks with null rosterIdB', () => {
