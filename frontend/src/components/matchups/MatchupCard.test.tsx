@@ -10,7 +10,7 @@ jest.mock('../common/TeamAvatars', () => ({
 }));
 
 const mockTeamA: Team = {
-  teamName: 'Big Ol\' TDs',
+  teamName: "Big Ol' TDs",
   ownerDisplayName: 'Joe Champion',
   teamAvatarUrl: null,
   userAvatarUrl: 'avatar1',
@@ -57,7 +57,7 @@ describe('MatchupCard', () => {
   it('renders team names and records', () => {
     render(<MatchupCard live={mockLiveMatchData} teamA={mockTeamA} teamB={mockTeamB} />);
 
-    expect(screen.getByText('Big Ol\' TDs')).toBeInTheDocument();
+    expect(screen.getByText("Big Ol' TDs")).toBeInTheDocument();
     expect(screen.getByText('Glaurung & Foes')).toBeInTheDocument();
     expect(screen.getByText('11-2')).toBeInTheDocument();
     expect(screen.getByText('9-4')).toBeInTheDocument();
@@ -148,7 +148,7 @@ describe('MatchupCard', () => {
     expect(screen.getByText('8-3-2')).toBeInTheDocument();
   });
 
-  it('shows zero points as dash when pointsA is 0', () => {
+  it('shows a real score of zero as 0.00, like the opponent side', () => {
     const noPointsMatch: LiveMatchData = {
       ...mockLiveMatchData,
       pointsA: 0,
@@ -156,7 +156,6 @@ describe('MatchupCard', () => {
 
     render(<MatchupCard live={noPointsMatch} teamA={mockTeamA} teamB={mockTeamB} />);
 
-    // 0 is falsy, so it shows '-'
-    expect(screen.getByText('-')).toBeInTheDocument();
+    expect(screen.getByText('0.00')).toBeInTheDocument();
   });
 });

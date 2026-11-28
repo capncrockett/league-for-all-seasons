@@ -43,7 +43,7 @@ export function MatchupCard({
   completionStatus = 'available',
 }: MatchupCardProps) {
   return (
-    <div className="card bg-base-200 shadow-md mb-4" data-testid="matchup-card">
+    <div className="card bg-base-200 shadow-md" data-testid="matchup-card">
       <div className="card-body p-4 gap-3">
         {/* Header: week / matchup label */}
         <div className="flex justify-between items-center text-xs text-base-content/60">
@@ -80,7 +80,7 @@ export function MatchupCard({
 
             <div className="mt-1">
               <div className="text-2xl font-bold">
-                {live.pointsA ? live.pointsA.toFixed(2) : '-'}
+                {live.pointsA.toFixed(2)}
                 {live.pointsAEdited && <EditedMark />}
               </div>
               <div className="text-xs text-base-content/60">
