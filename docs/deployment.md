@@ -37,8 +37,12 @@ Vercel-Specific Notes
 
 ## Config / Secrets
 
-- League targeting: today the league ID is hard-coded in pages; before prod, centralize to `VITE_LEAGUE_ID` (and set it in the host) so we can change leagues without rebuilds.
-  - For Vercel: Project Settings -> Environment Variables -> Add `VITE_LEAGUE_ID`
+- League targeting: `LEAGUE_ID` in `frontend/src/config/league.ts` is the single source for every page and for the backend history CLI's default league.
+- Annual rollover: Sleeper creates a new league, with a new league ID and rookie draft, for each dynasty season.
+  1. When Sleeper creates the next season's league, set `LEAGUE_ID` to its ID. Find it in the Sleeper league URL, or confirm with `https://api.sleeper.app/v1/league/<id>`: its `previous_league_id` should be the current ID.
+  2. The Draftboard reads the new rookie draft from the league's `draft_id`, so no draft ID needs changing.
+  3. Check `PLAYOFF_WEEKS` against the new league's `playoff_week_start`.
+  4. Release the change through a `release/x.y.z` branch.
 - No private API keys are required for Sleeper/ESPN right now.
 - Optional envs to add later:
   - `VITE_SENTRY_DSN` — error tracking

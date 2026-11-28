@@ -37,7 +37,12 @@ export function StandingsPage() {
     return sorted.map((entry) => entry.id);
   };
 
-  const storedMatchups = useMemo(() => getStoredMatchups(), []);
+  // Sleeper league IDs are per season, so this keeps other seasons' rows out of
+  // the current season's history-based hints. Full league/season scoping: #6.
+  const storedMatchups = useMemo(
+    () => getStoredMatchups().filter((matchup) => matchup.leagueId === LEAGUE_ID),
+    [],
+  );
 
   const findMatchup = (teamName: string, week?: number) =>
     findMatchupForTeam(teamName, { week, matchups: storedMatchups });
