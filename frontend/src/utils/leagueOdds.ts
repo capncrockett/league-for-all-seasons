@@ -33,6 +33,8 @@ export type SeedBand = { first: number; last: number };
 export const PLAYOFF_BAND: SeedBand = { first: 1, last: PLAYOFF_TEAMS };
 /** Seeds 1-2 get a Champ Bowl bye. */
 export const BYE_BAND: SeedBand = { first: 1, last: BYE_SEEDS };
+/** Seeds 3-6 make the Champ Bowl but play Round 1 instead of resting on a bye. */
+export const CHAMP_ROUND_ONE_BAND: SeedBand = { first: BYE_SEEDS + 1, last: PLAYOFF_TEAMS };
 /**
  * Seeds 7-8 go straight to the Middling Bowl semifinals. Champ Round 1 losers
  * (seeds 3-6) also drop into the Middling Bowl, but that is decided in the

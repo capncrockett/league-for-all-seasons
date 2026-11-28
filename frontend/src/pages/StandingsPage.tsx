@@ -10,20 +10,11 @@ import {
   loadRemainingGames,
   regularSeasonWeeksFor,
 } from '../utils/leagueSeedRanges';
-import {
-  BYE_BAND,
-  MIDDLING_BAND,
-  PLAYOFF_BAND,
-  TOILET_BAND,
-  loadCompletedScores,
-  seedBandOdds,
-  seedBandSettled,
-  simulateLeagueSeason,
-  type SeedBand,
-} from '../utils/leagueOdds';
-import { formatOdds } from '../utils/seasonSimulation';
+import { loadCompletedScores, simulateLeagueSeason } from '../utils/leagueOdds';
 import type { Team } from '../models/fantasy';
 import { TeamAvatars } from '../components/common/TeamAvatars';
+import { OutlookSwatch, SeasonOutlookBar } from '../components/standings/SeasonOutlookBar';
+import { OUTLOOK_SEGMENTS } from '../components/standings/outlookSegments';
 import { computeStandingsInsights, MIN_GAMES_FOR_INSIGHTS } from './standingsInsights';
 import { STANDINGS_GLOSSARY } from './narratives.tsx';
 import {
@@ -54,31 +45,6 @@ const InsightChip = ({
     <span className="truncate">{value}</span>
   </span>
 );
-
-type OddsView = 'playoffs' | 'draft';
-
-type OddsColumn = { header: string; title: string; band: SeedBand };
-
-// Two odds views share the same two columns so the table stays narrow on phones.
-const ODDS_COLUMNS: Record<OddsView, [OddsColumn, OddsColumn]> = {
-  playoffs: [
-    { header: 'Playoffs', title: 'Seeds 1-6: Champ Bowl', band: PLAYOFF_BAND },
-    { header: 'Bye', title: 'Seeds 1-2: Champ Bowl bye', band: BYE_BAND },
-  ],
-  draft: [
-    {
-      header: 'Middling',
-      title: 'Seeds 7-8: straight into the Middling Bowl',
-      band: MIDDLING_BAND,
-    },
-    { header: 'Toilet', title: 'Seeds 9-12: Toilet Bowl lottery', band: TOILET_BAND },
-  ],
-};
-
-const ODDS_VIEW_LABELS: Record<OddsView, string> = {
-  playoffs: 'Playoff / Bye',
-  draft: 'Middling / Toilet',
-};
 
 const formatRecord = (record: Team['record']): string => {
   const base = `${record.wins.toString()}-${record.losses.toString()}`;
@@ -126,8 +92,6 @@ export function StandingsPage() {
   const [remainingGames, setRemainingGames] = useState<ScheduledGame[] | null>(null);
   const [completedScores, setCompletedScores] = useState<Map<number, number[]> | null>(null);
   const [oddsPending, setOddsPending] = useState<boolean>(true);
-  const [oddsView, setOddsView] = useState<OddsView>('playoffs');
-  const oddsColumns = ODDS_COLUMNS[oddsView];
 
   // Best/worst seeds from the real remaining schedule (see leagueSeedRanges.ts).
   const seedRanges = useMemo(
@@ -511,26 +475,19 @@ export function StandingsPage() {
           {hasStandingsData && (
             <>
               {gamesRemain && (
-                <div className="flex flex-wrap items-center justify-end gap-2 mb-2">
-                  <span className="text-xs text-base-content/60" id="odds-view-label">
-                    Odds
-                  </span>
-                  <div className="join" role="group" aria-labelledby="odds-view-label">
-                    {(Object.keys(ODDS_VIEW_LABELS) as OddsView[]).map((view) => (
-                      <button
-                        key={view}
-                        type="button"
-                        className={`btn btn-xs join-item ${oddsView === view ? 'btn-primary' : 'btn-ghost'}`}
-                        aria-pressed={oddsView === view}
-                        onClick={() => {
-                          setOddsView(view);
-                        }}
-                      >
-                        {ODDS_VIEW_LABELS[view]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <ul
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2 text-xs text-base-content/70"
+                  aria-label="Outlook key"
+                >
+                  <li className="font-semibold">Outlook</li>
+                  {OUTLOOK_SEGMENTS.map((segment) => (
+                    <li key={segment.key} className="inline-flex items-center gap-1.5">
+                      <OutlookSwatch color={segment.color} />
+                      {segment.label}{' '}
+                      <span className="text-base-content/50">seeds {segment.seeds}</span>
+                    </li>
+                  ))}
+                </ul>
               )}
               <div className="overflow-auto overscroll-x-contain touch-pan-x touch-pan-y max-h-[70vh]">
                 <table className="table table-zebra w-full">
@@ -538,13 +495,13 @@ export function StandingsPage() {
                     <tr>
                       <th>Seed</th>
                       <th>Team</th>
+                      {gamesRemain && (
+                        <th title="Where each team's simulated finishes land. Tap a bar for the numbers.">
+                          Outlook
+                        </th>
+                      )}
                       <th>Division</th>
                       <th>B/W</th>
-                      {oddsColumns.map((column) => (
-                        <th key={column.header} className="text-right" title={column.title}>
-                          {column.header}
-                        </th>
-                      ))}
                       <th>Owner</th>
                       <th>Record</th>
                       <th>Points For</th>
@@ -593,6 +550,19 @@ export function StandingsPage() {
                               </span>
                             </div>
                           </td>
+                          {gamesRemain && (
+                            <td>
+                              {outlook ? (
+                                <SeasonOutlookBar
+                                  teamName={team.teamName}
+                                  outlook={outlook}
+                                  bounds={bw}
+                                />
+                              ) : (
+                                '-'
+                              )}
+                            </td>
+                          )}
                           <td className="whitespace-nowrap">{team.divisionName ?? 'Unassigned'}</td>
                           <td className="text-sm text-base-content/80 whitespace-nowrap">
                             {bw.label}
@@ -600,16 +570,6 @@ export function StandingsPage() {
                               <span className="ml-1 text-[0.65rem] text-base-content/60">sc</span>
                             )}
                           </td>
-                          {oddsColumns.map((column) => (
-                            <td key={column.header} className="text-right tabular-nums">
-                              {outlook
-                                ? formatOdds(
-                                    seedBandOdds(outlook, column.band),
-                                    seedBandSettled(bw, column.band),
-                                  )
-                                : '-'}
-                            </td>
-                          ))}
                           <td>
                             <div className="flex items-center gap-2">
                               {team.userAvatarUrl && (
@@ -649,27 +609,27 @@ export function StandingsPage() {
                     ))}
                   </ul>
                   {gamesRemain && simulation?.scheduleComplete && (
-                    <p className="text-xs text-base-content/70 pt-2">
-                      <span className="font-semibold">Playoffs</span> and{' '}
-                      <span className="font-semibold">Bye</span> are the share of{' '}
-                      {simulation.runs.toLocaleString()} simulated finishes to the regular season.
-                      Each remaining game is played out with every team scoring around its own
-                      season average (nudged slightly toward the league average) with its own
-                      week-to-week swings, then seeded by league rules: division winners, the next
-                      two records, and the points-for seed. They are estimates, not guarantees; 100%
-                      and 0% appear only once a result is mathematically settled.
-                    </p>
-                  )}
-                  {gamesRemain && simulation?.scheduleComplete && oddsView === 'draft' && (
-                    <p className="text-xs text-base-content/70 pt-2">
-                      <span className="font-semibold">Middling</span> is the chance of finishing
-                      seed 7 or 8, which goes straight into the Middling Bowl (picks 1.05-1.08).{' '}
-                      <span className="font-semibold">Toilet</span> is the chance of finishing seed
-                      9-12, which plays the Toilet Bowl for lottery tickets on picks 1.01-1.04.
-                      These are regular-season seeding odds, not draft positions: seeds 3-6 can
-                      still drop into the Middling Bowl by losing in Champ Round 1, and the lottery
-                      decides the top four picks.
-                    </p>
+                    <>
+                      <p className="text-xs text-base-content/70 pt-2">
+                        <span className="font-semibold">Outlook</span> splits{' '}
+                        {simulation.runs.toLocaleString()} simulated finishes to the regular season
+                        by where each team lands: a <span className="font-semibold">Bye</span>{' '}
+                        (seeds 1-2), <span className="font-semibold">Champ R1</span> (seeds 3-6),
+                        the <span className="font-semibold">Middling</span> Bowl (seeds 7-8, picks
+                        1.05-1.08), or the <span className="font-semibold">Toilet</span> Bowl (seeds
+                        9-12, lottery tickets for picks 1.01-1.04). Tap a bar for the numbers.
+                      </p>
+                      <p className="text-xs text-base-content/70">
+                        Each remaining game is played out with every team scoring around its own
+                        season average (nudged slightly toward the league average) with its own
+                        week-to-week swings, then seeded by league rules: division winners, the next
+                        two records, and the points-for seed. They are estimates, not guarantees;
+                        100% and 0% appear only once a result is mathematically settled. These are
+                        regular-season seeding odds, not draft positions: seeds 3-6 can still drop
+                        into the Middling Bowl by losing in Champ Round 1, and the lottery decides
+                        the top four picks.
+                      </p>
+                    </>
                   )}
                   {gamesRemain && oddsPending && (
                     <p className="text-xs text-base-content/70 pt-2" role="status">
