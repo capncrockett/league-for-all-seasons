@@ -53,13 +53,14 @@ test.describe('Happy path smoke', () => {
     await expect(page.locator('nav a')).toHaveCount(5);
   });
 
-  test('surfaces API errors as overlays', async ({ page }) => {
+  test('keeps matchups visible when ESPN game status fails', async ({ page }) => {
     await page.route('**/apis/site/v2/sports/football/nfl/scoreboard**', (route) =>
       route.fulfill({ status: 500, body: 'forced failure' }),
     );
 
     await page.goto('/matchups');
 
-    await expect(page.getByText(/ESPN API error/i)).toBeVisible();
+    await expect(page.getByRole('status')).toContainText(/starter completion is unavailable/i);
+    await expect(page.getByTestId('matchup-card').first()).toBeVisible();
   });
 });
