@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getLeagueRosters, getLeagueUsers } from '../api/sleeper';
 import { mergeRostersAndUsersToTeams, computeSeeds } from '../utils/sleeperTransforms';
 import { applyGameOutcomesToBracket } from '../bracket/state';
@@ -17,6 +17,8 @@ import {
   gamesPlayed,
   loadRemainingGames,
 } from '../utils/leagueSeedRanges';
+import { loadCompletedScores, simulateLeagueSeason } from '../utils/leagueOdds';
+import { PlayoffRacePanels } from '../components/PlayoffRacePanels';
 import { buildPlayoffNarratives } from './narratives.tsx';
 
 // The playoffs start in PLAYOFF_WEEKS.round1, so the regular season ends the week before.
@@ -148,29 +150,6 @@ function projectBracketWithAverages(teams: Team[]): BracketSlot[] {
   return workingSlots;
 }
 
-type NarrativeAccordionProps = {
-  title: string;
-  subtitle?: ReactNode;
-  children: ReactNode;
-};
-
-function NarrativeAccordion({ title, subtitle, children }: NarrativeAccordionProps) {
-  return (
-    <details className="bg-base-200 border border-base-300 rounded-lg shadow-sm">
-      <summary className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer select-none">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-semibold leading-snug">{title}</span>
-          {subtitle && (
-            <span className="text-xs text-base-content/70 leading-tight">{subtitle}</span>
-          )}
-        </div>
-        <span className="text-[0.65rem] uppercase tracking-wide text-base-content/60">Expand</span>
-      </summary>
-      <div className="px-4 pb-4 text-sm leading-snug space-y-2">{children}</div>
-    </details>
-  );
-}
-
 function PlayoffsIfTodayPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [slots, setSlots] = useState<BracketSlot[]>(BRACKET_TEMPLATE);
@@ -179,14 +158,27 @@ function PlayoffsIfTodayPage() {
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [mode, setMode] = useState<BracketMode>('score');
   const [remainingGames, setRemainingGames] = useState<ScheduledGame[] | null>(null);
-  const narratives = useMemo(
-    () =>
-      buildPlayoffNarratives(
+  const [completedScores, setCompletedScores] = useState<Map<number, number[]> | null>(null);
+  const narratives = useMemo(() => {
+    if (!teams.some((team) => gamesPlayed(team) > 0)) {
+      return buildPlayoffNarratives(
         teams,
         computeLeagueSeedRanges(teams, remainingGames, REGULAR_SEASON_WEEKS),
-      ),
-    [teams, remainingGames],
-  );
+      );
+    }
+    // Odds stay out of the panel headers until every score and pairing is in.
+    const simulation = simulateLeagueSeason(
+      teams,
+      remainingGames,
+      completedScores,
+      REGULAR_SEASON_WEEKS,
+    );
+    return buildPlayoffNarratives(
+      teams,
+      computeLeagueSeedRanges(teams, remainingGames, REGULAR_SEASON_WEEKS),
+      simulation.scheduleComplete ? simulation.outlooks : undefined,
+    );
+  }, [teams, remainingGames, completedScores]);
 
   useEffect(() => {
     let cancelled = false;
@@ -209,10 +201,14 @@ function PlayoffsIfTodayPage() {
         // Project the entire bracket using season-long weekly scoring averages
         const projectedSlots = projectBracketWithAverages(withSeeds);
         setSlots(projectedSlots);
-        // The schedule only tightens the race narratives. Show the bracket while it loads.
+        // The schedule and completed scores refine the race narratives and add
+        // odds. Show the bracket while they load.
         if (merged.some((team) => gamesPlayed(team) > 0)) {
           void loadRemainingGames(LEAGUE_ID, merged, REGULAR_SEASON_WEEKS).then((schedule) => {
             if (!cancelled) setRemainingGames(schedule);
+          });
+          void loadCompletedScores(LEAGUE_ID, merged).then((scores) => {
+            if (!cancelled) setCompletedScores(scores);
           });
         }
       } catch (err) {
@@ -290,58 +286,7 @@ function PlayoffsIfTodayPage() {
         </div>
       </div>
 
-      {narratives && (
-        <div className="grid gap-3 lg:grid-cols-3">
-          {narratives.bubble && (
-            <NarrativeAccordion title={narratives.bubble.heading}>
-              <p className="text-base-content/90">{narratives.bubble.summary}</p>
-              <ul className="list-disc list-inside text-base-content/80 space-y-1">
-                {narratives.bubble.scenarios.map((line, idx) => (
-                  <li key={idx}>{line}</li>
-                ))}
-              </ul>
-              {narratives.bubble.note && (
-                <p className="text-xs text-base-content/70">{narratives.bubble.note}</p>
-              )}
-            </NarrativeAccordion>
-          )}
-
-          {narratives.bye && (
-            <NarrativeAccordion title={narratives.bye.heading}>
-              <p className="text-base-content/90">{narratives.bye.summary}</p>
-              <ul className="list-disc list-inside text-base-content/80 space-y-1">
-                {narratives.bye.scenarios.map((line, idx) => (
-                  <li key={idx}>{line}</li>
-                ))}
-              </ul>
-              {narratives.bye.note && (
-                <p className="text-xs text-base-content/70">{narratives.bye.note}</p>
-              )}
-            </NarrativeAccordion>
-          )}
-
-          {narratives.divisions.length > 0 && (
-            <NarrativeAccordion
-              title="Division Races"
-              subtitle={`${narratives.divisions.length.toString()} divisions in play`}
-            >
-              <div className="space-y-3">
-                {narratives.divisions.map((race, idx) => (
-                  <div key={race.id ?? idx} className="space-y-1">
-                    <div className="text-sm font-semibold leading-snug">{race.summary}</div>
-                    <ul className="list-disc list-inside text-xs sm:text-sm leading-snug space-y-1 text-base-content/80">
-                      {race.scenarios.map((line, idx) => (
-                        <li key={idx}>{line}</li>
-                      ))}
-                    </ul>
-                    {race.note && <p className="text-xs text-base-content/70">{race.note}</p>}
-                  </div>
-                ))}
-              </div>
-            </NarrativeAccordion>
-          )}
-        </div>
-      )}
+      <PlayoffRacePanels narratives={narratives} />
 
       {pvpInfo && (
         <div className="card bg-base-200 shadow-md">
