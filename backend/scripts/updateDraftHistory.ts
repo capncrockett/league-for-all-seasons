@@ -72,8 +72,9 @@ export function archiveDraftSeason(
     season: draft.season,
     leagueId,
     draftId: draft.draft_id,
-    // A first season with many rounds drafted every player, not just rookies.
-    kind: isFirstSeason && draft.settings.rounds > 6 ? 'startup' : 'rookie',
+    // The first Sleeper season's long draft re-entered the rosters carried over from
+    // Fleaflicker. It records a roster migration, not a real draft.
+    kind: isFirstSeason && draft.settings.rounds > 6 ? 'migration' : 'rookie',
     type: draft.type,
     rounds: draft.settings.rounds,
     teams: draft.settings.teams,

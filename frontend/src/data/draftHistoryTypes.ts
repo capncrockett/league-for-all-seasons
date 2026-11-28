@@ -25,8 +25,12 @@ export type ArchivedDraftSeason = {
   season: string;
   leagueId: string;
   draftId: string;
-  /** The first Sleeper season was a startup draft of every player; later ones are rookie drafts. */
-  kind: 'startup' | 'rookie';
+  /**
+   * The league moved from Fleaflicker to Sleeper in 2023 and entered every carried-over
+   * roster as one long draft, so the first Sleeper season is a roster migration, not a
+   * real draft. Later seasons are rookie drafts.
+   */
+  kind: 'migration' | 'rookie';
   type: 'linear' | 'snake' | 'auction';
   rounds: number;
   teams: number;

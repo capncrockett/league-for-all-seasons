@@ -14,9 +14,9 @@ describe('draft history archive', () => {
     }
   });
 
-  it('labels the first Sleeper season a startup draft and the rest rookie drafts', () => {
+  it('labels the first Sleeper season a roster migration and the rest rookie drafts', () => {
     const oldest = ARCHIVED_DRAFTS[ARCHIVED_DRAFTS.length - 1];
-    expect(oldest.kind).toBe('startup');
+    expect(oldest.kind).toBe('migration');
     expect(ARCHIVED_DRAFTS.slice(0, -1).every((archived) => archived.kind === 'rookie')).toBe(true);
   });
 

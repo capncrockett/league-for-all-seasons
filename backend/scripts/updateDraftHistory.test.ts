@@ -125,10 +125,10 @@ describe('buildDraftHistory', () => {
     assert.equal(season2025.picks[1].lastName, 'Last2');
   });
 
-  it('labels only a long first-season draft as the startup draft', async () => {
+  it('labels only a long first-season draft as the Fleaflicker roster migration', async () => {
     const store = await buildDraftHistory('league-2026', fakeSleeper);
 
     assert.equal(store.seasons[0].kind, 'rookie');
-    assert.equal(store.seasons[1].kind, 'startup');
+    assert.equal(store.seasons[1].kind, 'migration');
   });
 });

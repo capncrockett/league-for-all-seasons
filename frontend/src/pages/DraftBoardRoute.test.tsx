@@ -41,10 +41,12 @@ describe('DraftBoardRoute', () => {
     expect(screen.getByRole('combobox', { name: 'Draft season' })).toHaveValue('2025');
   });
 
-  it('labels the first Sleeper season as the startup draft', () => {
+  it('labels the first Sleeper season as the Fleaflicker roster migration', () => {
     renderAt('/draftboard/2023');
 
-    expect(screen.getByText('Dynasty startup draft')).toBeInTheDocument();
+    expect(screen.getByText('Roster migration from Fleaflicker')).toBeInTheDocument();
+    expect(screen.getByText(/not a real draft order/)).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '2023 roster migration' })).toBeInTheDocument();
     expect(screen.getByText(/28 rounds · 12 teams/)).toBeInTheDocument();
   });
 

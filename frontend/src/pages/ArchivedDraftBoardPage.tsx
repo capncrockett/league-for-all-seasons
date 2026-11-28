@@ -11,7 +11,8 @@ export function ArchivedDraftBoardPage({ archived }: { archived: ArchivedDraftSe
   // Completed picks carry the roster that made them, so trades need no extra data.
   const board = useMemo(() => buildDraftBoardSlots(draft, picks, []), [draft, picks]);
   const tradedCount = board.filter((slot) => slot.isTraded).length;
-  const kindLabel = archived.kind === 'startup' ? 'Dynasty startup draft' : 'Dynasty rookie draft';
+  const isMigration = archived.kind === 'migration';
+  const kindLabel = isMigration ? 'Roster migration from Fleaflicker' : 'Dynasty rookie draft';
 
   return (
     <section className="mx-auto max-w-[1600px] px-3 py-8 sm:px-6">
@@ -28,6 +29,12 @@ export function ArchivedDraftBoardPage({ archived }: { archived: ArchivedDraftSe
           {archived.type === 'snake' ? 'Snake draft ↔' : 'Linear draft →'} · {picks.length} picks
           {tradedCount > 0 ? ` · ${tradedCount.toString()} traded` : ''}
         </p>
+        {isMigration && (
+          <p className="mt-1 max-w-3xl text-sm opacity-70">
+            When the league moved from Fleaflicker to Sleeper, each team's roster was entered
+            as draft picks. This board shows those carried-over rosters, not a real draft order.
+          </p>
+        )}
         <p className="mt-1 text-xs opacity-60">
           Teams and managers are shown as they were in {archived.season}.
         </p>

@@ -1258,7 +1258,7 @@
       "season": "2023",
       "leagueId": "980544337282936832",
       "draftId": "980544338201530368",
-      "kind": "startup",
+      "kind": "migration",
       "type": "linear",
       "rounds": 28,
       "teams": 12,
