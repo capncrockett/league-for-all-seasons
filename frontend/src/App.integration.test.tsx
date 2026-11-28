@@ -3,12 +3,13 @@ import App from './App';
 import { renderWithRouter } from './test/testUtils';
 
 describe('App routing and navigation', () => {
-  it('redirects "/" to "/playoffs/live" and highlights nav', async () => {
+  it('lands "/" on Standings in the regular season and highlights nav', async () => {
+    // The mocked NFL state is Week 13, before the playoffs.
     renderWithRouter(<App />, { route: '/' });
 
-    expect(await screen.findByRole('heading', { name: /live playoffs/i })).toBeInTheDocument();
-    const playoffsLink = screen.getByRole('link', { name: /playoffs/i });
-    expect(playoffsLink).toHaveClass('btn-active');
+    expect(await screen.findByRole('heading', { name: /^standings$/i })).toBeInTheDocument();
+    const standingsLink = screen.getByRole('link', { name: /standings/i });
+    expect(standingsLink).toHaveClass('btn-active');
   });
 
   it('keeps nav visible on unknown routes', () => {
