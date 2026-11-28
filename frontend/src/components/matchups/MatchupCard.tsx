@@ -80,7 +80,7 @@ export function MatchupCard({
 
             <div className="mt-1">
               <div className="text-2xl font-bold">
-                {live.pointsA ? live.pointsA.toFixed(2) : '-'}
+                {live.pointsA.toFixed(2)}
                 {live.pointsAEdited && <EditedMark />}
               </div>
               <div className="text-xs text-base-content/60">
