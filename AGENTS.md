@@ -38,11 +38,11 @@ Do not carry unexplained dirty work between prompts. Preserve pre-existing user 
 
 Run commands from the repository root unless a command says otherwise.
 
-- Focused frontend tests: `npm test -w frontend -- <test-path>`
-- Full frontend test suite: `npm run test:ci -w frontend`
-- Frontend lint: `npm run lint -w frontend`
-- Backend lint when backend code changes: `npm run lint -w backend`
-- Production frontend build for user-facing or build-related changes: `npm run build -w frontend`
+- Before committing: `npm run verify`. It runs the repository and docs checks, formatting (once #8 adds it), lint, typecheck, tooling tests, frontend and backend tests, and the production build, in that order, and stops at the first failure.
+- UI or routing changes: `npm run verify -- --e2e`, which builds and then runs Playwright against the checked-out code.
+- While iterating: `npm run verify:quick` (everything before the tests), and focused tests with `npm test -w frontend -- <test-path>`.
+- `npm run verify -- --list` prints the plan. `npm run doctor` (add `-- --json` for JSON) is a read-only check of Node, the toolchain, SQLite, hooks, and Playwright browsers.
+- Only one verification or Playwright run can hold the repository at a time. A second run in the same checkout, for example from another agent, fails immediately with the owner's description and PID, instead of fighting over port 5173 or `dist/`. Wait for it to finish rather than deleting `.verification-lock`.
 
 If a required check fails, fix it or clearly report the blocker before committing. Documentation-only changes may skip runtime tests when they cannot affect behavior.
 
