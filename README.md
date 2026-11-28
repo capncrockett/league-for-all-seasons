@@ -9,7 +9,7 @@ Playoff visualization and bracket UI for a Sleeper dynasty league.
 - TypeScript
 - Tailwind CSS
 - DaisyUI
-- ESLint + Prettier (soon)
+- ESLint and Prettier (`npm run lint`, `npm run format`), with a pre-commit hook that formats staged files
 
 ## Testing
 

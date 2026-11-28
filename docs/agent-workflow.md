@@ -13,14 +13,14 @@ npm run doctor
 
 ## Verification commands
 
-| Command                    | Runs                                                                          |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| `npm run verify:quick`     | Repo and docs checks, formatting (once added), lint, typecheck, tooling tests |
-| `npm run verify`           | The quick checks plus frontend and backend tests and the production build     |
-| `npm run verify -- --e2e`  | Everything, with Playwright (desktop and iPhone 12) instead of a bare build   |
-| `npm run verify -- --list` | Prints the plan without running it                                            |
-| `npm run repo:check`       | `package.json` and `package-lock.json` agree, including workspaces            |
-| `npm run docs:check`       | Internal Markdown links and stale branding                                    |
+| Command                    | Runs                                                                        |
+| -------------------------- | --------------------------------------------------------------------------- |
+| `npm run verify:quick`     | Repo and docs checks, formatting, lint, typecheck, tooling tests            |
+| `npm run verify`           | The quick checks plus frontend and backend tests and the production build   |
+| `npm run verify -- --e2e`  | Everything, with Playwright (desktop and iPhone 12) instead of a bare build |
+| `npm run verify -- --list` | Prints the plan without running it                                          |
+| `npm run repo:check`       | `package.json` and `package-lock.json` agree, including workspaces          |
+| `npm run docs:check`       | Internal Markdown links and stale branding                                  |
 
 Checks run in order and stop at the first failure. Only one `verify` or Playwright run can hold a checkout at a time. A second one exits immediately and names the running command and its PID. Wait for it rather than deleting `.verification-lock`.
 

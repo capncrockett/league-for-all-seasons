@@ -40,9 +40,10 @@ Do not carry unexplained dirty work between prompts. Preserve pre-existing user 
 
 Run commands from the repository root unless a command says otherwise.
 
-- Before committing: `npm run verify`. It runs the repository and docs checks, formatting (once #8 adds it), lint, typecheck, tooling tests, frontend and backend tests, and the production build, in that order, and stops at the first failure.
+- Before committing: `npm run verify`. It runs the repository and docs checks, formatting, lint, typecheck, tooling tests, frontend and backend tests, and the production build, in that order, and stops at the first failure.
 - UI or routing changes: `npm run verify -- --e2e`, which builds and then runs Playwright against the checked-out code.
 - While iterating: `npm run verify:quick` (everything before the tests), and focused tests with `npm test -w frontend -- <test-path>`.
+- Formatting: `npm run format` checks it, and `npm run format:write` fixes it. `npm install` sets up a pre-commit hook that runs Prettier on staged files, so commits arrive formatted. Never skip it with `--no-verify`.
 - `npm run verify -- --list` prints the plan. `npm run doctor` (add `-- --json` for JSON) is a read-only check of Node, the toolchain, SQLite, hooks, and Playwright browsers.
 - Only one verification or Playwright run can hold the repository at a time. A second run in the same checkout, for example from another agent, fails immediately with the owner's description and PID, instead of fighting over port 5173 or `dist/`. Wait for it to finish rather than deleting `.verification-lock`.
 
