@@ -41,13 +41,11 @@ describe('DraftBoardRoute', () => {
     expect(screen.getByRole('combobox', { name: 'Draft season' })).toHaveValue('2025');
   });
 
-  it('labels the first Sleeper season as the Fleaflicker roster migration', () => {
+  it('does not offer the 2023 Fleaflicker roster migration as a draft', () => {
     renderAt('/draftboard/2023');
 
-    expect(screen.getByText('Roster migration from Fleaflicker')).toBeInTheDocument();
-    expect(screen.getByText(/not a real draft order/)).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: '2023 roster migration' })).toBeInTheDocument();
-    expect(screen.getByText(/28 rounds · 12 teams/)).toBeInTheDocument();
+    expect(screen.getByText('Live board for 2023')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /2023/ })).not.toBeInTheDocument();
   });
 
   it('switches seasons through the URL', () => {

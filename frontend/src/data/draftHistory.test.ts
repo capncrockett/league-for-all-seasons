@@ -14,10 +14,11 @@ describe('draft history archive', () => {
     }
   });
 
-  it('labels the first Sleeper season a roster migration and the rest rookie drafts', () => {
-    const oldest = ARCHIVED_DRAFTS[ARCHIVED_DRAFTS.length - 1];
-    expect(oldest.kind).toBe('migration');
-    expect(ARCHIVED_DRAFTS.slice(0, -1).every((archived) => archived.kind === 'rookie')).toBe(true);
+  it('archives only rookie drafts, leaving out the 2023 Fleaflicker roster migration', () => {
+    expect(ARCHIVED_DRAFTS.map((archived) => archived.season)).not.toContain('2023');
+    expect(ARCHIVED_DRAFTS.map(({ kind, rounds }) => [kind, rounds])).toEqual(
+      ARCHIVED_DRAFTS.map(() => ['rookie', 4]),
+    );
   });
 
   it('converts a season into board data that marks traded picks', () => {

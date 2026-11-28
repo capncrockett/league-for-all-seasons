@@ -22,6 +22,8 @@ import { LEAGUE_ID } from '../../frontend/src/config/league.ts';
 const STORE_URL = new URL('../../frontend/src/data/draftHistoryStore.json', import.meta.url);
 // Seasons have far fewer than this; it only stops a malformed previous_league_id loop.
 const MAX_SEASONS = 32;
+/** Rookie drafts run 4 rounds; anything past this is not a rookie draft. */
+const MAX_ROOKIE_ROUNDS = 6;
 
 /** The Sleeper calls the archiver makes. Tests inject fakes so they never hit the network. */
 export type DraftHistoryDependencies = {
@@ -66,15 +68,13 @@ export function archiveDraftSeason(
   picks: SleeperDraftPick[],
   users: SleeperUser[],
   rosters: SleeperRoster[],
-  isFirstSeason: boolean,
 ): ArchivedDraftSeason {
   return {
     season: draft.season,
     leagueId,
     draftId: draft.draft_id,
-    // The first Sleeper season's long draft re-entered the rosters carried over from
-    // Fleaflicker. It records a roster migration, not a real draft.
-    kind: isFirstSeason && draft.settings.rounds > 6 ? 'migration' : 'rookie',
+    // Every archived Sleeper draft is a rookie draft; the migration draft is skipped below.
+    kind: 'rookie',
     type: draft.type,
     rounds: draft.settings.rounds,
     teams: draft.settings.teams,
@@ -127,9 +127,16 @@ export async function buildDraftHistory(
       console.warn(`Skipping ${draft.season} draft ${draft.draft_id}: status is ${draft.status}.`);
       continue;
     }
-    seasons.push(
-      archiveDraftSeason(leagueId, draft, picks, users, rosters, index === chain.length - 1),
-    );
+    // The league moved from Fleaflicker to Sleeper in 2023 and entered every carried-over
+    // roster as one long draft. That draft means nothing on its own, so it is not archived;
+    // the real 2023 rookie draft happened on Fleaflicker (#49).
+    if (index === chain.length - 1 && draft.settings.rounds > MAX_ROOKIE_ROUNDS) {
+      console.log(
+        `Skipping ${draft.season} draft ${draft.draft_id}: the ${draft.settings.rounds.toString()}-round Fleaflicker roster migration.`,
+      );
+      continue;
+    }
+    seasons.push(archiveDraftSeason(leagueId, draft, picks, users, rosters));
   }
   return { seasons };
 }

@@ -98,10 +98,11 @@ describe('buildDraftHistory', () => {
   it('archives completed drafts before the current season, newest first', async () => {
     const store = await buildDraftHistory('league-2026', fakeSleeper);
 
-    // 2026 is the live season, and 2024's draft never completed.
+    // 2026 is the live season, 2024's draft never completed, and 2023's 20-round
+    // draft is the Fleaflicker roster migration.
     assert.deepEqual(
       store.seasons.map((season) => season.season),
-      ['2025', '2023'],
+      ['2025'],
     );
   });
 
@@ -125,10 +126,20 @@ describe('buildDraftHistory', () => {
     assert.equal(season2025.picks[1].lastName, 'Last2');
   });
 
-  it('labels only a long first-season draft as the Fleaflicker roster migration', async () => {
-    const store = await buildDraftHistory('league-2026', fakeSleeper);
+  it('skips only a long first-season draft, keeping a first-season rookie draft', async () => {
+    const withRookieFirstSeason: DraftHistoryDependencies = {
+      ...fakeSleeper,
+      getDraft: (id) =>
+        Promise.resolve(id === 'draft-2023' ? draft('2023', 4) : (drafts.get(id) ?? draft('0', 1))),
+    };
+    const store = await buildDraftHistory('league-2026', withRookieFirstSeason);
 
-    assert.equal(store.seasons[0].kind, 'rookie');
-    assert.equal(store.seasons[1].kind, 'migration');
+    assert.deepEqual(
+      store.seasons.map((season) => [season.season, season.kind]),
+      [
+        ['2025', 'rookie'],
+        ['2023', 'rookie'],
+      ],
+    );
   });
 });

@@ -23,7 +23,7 @@ export function DraftSeasonNav({ selected }: { selected: string | null }) {
         <option value={CURRENT}>Current season (live)</option>
         {ARCHIVED_DRAFTS.map((archived) => (
           <option key={archived.season} value={archived.season}>
-            {archived.season} {archived.kind === 'migration' ? 'roster migration' : 'rookie draft'}
+            {archived.season} rookie draft
           </option>
         ))}
       </select>
