@@ -27,12 +27,17 @@ jobs:
       - name: Run tests
         run: npm run test:ci -w frontend
 
+      - name: Run backend matchup-history store tests
+        run: npm run test -w backend
+
   e2e-smoke:
-    # Test the checked-out commit on release branch pushes, PRs targeting main, or manual runs.
+    # Test the checked-out commit on release branch pushes, PRs targeting main or a
+    # release branch, or manual runs.
     if: >
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')) ||
-      (github.event_name == 'pull_request' && github.base_ref == 'main')
+      (github.event_name == 'pull_request' &&
+        (github.base_ref == 'main' || startsWith(github.base_ref, 'release/')))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

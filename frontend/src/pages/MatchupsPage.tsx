@@ -7,6 +7,7 @@ import {
   getLeagueMatchupsForWeek,
   getNFLState,
   getAllPlayers,
+  type SleeperMatchup,
   type SleeperPlayer,
 } from '../api/sleeper';
 import { getESPNScoreboard, buildTeamGameStatusMap } from '../api/espn';
@@ -17,7 +18,7 @@ import {
   mapNFLStateToSeasonState,
 } from '../utils/sleeperTransforms';
 import type { Team, LiveMatchData } from '../models/fantasy';
-import { MatchupCard } from '../components/matchups/MatchupCard';
+import { MatchupCard, type CompletionStatus } from '../components/matchups/MatchupCard';
 import { LEAGUE_ID } from '../config/league';
 
 export function MatchupsPage() {
@@ -28,6 +29,8 @@ export function MatchupsPage() {
   const [season, setSeason] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusWarning, setStatusWarning] = useState<string | null>(null);
+  const [completionStatus, setCompletionStatus] = useState<CompletionStatus>('pending');
   const [playersById, setPlayersById] = useState<Record<string, SleeperPlayer> | null>(null);
 
   // 1) Load NFL state and player data once
@@ -56,44 +59,71 @@ export function MatchupsPage() {
   // 2) Whenever selectedWeek changes, fetch league data for that week
   useEffect(() => {
     if (selectedWeek == null || !playersById) return;
+    // A newer week selection supersedes this load, including its ESPN request.
+    let cancelled = false;
 
-    async function loadWeekData(week: number) {
+    async function loadSleeperWeek(week: number): Promise<SleeperMatchup[] | null> {
       try {
         setIsLoading(true);
         setError(null);
+        setStatusWarning(null);
+        setCompletionStatus('pending');
 
-        const [users, rosters, matchups, espnScoreboard] = await Promise.all([
+        const [users, rosters, matchups] = await Promise.all([
           getLeagueUsers(LEAGUE_ID),
           getLeagueRosters(LEAGUE_ID),
           getLeagueMatchupsForWeek(LEAGUE_ID, week),
-          getESPNScoreboard(week),
         ]);
+        if (cancelled) return null;
 
-        const mergedTeams = mergeRostersAndUsersToTeams(rosters, users);
-        setTeams(mergedTeams);
-
-        // Build team game status map from ESPN data
-        const teamGameStatus = buildTeamGameStatusMap(espnScoreboard);
-
-        // Pass player and game status data to pairMatchups
-        const paired = pairMatchups(week, matchups, playersById ?? undefined, teamGameStatus);
-        const live = paired.map((p) => buildLiveMatchData(p));
-        setLiveMatchups(live);
+        setTeams(mergeRostersAndUsersToTeams(rosters, users));
+        // Show Sleeper scores right away; ESPN game status only enriches them.
+        setLiveMatchups(pairMatchups(week, matchups).map((p) => buildLiveMatchData(p)));
+        return matchups;
       } catch (err) {
+        if (cancelled) return null;
         console.error(err);
         setError(err instanceof Error ? err.message : 'Failed to load matchups');
         setLiveMatchups([]);
         setTeams([]);
+        return null;
       } finally {
-        setIsLoading(false);
-      }
-
-      if (season) {
-        setSeasonLabel(`${season} • Week ${week.toString()}`);
+        if (!cancelled) setIsLoading(false);
       }
     }
 
+    // Starter completion comes from ESPN game status. It is optional: a slow or
+    // failed ESPN request never delays or hides the Sleeper scores.
+    async function addStarterCompletion(week: number, matchups: SleeperMatchup[]) {
+      try {
+        const teamGameStatus = buildTeamGameStatusMap(await getESPNScoreboard(week));
+        if (cancelled) return;
+        const paired = pairMatchups(week, matchups, playersById ?? undefined, teamGameStatus);
+        setLiveMatchups(paired.map((p) => buildLiveMatchData(p)));
+        setCompletionStatus('available');
+      } catch (err) {
+        if (cancelled) return;
+        console.error(err);
+        const reason = err instanceof Error ? err.message : 'Game status request failed';
+        setCompletionStatus('unavailable');
+        setStatusWarning(
+          `Starter completion is unavailable. Sleeper scores are still shown. ${reason}`,
+        );
+      }
+    }
+
+    async function loadWeekData(week: number) {
+      if (season) {
+        setSeasonLabel(`${season} • Week ${week.toString()}`);
+      }
+      const matchups = await loadSleeperWeek(week);
+      if (matchups) await addStarterCompletion(week, matchups);
+    }
+
     void loadWeekData(selectedWeek);
+    return () => {
+      cancelled = true;
+    };
   }, [selectedWeek, playersById, season]);
 
   const teamsByRosterId = useMemo(
@@ -152,6 +182,12 @@ export function MatchupsPage() {
         </div>
       )}
 
+      {statusWarning && !isLoading && (
+        <div role="status" className="alert alert-warning mb-4">
+          <span>{statusWarning}</span>
+        </div>
+      )}
+
       {!isLoading && !error && liveMatchups.length === 0 && (
         <p className="text-sm text-base-content/60">No matchups found for this week.</p>
       )}
@@ -172,6 +208,7 @@ export function MatchupsPage() {
               live={live}
               teamA={teamA}
               teamB={teamB}
+              completionStatus={completionStatus}
             />
           );
         })}

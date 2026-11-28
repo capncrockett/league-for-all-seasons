@@ -1,6 +1,10 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import type { MatchupHistory, StoredMatchup } from '../frontend/src/data/matchupHistoryTypes.ts';
+import type {
+  MatchupHistory,
+  MatchupHistoryScope,
+  StoredMatchup,
+} from '../frontend/src/data/matchupHistoryTypes.ts';
 
 // Local copy to avoid importing frontend module that statically loads JSON.
 const normalizeTeamName = (name: string): string => name.replace(/’/g, "'").toLowerCase();
@@ -10,7 +14,13 @@ export type MatchupHistoryStore = {
   describe: () => string;
   read: () => Promise<MatchupHistory>;
   write: (matchups: MatchupHistory) => Promise<MatchupHistory>;
-  appendWeek: (week: number, entries: StoredMatchup[]) => Promise<MatchupHistory>;
+  /** Replaces one week of one league season; other seasons and weeks are untouched. */
+  appendWeek: (
+    scope: MatchupHistoryScope,
+    week: number,
+    entries: StoredMatchup[],
+  ) => Promise<MatchupHistory>;
+  close: () => void;
 };
 
 export type StoreConfig = {
@@ -25,8 +35,17 @@ const DEFAULT_SQLITE_PATH = fileURLToPath(
   new URL('../frontend/src/data/matchupHistory.sqlite', import.meta.url),
 );
 
+// Unscoped (week, team) table from before league/season scoping. Its rows can't
+// be attributed to a season, so migration preserves them under this name.
+const LEGACY_SQLITE_TABLE = 'matchups_unscoped_legacy';
+
+const isInScope = (matchup: StoredMatchup, scope: MatchupHistoryScope): boolean =>
+  matchup.leagueId === scope.leagueId && matchup.season === scope.season;
+
 const sortMatchups = (matchups: MatchupHistory): MatchupHistory =>
   [...matchups].sort((a, b) => {
+    if (a.season !== b.season) return a.season - b.season;
+    if (a.leagueId !== b.leagueId) return a.leagueId.localeCompare(b.leagueId);
     if (a.week !== b.week) return a.week - b.week;
     return a.team.localeCompare(b.team);
   });
@@ -59,24 +78,50 @@ function createJsonStore(path = MATCHUP_HISTORY_STORE_PATH): MatchupHistoryStore
     return sorted;
   };
 
-  const appendWeek = async (week: number, entries: StoredMatchup[]): Promise<MatchupHistory> => {
+  const appendWeek = async (
+    scope: MatchupHistoryScope,
+    week: number,
+    entries: StoredMatchup[],
+  ): Promise<MatchupHistory> => {
     const existing = await read();
-    const withoutWeek = existing.filter((m) => m.week !== week);
+    const kept = existing.filter((m) => !isInScope(m, scope) || m.week !== week);
     const normalized: MatchupHistory = entries.map(roundEntry).map((entry) => ({
       ...entry,
+      ...scope,
       week,
     }));
-    return write([...withoutWeek, ...normalized]);
+    return write([...kept, ...normalized]);
   };
 
-  return { kind: 'json', describe, read, write, appendWeek };
+  return { kind: 'json', describe, read, write, appendWeek, close: () => undefined };
 }
 
-function ensureSqliteSchema(db: {
-  exec: (sql: string) => unknown;
-}): void {
+function ensureSqliteSchema(db: BetterSqliteDatabase): void {
+  const columns = db.prepare('PRAGMA table_info(matchups)').all() as { name: string }[];
+  const isScoped =
+    columns.some((column) => column.name === 'league_id') &&
+    columns.some((column) => column.name === 'season');
+
+  if (columns.length > 0 && !isScoped) {
+    const legacyExists =
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
+        .all(LEGACY_SQLITE_TABLE).length > 0;
+    if (legacyExists) {
+      throw new Error(
+        `Both an unscoped matchups table and ${LEGACY_SQLITE_TABLE} exist; inspect the database before migrating.`,
+      );
+    }
+    db.exec(`ALTER TABLE matchups RENAME TO ${LEGACY_SQLITE_TABLE}; DROP INDEX IF EXISTS idx_matchups_week;`);
+    console.warn(
+      `Moved unscoped SQLite matchups to ${LEGACY_SQLITE_TABLE}; their seasons are unknown. Re-run with --all-seasons to rebuild scoped history.`,
+    );
+  }
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS matchups (
+      league_id TEXT NOT NULL,
+      season INTEGER NOT NULL,
       week INTEGER NOT NULL,
       team TEXT NOT NULL,
       opponent TEXT NOT NULL,
@@ -84,21 +129,29 @@ function ensureSqliteSchema(db: {
       points_against REAL NOT NULL,
       margin REAL NOT NULL,
       finished INTEGER NOT NULL DEFAULT 0,
-      PRIMARY KEY (week, team)
+      PRIMARY KEY (league_id, season, week, team)
     );
-    CREATE INDEX IF NOT EXISTS idx_matchups_week ON matchups(week);
+    CREATE INDEX IF NOT EXISTS idx_matchups_scope_week ON matchups(league_id, season, week);
   `);
 }
 
+const toSqliteRow = (entry: StoredMatchup) => ({
+  ...roundEntry(entry),
+  finished: entry.finished ? 1 : 0,
+});
+
 type BetterSqliteStatement = {
-  run: (params?: unknown) => unknown;
-  all: (params?: unknown) => unknown[];
+  run: (...params: unknown[]) => unknown;
+  all: (...params: unknown[]) => unknown[];
 };
 
 type BetterSqliteDatabase = {
+  close: () => void;
   exec: (sql: string) => unknown;
   prepare: (sql: string) => BetterSqliteStatement;
-  transaction: <T extends (...args: unknown[]) => unknown>(fn: T) => T;
+  transaction: <Args extends unknown[], Result>(
+    fn: (...args: Args) => Result,
+  ) => (...args: Args) => Result;
 };
 
 type BetterSqliteCtor = new (path: string) => BetterSqliteDatabase;
@@ -127,9 +180,11 @@ async function createSqliteStore(sqlitePath = DEFAULT_SQLITE_PATH): Promise<Matc
   const read = (): Promise<MatchupHistory> => {
     const rows = db
       .prepare(
-        'SELECT week, team, opponent, points_for AS pointsFor, points_against AS pointsAgainst, margin, finished FROM matchups ORDER BY week ASC, team ASC',
+        'SELECT league_id AS leagueId, season, week, team, opponent, points_for AS pointsFor, points_against AS pointsAgainst, margin, finished FROM matchups ORDER BY season ASC, league_id ASC, week ASC, team ASC',
       )
       .all() as {
+      leagueId: string;
+      season: number;
       week: number;
       team: string;
       opponent: string;
@@ -148,36 +203,38 @@ async function createSqliteStore(sqlitePath = DEFAULT_SQLITE_PATH): Promise<Matc
     return Promise.resolve(normalized);
   };
 
+  const insertSql =
+    'INSERT OR REPLACE INTO matchups (league_id, season, week, team, opponent, points_for, points_against, margin, finished) VALUES (@leagueId, @season, @week, @team, @opponent, @pointsFor, @pointsAgainst, @margin, @finished)';
+
   const write = async (matchups: MatchupHistory): Promise<MatchupHistory> => {
-    const insert = db.prepare(
-      'INSERT OR REPLACE INTO matchups (week, team, opponent, points_for, points_against, margin, finished) VALUES (@week, @team, @opponent, @pointsFor, @pointsAgainst, @margin, @finished)',
-    );
+    const insert = db.prepare(insertSql);
     const tx = db.transaction((entries: StoredMatchup[]) => {
       db.exec('DELETE FROM matchups');
-      entries.forEach((entry) => insert.run(roundEntry(entry)));
+      entries.forEach((entry) => insert.run(toSqliteRow(entry)));
     });
     tx(matchups);
     return read();
   };
 
-  const appendWeek = async (week: number, entries: StoredMatchup[]): Promise<MatchupHistory> => {
-    const insert = db.prepare(
-      'INSERT OR REPLACE INTO matchups (week, team, opponent, points_for, points_against, margin, finished) VALUES (@week, @team, @opponent, @pointsFor, @pointsAgainst, @margin, @finished)',
-    );
+  const appendWeek = async (
+    scope: MatchupHistoryScope,
+    week: number,
+    entries: StoredMatchup[],
+  ): Promise<MatchupHistory> => {
+    const insert = db.prepare(insertSql);
     const tx = db.transaction((rows: StoredMatchup[]) => {
-      db.prepare('DELETE FROM matchups WHERE week = ?').run(week);
-      rows.forEach((row) =>
-        insert.run({
-          ...roundEntry(row),
-          week,
-        }),
+      db.prepare('DELETE FROM matchups WHERE league_id = ? AND season = ? AND week = ?').run(
+        scope.leagueId,
+        scope.season,
+        week,
       );
+      rows.forEach((row) => insert.run(toSqliteRow({ ...row, ...scope, week })));
     });
     tx(entries);
     return read();
   };
 
-  return { kind: 'sqlite', describe, read, write, appendWeek };
+  return { kind: 'sqlite', describe, read, write, appendWeek, close: () => db.close() };
 }
 
 export async function getMatchupStore(config: StoreConfig = {}): Promise<MatchupHistoryStore> {
@@ -193,33 +250,41 @@ export async function getMatchupStore(config: StoreConfig = {}): Promise<Matchup
   return createJsonStore(config.jsonPath);
 }
 
-export async function readMatchupHistoryFromDisk(): Promise<MatchupHistory> {
+async function withStore<T>(use: (store: MatchupHistoryStore) => Promise<T>): Promise<T> {
   const store = await getMatchupStore();
-  return store.read();
+  try {
+    return await use(store);
+  } finally {
+    store.close();
+  }
+}
+
+export async function readMatchupHistoryFromDisk(): Promise<MatchupHistory> {
+  return withStore((store) => store.read());
 }
 
 export async function writeMatchupHistoryToDisk(
   matchups: MatchupHistory,
 ): Promise<MatchupHistory> {
-  const store = await getMatchupStore();
-  return store.write(matchups);
+  return withStore((store) => store.write(matchups));
 }
 
 export async function appendWeekMatchups(
+  scope: MatchupHistoryScope,
   week: number,
   entries: StoredMatchup[],
 ): Promise<MatchupHistory> {
-  const store = await getMatchupStore();
-  return store.appendWeek(week, entries);
+  return withStore((store) => store.appendWeek(scope, week, entries));
 }
 
 export function getMarginsForWeekFromEntries(
+  scope: MatchupHistoryScope,
   week: number,
   entries: MatchupHistory,
 ): Map<string, number> {
   const margins = new Map<string, number>();
   entries
-    .filter((m) => m.week === week)
+    .filter((m) => isInScope(m, scope) && m.week === week)
     .forEach((m) => {
       margins.set(m.team, m.margin);
       margins.set(normalizeTeamName(m.team), m.margin);

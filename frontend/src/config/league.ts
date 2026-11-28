@@ -1,9 +1,13 @@
-// Centralized league configuration used by frontend pages.
+// Centralized league configuration used by frontend pages and backend scripts.
 //
-// If you ever want to support multiple leagues or environments, consider
-// promoting these to environment variables and wiring them through Vite.
+// Sleeper creates a new league, with its own rookie draft, for every dynasty
+// season. At each annual rollover, set LEAGUE_ID to the new season's league
+// (see docs/deployment.md). Earlier seasons stay reachable through each
+// league's previous_league_id, and the current rookie draft comes from the
+// league's draft_id.
 
-export const LEAGUE_ID = '1225292474453336064';
+/** 2026 season. */
+export const LEAGUE_ID = '1378427936817815552';
 
 export const PLAYOFF_WEEKS = {
   round1: 15,

@@ -74,6 +74,18 @@ export interface SleeperMatchup {
   custom_points?: number | null;
 }
 
+/**
+ * The score to display for a matchup row. Sleeper reports a commissioner's
+ * manual edit (e.g. a vacant-team median week) in `custom_points` and leaves
+ * `points` at the original computed value.
+ */
+export const scoreFor = (matchup: SleeperMatchup): number =>
+  typeof matchup.custom_points === 'number' ? matchup.custom_points : matchup.points;
+
+/** True when the displayed score is a commissioner override, not the computed score. */
+export const isScoreEdited = (matchup: SleeperMatchup): boolean =>
+  typeof matchup.custom_points === 'number';
+
 export interface SleeperNFLState {
   week: number;
   season_type: 'pre' | 'regular' | 'post';
@@ -103,6 +115,53 @@ export interface SleeperPlayoffMatchup {
   l?: number | null;
   /** Points scored by team 1 */
   p?: number | null;
+}
+
+export type SleeperDraftStatus = 'pre_draft' | 'drafting' | 'paused' | 'complete';
+
+export interface SleeperDraft {
+  draft_id: string;
+  league_id: string;
+  season: string;
+  status: SleeperDraftStatus;
+  type: 'linear' | 'snake' | 'auction';
+  start_time?: number;
+  last_picked?: number;
+  settings: {
+    rounds: number;
+    teams: number;
+    [key: string]: number;
+  };
+  slot_to_roster_id: Record<string, number>;
+  metadata?: Record<string, string | undefined>;
+}
+
+export interface SleeperDraftPickMetadata {
+  first_name?: string;
+  last_name?: string;
+  position?: string;
+  team?: string;
+  [key: string]: string | undefined;
+}
+
+export interface SleeperDraftPick {
+  draft_id: string;
+  draft_slot: number;
+  pick_no: number;
+  round: number;
+  picked_by: string;
+  player_id: string;
+  roster_id: number;
+  metadata: SleeperDraftPickMetadata;
+  is_keeper?: boolean | null;
+}
+
+export interface SleeperTradedPick {
+  season: string;
+  round: number;
+  roster_id: number;
+  owner_id: number;
+  previous_owner_id: number;
 }
 
 export interface SleeperPlayerProjection {
@@ -178,6 +237,18 @@ export async function getWinnersBracket(leagueId: string): Promise<SleeperPlayof
 
 export async function getLosersBracket(leagueId: string): Promise<SleeperPlayoffMatchup[]> {
   return sleeperFetch<SleeperPlayoffMatchup[]>(`/league/${leagueId}/losers_bracket`, true);
+}
+
+export async function getDraft(draftId: string): Promise<SleeperDraft> {
+  return sleeperFetch<SleeperDraft>(`/draft/${draftId}`, true);
+}
+
+export async function getDraftPicks(draftId: string): Promise<SleeperDraftPick[]> {
+  return sleeperFetch<SleeperDraftPick[]>(`/draft/${draftId}/picks`, true);
+}
+
+export async function getTradedPicks(leagueId: string): Promise<SleeperTradedPick[]> {
+  return sleeperFetch<SleeperTradedPick[]>(`/league/${leagueId}/traded_picks`, true);
 }
 
 export async function getPlayerProjections(
