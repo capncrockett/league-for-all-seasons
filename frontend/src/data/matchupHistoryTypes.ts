@@ -1,8 +1,15 @@
-export type StoredMatchup = {
-  /** Sleeper league id this matchup belongs to (helps if we ever support multiple leagues). */
-  leagueId?: string;
+/**
+ * Identifies one season of one Sleeper league. Sleeper creates a new league for
+ * every dynasty season, so week numbers only mean something within a scope.
+ */
+export type MatchupHistoryScope = {
+  /** Sleeper league id for the season. */
+  leagueId: string;
   /** Season year as reported by Sleeper (e.g. 2025). */
-  season?: number;
+  season: number;
+};
+
+export type StoredMatchup = MatchupHistoryScope & {
   week: number;
   team: string;
   opponent: string;

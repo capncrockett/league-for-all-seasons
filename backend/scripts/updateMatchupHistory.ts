@@ -112,7 +112,7 @@ function buildMatchups(
   nameMap: Map<number, string>,
   finished: boolean,
   leagueId: string,
-  season: number | null,
+  season: number,
 ): StoredMatchup[] {
   const groups = new Map<number, SleeperMatchup[]>();
   matchups.forEach((matchup) => {
@@ -140,7 +140,7 @@ function buildMatchups(
 
     entries.push({
       leagueId,
-      season: season ?? undefined,
+      season,
       week,
       team: teamA,
       opponent: teamB,
@@ -151,7 +151,7 @@ function buildMatchups(
     });
     entries.push({
       leagueId,
-      season: season ?? undefined,
+      season,
       week,
       team: teamB,
       opponent: teamA,
@@ -176,8 +176,13 @@ async function fetchSeasonForLeague(
     getLeagueRosters(leagueId),
   ]);
 
-  const seasonNumber =
-    typeof league.season === 'string' ? Number.parseInt(league.season, 10) : league.season ?? null;
+  // Rows are keyed by league and season; never write rows we can't attribute.
+  const seasonNumber = Number.parseInt(String(league.season), 10);
+  if (!Number.isFinite(seasonNumber)) {
+    throw new Error(
+      `League ${leagueId} reported an unusable season (${String(league.season)}); refusing to write unscoped matchup rows.`,
+    );
+  }
 
   const nameMap = rosterIdToTeamName(users, rosters);
 
@@ -203,7 +208,7 @@ async function fetchSeasonForLeague(
 
   console.log(
     `Fetching Sleeper matchups for league ${leagueId} (season ${
-      seasonNumber ?? 'unknown'
+      seasonNumber.toString()
     }) week(s): ${targetWeeks.join(', ')}...`,
   );
 
@@ -225,21 +230,27 @@ async function fetchSeasonForLeague(
       continue;
     }
 
-    const updated = await store.appendWeek(week, entries);
+    const updated = await store.appendWeek({ leagueId, season: seasonNumber }, week, entries);
     touchedWeeks.add(week);
     totalWritten += entries.length;
-    const weeks = Array.from(new Set(updated.map((m) => m.week))).sort((a, b) => a - b);
+    const weeks = Array.from(
+      new Set(
+        updated
+          .filter((m) => m.leagueId === leagueId && m.season === seasonNumber)
+          .map((m) => m.week),
+      ),
+    ).sort((a, b) => a - b);
     console.log(
       `Wrote ${entries.length.toString()} rows for week ${week.toString()} to ${store.describe()}`,
     );
-    console.log(`Store now covers weeks: ${weeks.join(', ')}`);
+    console.log(`Store now covers ${seasonNumber.toString()} weeks: ${weeks.join(', ')}`);
   }
 
   const touchedWeekList = Array.from(touchedWeeks).sort((a, b) => a - b);
   if (touchedWeekList.length > 0) {
     console.log(
       `Completed update for league ${leagueId} (season ${
-        seasonNumber ?? 'unknown'
+        seasonNumber.toString()
       }) weeks [${touchedWeekList.join(', ')}]; total rows written: ${totalWritten.toString()}`,
     );
   }
@@ -252,7 +263,14 @@ async function main(storeConfig: StoreConfig = {}) {
 
   const store: MatchupHistoryStore = await getMatchupStore(storeConfig);
   console.log(`Using matchup store: ${store.describe()}`);
+  try {
+    await updateHistory(store, options);
+  } finally {
+    store.close();
+  }
+}
 
+async function updateHistory(store: MatchupHistoryStore, options: CliOptions) {
   if (options.allSeasons) {
     // Walk the previous_league_id chain backward to fetch all historical seasons.
     const visitedLeagueIds = new Set<string>();
