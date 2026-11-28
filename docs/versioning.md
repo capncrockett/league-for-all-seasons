@@ -1,6 +1,6 @@
 # Versioning and Release Policy
 
-League For All Seasons uses semantic versioning for the app as a whole. This policy was adopted with release **1.2.0** on `release/1.2.0`. Release 1.1.0 shipped before the root version existed. It is adapted from grundle-ball's policy.
+League For All Seasons uses semantic versioning for the app as a whole. The root version first shipped as **1.1.0** on `release/1.1.0` (#50), so the footer names the deployed release. This policy was written for release **1.2.0** on `release/1.2.0`. It is adapted from grundle-ball's policy.
 
 The root `package.json` `version` is the canonical release version. It shows up as **Version** in the site footer. The `frontend` and `backend` workspace versions don't mean anything on their own. Release branches are named `release/MAJOR.MINOR.PATCH`.
 
