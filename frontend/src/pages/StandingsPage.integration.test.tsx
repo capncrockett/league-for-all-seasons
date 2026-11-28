@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { StandingsPage } from './StandingsPage';
 import { mockSleeperLeague, mockSleeperRosters, mockSleeperUsers } from '../test/fixtures/sleeper';
 import * as sleeperApi from '../api/sleeper';
@@ -298,6 +298,124 @@ describe('StandingsPage', () => {
     // Reading 0 literally would leave no games and pin each team to its seed.
     dataRows.forEach((row) => {
       expect(row).toHaveTextContent('1-12');
+    });
+  });
+
+  describe('best/worst ranges from the remaining schedule', () => {
+    // One week left. "5 Fingers 2 Ur Face" (Alpha, 8-5) trails three teams;
+    // the two 7-6 Beta teams play each other, so only one of them can catch it.
+    const winsByRoster: Record<number, number> = {
+      1: 11,
+      2: 9,
+      3: 10,
+      4: 7,
+      5: 8,
+      6: 7,
+      7: 4,
+      8: 5,
+      9: 3,
+      10: 3,
+      11: 2,
+      12: 1,
+    };
+    const finalWeekPairs = [
+      [4, 6],
+      [1, 2],
+      [5, 7],
+      [3, 8],
+      [9, 10],
+      [11, 12],
+    ];
+    const finalWeekMatchups = finalWeekPairs.flatMap(([a, b], index) =>
+      [a, b].map((rosterId) => ({
+        roster_id: rosterId,
+        matchup_id: index + 1,
+        points: 0,
+        starters: [],
+        players: [],
+      })),
+    );
+
+    const findBestWorstCell = async (teamName: string) => {
+      const rows = await screen.findAllByRole('row');
+      const row = rows.find((candidate) => within(candidate).queryByText(teamName));
+      if (!(row instanceof HTMLElement)) throw new Error(`No row for ${teamName}`);
+      return { row, cell: within(row).getAllByRole('cell')[3] };
+    };
+
+    beforeEach(() => {
+      rostersSpy.mockResolvedValue(
+        mockSleeperRosters.map((roster) => ({
+          ...roster,
+          settings: {
+            ...roster.settings,
+            wins: winsByRoster[roster.roster_id],
+            losses: 13 - winsByRoster[roster.roster_id],
+            ties: 0,
+          },
+        })),
+      );
+    });
+
+    it('rules out results the schedule makes impossible', async () => {
+      const matchupsSpy = jest
+        .spyOn(sleeperApi, 'getLeagueMatchupsForWeek')
+        .mockResolvedValue(finalWeekMatchups);
+
+      render(<StandingsPage />);
+
+      const { row, cell } = await findBestWorstCell('5 Fingers 2 Ur Face');
+      expect(matchupsSpy).toHaveBeenCalledWith(LEAGUE_ID, 14);
+      // Even with a loss, at most one of the two 7-6 teams catches it: no worse than 5th.
+      await waitFor(() => {
+        expect(cell).toHaveTextContent('3-5');
+      });
+      expect(within(row).getByTitle('Clinched Playoffs')).toBeInTheDocument();
+    });
+
+    it('renders conservative bounds before the schedule responds, then refines them', async () => {
+      let resolveSchedule!: (value: typeof finalWeekMatchups) => void;
+      const schedule = new Promise<typeof finalWeekMatchups>((resolve) => {
+        resolveSchedule = resolve;
+      });
+      const matchupsSpy = jest
+        .spyOn(sleeperApi, 'getLeagueMatchupsForWeek')
+        .mockReturnValue(schedule);
+      const view = render(<StandingsPage />);
+
+      try {
+        const { row, cell } = await findBestWorstCell('5 Fingers 2 Ur Face');
+        expect(matchupsSpy).toHaveBeenCalledWith(LEAGUE_ID, 14);
+        expect(cell).toHaveTextContent('3-7');
+        expect(within(row).queryByTitle('Clinched Playoffs')).not.toBeInTheDocument();
+
+        await act(async () => {
+          resolveSchedule(finalWeekMatchups);
+          await schedule;
+        });
+
+        expect(cell).toHaveTextContent('3-5');
+        expect(within(row).getByTitle('Clinched Playoffs')).toBeInTheDocument();
+      } finally {
+        view.unmount();
+        await act(async () => {
+          resolveSchedule(finalWeekMatchups);
+          await schedule;
+        });
+      }
+    });
+
+    it('falls back to the schedule-free bound when the schedule is unavailable', async () => {
+      jest
+        .spyOn(sleeperApi, 'getLeagueMatchupsForWeek')
+        .mockRejectedValue(new Error('Sleeper unavailable'));
+
+      render(<StandingsPage />);
+
+      const { row, cell } = await findBestWorstCell('5 Fingers 2 Ur Face');
+      // Without pairings, both 7-6 teams could win, so the playoff spot is not clinched.
+      expect(cell).toHaveTextContent('3-7');
+      expect(within(row).queryByTitle('Clinched Playoffs')).not.toBeInTheDocument();
     });
   });
 
