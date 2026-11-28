@@ -2,10 +2,16 @@ import * as sleeperApi from '../api/sleeper';
 import type { SleeperMatchup } from '../api/sleeper';
 import type { Team } from '../models/fantasy';
 import {
+  BYE_BAND,
   BYE_SEEDS,
+  MIDDLING_BAND,
+  PLAYOFF_BAND,
   PLAYOFF_TEAMS,
+  TOILET_BAND,
   leagueSeedOrder,
   loadCompletedScores,
+  seedBandOdds,
+  seedBandSettled,
   simulateLeagueSeason,
 } from './leagueOdds';
 import { computeLeagueSeedRanges } from './leagueSeedRanges';
@@ -144,9 +150,7 @@ describe('simulateLeagueSeason', () => {
     expect(outlooks.reduce((sum, outlook) => sum + outlook.playoffOdds, 0)).toBeCloseTo(
       PLAYOFF_TEAMS,
     );
-    expect(outlooks.reduce((sum, outlook) => sum + outlook.byeOdds, 0)).toBeCloseTo(
-      BYE_SEEDS,
-    );
+    expect(outlooks.reduce((sum, outlook) => sum + outlook.byeOdds, 0)).toBeCloseTo(BYE_SEEDS);
   });
 
   it('keeps every simulated seed inside the schedule-aware best/worst range', () => {
@@ -158,6 +162,34 @@ describe('simulateLeagueSeason', () => {
         const seed = sim.finalSeeds[run * sim.teamIds.length + teamIndex];
         expect(seed).toBeGreaterThanOrEqual(range.best);
         expect(seed).toBeLessThanOrEqual(range.worst);
+      }
+    });
+  });
+
+  it('splits every finish across the Champ, Middling, and Toilet seed bands', () => {
+    teams.forEach((team) => {
+      const outlook = sim.outlooks.get(team.sleeperRosterId);
+      if (!outlook) throw new Error('missing outlook');
+      expect(seedBandOdds(outlook, PLAYOFF_BAND)).toBeCloseTo(outlook.playoffOdds, 10);
+      expect(seedBandOdds(outlook, BYE_BAND)).toBeCloseTo(outlook.byeOdds, 10);
+      const total =
+        seedBandOdds(outlook, PLAYOFF_BAND) +
+        seedBandOdds(outlook, MIDDLING_BAND) +
+        seedBandOdds(outlook, TOILET_BAND);
+      expect(total).toBeCloseTo(1, 10);
+    });
+  });
+
+  it('only settles a seed band when the best/worst range allows nothing else', () => {
+    const ranges = computeLeagueSeedRanges(teams, remaining, 14);
+    teams.forEach((team) => {
+      const outlook = sim.outlooks.get(team.sleeperRosterId);
+      const bounds = ranges.get(team.sleeperRosterId);
+      if (!outlook || !bounds) throw new Error('missing data');
+      for (const band of [PLAYOFF_BAND, BYE_BAND, MIDDLING_BAND, TOILET_BAND]) {
+        const { clinched, eliminated } = seedBandSettled(bounds, band);
+        if (clinched) expect(seedBandOdds(outlook, band)).toBeCloseTo(1, 10);
+        if (eliminated) expect(seedBandOdds(outlook, band)).toBe(0);
       }
     });
   });
@@ -222,6 +254,31 @@ describe('simulateLeagueSeason', () => {
     const withheld = simulateLeagueSeason(teams, games, weekly, 14, { runs: 100 });
     expect(withheld).toMatchObject({ scheduleComplete: false, runs: 0 });
     expect(withheld.outlooks.size).toBe(0);
+  });
+});
+
+describe('seedBandSettled', () => {
+  it('reads clinched and eliminated from the best/worst seed range', () => {
+    expect(seedBandSettled({ best: 7, worst: 8 }, MIDDLING_BAND)).toEqual({
+      clinched: true,
+      eliminated: false,
+    });
+    expect(seedBandSettled({ best: 6, worst: 8 }, MIDDLING_BAND)).toEqual({
+      clinched: false,
+      eliminated: false,
+    });
+    expect(seedBandSettled({ best: 1, worst: 6 }, MIDDLING_BAND)).toEqual({
+      clinched: false,
+      eliminated: true,
+    });
+    expect(seedBandSettled({ best: 9, worst: 12 }, TOILET_BAND)).toEqual({
+      clinched: true,
+      eliminated: false,
+    });
+    expect(seedBandSettled({ best: 3, worst: 8 }, TOILET_BAND)).toEqual({
+      clinched: false,
+      eliminated: true,
+    });
   });
 });
 

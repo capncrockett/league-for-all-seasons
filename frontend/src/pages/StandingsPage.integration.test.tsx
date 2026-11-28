@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StandingsPage } from './StandingsPage';
 import { mockSleeperLeague, mockSleeperRosters, mockSleeperUsers } from '../test/fixtures/sleeper';
 import * as sleeperApi from '../api/sleeper';
@@ -336,12 +336,19 @@ describe('StandingsPage', () => {
       })),
     );
 
-    const findBestWorstCell = async (teamName: string) => {
+    // Finds a team's cell by column name, since the Outlook column appears only
+    // while regular-season games remain.
+    const findCell = async (teamName: string, column: string) => {
+      const header = await screen.findByRole('columnheader', { name: column });
+      const columnIndex = within(header.closest('tr') as HTMLElement)
+        .getAllByRole('columnheader')
+        .indexOf(header);
       const rows = await screen.findAllByRole('row');
       const row = rows.find((candidate) => within(candidate).queryByText(teamName));
       if (!(row instanceof HTMLElement)) throw new Error(`No row for ${teamName}`);
-      return { row, cell: within(row).getAllByRole('cell')[3] };
+      return { row, cell: within(row).getAllByRole('cell')[columnIndex] };
     };
+    const findBestWorstCell = (teamName: string) => findCell(teamName, 'B/W');
 
     beforeEach(() => {
       rostersSpy.mockResolvedValue(
@@ -415,11 +422,12 @@ describe('StandingsPage', () => {
         players: [],
       })),
     );
-    const oddsCells = async (teamName: string) => {
-      const { row } = await findBestWorstCell(teamName);
-      const cells = within(row).getAllByRole('cell');
-      return { playoffs: cells[4], bye: cells[5] };
-    };
+    const outlookCell = async (teamName: string) => (await findCell(teamName, 'Outlook')).cell;
+    // The bar's accessible name lists every outcome, e.g. "Team outlook: Bye 0%, ...".
+    const outlookOf = async (teamName: string) =>
+      within(await outlookCell(teamName))
+        .getByRole('button', { name: /outlook:/ })
+        .getAttribute('aria-label') ?? '';
 
     it('shows simulated playoff and bye odds once scores and the schedule load', async () => {
       const matchupsSpy = jest
@@ -430,24 +438,62 @@ describe('StandingsPage', () => {
 
       render(<StandingsPage />);
 
-      expect(await screen.findByRole('columnheader', { name: /^Playoffs$/i })).toBeInTheDocument();
-      expect(screen.getByRole('columnheader', { name: /^Bye$/i })).toBeInTheDocument();
+      expect(await screen.findByRole('columnheader', { name: /^Outlook$/i })).toBeInTheDocument();
       expect(await screen.findByText(/simulated finishes to the regular season/i)).toBeVisible();
       expect(screen.queryByText(/Simulating playoff and bye odds/i)).not.toBeInTheDocument();
       expect(matchupsSpy).toHaveBeenCalledWith(LEAGUE_ID, 1);
       expect(matchupsSpy).toHaveBeenCalledWith(LEAGUE_ID, 13);
 
       // Clinched a playoff spot (B-W 3-5) but can no longer reach a bye seed.
-      const bubble = await oddsCells('5 Fingers 2 Ur Face');
-      expect(bubble.playoffs).toHaveTextContent('100%');
-      expect(bubble.bye).toHaveTextContent('0%');
+      expect(await outlookOf('5 Fingers 2 Ur Face')).toBe(
+        '5 Fingers 2 Ur Face outlook: Bye 0%, Champ R1 100%, Middling 0%, Toilet 0%. Playoffs 100%.',
+      );
 
       // Clinched its division, one of the two bye seeds in this fixture.
-      const leader = await oddsCells("Big Ol' TDs");
-      expect(leader.bye).toHaveTextContent('100%');
+      expect(await outlookOf("Big Ol' TDs")).toContain('Bye 100%');
 
-      const longShot = await oddsCells('Team Twelve');
-      expect(longShot.playoffs).toHaveTextContent(/^(<1%|\d+%)$/);
+      expect(await outlookOf('Team Twelve')).toMatch(/Playoffs (<1%|\d+%)\.$/);
+    });
+
+    it('draws each outlook as one bar and shows its numbers on tap', async () => {
+      jest
+        .spyOn(sleeperApi, 'getLeagueMatchupsForWeek')
+        .mockImplementation((_, week) =>
+          Promise.resolve(week === 14 ? finalWeekMatchups : completedWeekMatchups),
+        );
+
+      render(<StandingsPage />);
+
+      expect(await screen.findByText(/simulated finishes to the regular season/i)).toBeVisible();
+      expect(screen.getByText(/regular-season seeding odds, not draft positions/i)).toBeVisible();
+      const key = screen.getByRole('list', { name: 'Outlook key' });
+      expect(within(key).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'Outlook',
+        'Bye seeds 1-2',
+        'Champ R1 seeds 3-6',
+        'Middling seeds 7-8',
+        'Toilet seeds 9-12',
+      ]);
+
+      // 1-12 with a week left: every simulation lands in seeds 9-12. The
+      // points-for seed keeps 6 within its B-W range while games remain, so
+      // neither bowl is settled and the odds stop short of 0% and 100%.
+      const lastPlace = within(await outlookCell('Team Twelve')).getByRole('button');
+      expect(lastPlace).toHaveAccessibleName(/Middling <1%, Toilet >99%\./);
+      // Only the Toilet share is drawn; the rest round to 0%.
+      expect(
+        [...lastPlace.querySelectorAll('[data-segment]')].map((segment) =>
+          segment.getAttribute('data-segment'),
+        ),
+      ).toEqual(['toilet']);
+      expect(lastPlace).toHaveTextContent('>99%');
+
+      expect(lastPlace).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(lastPlace);
+      expect(lastPlace).toHaveAttribute('aria-expanded', 'true');
+      const numbers = within(await outlookCell('Team Twelve'));
+      expect(numbers.getByText('Toilet >99%')).toBeVisible();
+      expect(numbers.getByText('Playoffs <1%')).toBeVisible();
     });
 
     it('says odds are loading until scores and the schedule arrive', async () => {
@@ -463,8 +509,7 @@ describe('StandingsPage', () => {
 
       try {
         expect(await screen.findByText(/Simulating playoff and bye odds/i)).toBeInTheDocument();
-        const odds = await oddsCells('5 Fingers 2 Ur Face');
-        expect(odds.playoffs).toHaveTextContent('-');
+        expect(await outlookCell('5 Fingers 2 Ur Face')).toHaveTextContent(/^-$/);
 
         await act(async () => {
           resolveAll();
@@ -493,9 +538,7 @@ describe('StandingsPage', () => {
       expect(await screen.findByText(/odds are unavailable/i)).toBeInTheDocument();
       const { cell } = await findBestWorstCell('5 Fingers 2 Ur Face');
       expect(cell).toHaveTextContent('3-5');
-      const odds = await oddsCells('5 Fingers 2 Ur Face');
-      expect(odds.playoffs).toHaveTextContent('-');
-      expect(odds.bye).toHaveTextContent('-');
+      expect(await outlookCell('5 Fingers 2 Ur Face')).toHaveTextContent(/^-$/);
       expect(screen.queryByText(/simulated finishes/i)).not.toBeInTheDocument();
     });
 

@@ -14,8 +14,9 @@ import {
   type SeasonSimulation,
   type SeedOrder,
   type SimulationOptions,
+  type TeamOutlook,
 } from './seasonSimulation';
-import { scheduleCoversRemaining, type ScheduledGame } from './seedRanges';
+import { scheduleCoversRemaining, type ScheduledGame, type SeedBounds } from './seedRanges';
 import { RECORD_SEED_COUNT } from './sleeperTransforms';
 
 /** Six teams make the Champ Bowl. */
@@ -24,6 +25,40 @@ export const PLAYOFF_TEAMS = 6;
 export const BYE_SEEDS = 2;
 
 export type LeagueSimulation = SeasonSimulation;
+
+/** A run of final regular-season seeds, inclusive. */
+export type SeedBand = { first: number; last: number };
+
+/** Seeds 1-6 make the Champ Bowl. */
+export const PLAYOFF_BAND: SeedBand = { first: 1, last: PLAYOFF_TEAMS };
+/** Seeds 1-2 get a Champ Bowl bye. */
+export const BYE_BAND: SeedBand = { first: 1, last: BYE_SEEDS };
+/** Seeds 3-6 make the Champ Bowl but play Round 1 instead of resting on a bye. */
+export const CHAMP_ROUND_ONE_BAND: SeedBand = { first: BYE_SEEDS + 1, last: PLAYOFF_TEAMS };
+/**
+ * Seeds 7-8 go straight to the Middling Bowl semifinals. Champ Round 1 losers
+ * (seeds 3-6) also drop into the Middling Bowl, but that is decided in the
+ * playoffs, not by the regular-season seed, so it is not counted here.
+ */
+export const MIDDLING_BAND: SeedBand = { first: 7, last: 8 };
+/** Seeds 9-12 play the Toilet Bowl for draft lottery tickets. */
+export const TOILET_BAND: SeedBand = { first: 9, last: 12 };
+
+/** Share of simulated finishes that land inside `band`. */
+export const seedBandOdds = (outlook: TeamOutlook, band: SeedBand): number =>
+  outlook.seedOdds.slice(band.first - 1, band.last).reduce((sum, odds) => sum + odds, 0);
+
+/**
+ * Whether a team's best/worst seed range already settles `band`: clinched
+ * when every possible seed is inside it, eliminated when none is.
+ */
+export const seedBandSettled = (
+  bounds: SeedBounds,
+  band: SeedBand,
+): { clinched: boolean; eliminated: boolean } => ({
+  clinched: bounds.best >= band.first && bounds.worst <= band.last,
+  eliminated: bounds.worst < band.first || bounds.best > band.last,
+});
 
 /**
  * Each roster's score in every week already reflected in the records, keyed
