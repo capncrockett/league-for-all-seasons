@@ -28,6 +28,8 @@ export function MatchupsPage() {
   const [season, setSeason] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusWarning, setStatusWarning] = useState<string | null>(null);
+  const [completionAvailable, setCompletionAvailable] = useState<boolean>(false);
   const [playersById, setPlayersById] = useState<Record<string, SleeperPlayer> | null>(null);
 
   // 1) Load NFL state and player data once
@@ -61,21 +63,32 @@ export function MatchupsPage() {
       try {
         setIsLoading(true);
         setError(null);
+        setStatusWarning(null);
+        setCompletionAvailable(false);
 
-        const [users, rosters, matchups, espnScoreboard] = await Promise.all([
+        const [users, rosters, matchups] = await Promise.all([
           getLeagueUsers(LEAGUE_ID),
           getLeagueRosters(LEAGUE_ID),
           getLeagueMatchupsForWeek(LEAGUE_ID, week),
-          getESPNScoreboard(week),
         ]);
 
         const mergedTeams = mergeRostersAndUsersToTeams(rosters, users);
         setTeams(mergedTeams);
 
-        // Build team game status map from ESPN data
-        const teamGameStatus = buildTeamGameStatusMap(espnScoreboard);
+        // Starter completion comes from ESPN game status. It is optional: an ESPN
+        // failure (including a CORS block) must never hide valid Sleeper scores.
+        let teamGameStatus: Map<string, boolean> | undefined;
+        try {
+          teamGameStatus = buildTeamGameStatusMap(await getESPNScoreboard(week));
+          setCompletionAvailable(true);
+        } catch (err) {
+          console.error(err);
+          const reason = err instanceof Error ? err.message : 'Game status request failed';
+          setStatusWarning(
+            `Starter completion is unavailable. Sleeper scores are still shown. ${reason}`,
+          );
+        }
 
-        // Pass player and game status data to pairMatchups
         const paired = pairMatchups(week, matchups, playersById ?? undefined, teamGameStatus);
         const live = paired.map((p) => buildLiveMatchData(p));
         setLiveMatchups(live);
@@ -152,6 +165,12 @@ export function MatchupsPage() {
         </div>
       )}
 
+      {statusWarning && !isLoading && (
+        <div role="status" className="alert alert-warning mb-4">
+          <span>{statusWarning}</span>
+        </div>
+      )}
+
       {!isLoading && !error && liveMatchups.length === 0 && (
         <p className="text-sm text-base-content/60">No matchups found for this week.</p>
       )}
@@ -172,6 +191,7 @@ export function MatchupsPage() {
               live={live}
               teamA={teamA}
               teamB={teamB}
+              completionAvailable={completionAvailable}
             />
           );
         })}

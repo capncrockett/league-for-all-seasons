@@ -42,7 +42,7 @@ describe('MatchupsPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('surfaces ESPN scoreboard errors', async () => {
+  it('keeps Sleeper scores and warns when ESPN game status fails', async () => {
     server.use(
       http.get(`${ESPN_BASE}/apis/site/v2/sports/football/nfl/scoreboard`, () => {
         return new HttpResponse(null, { status: 500, statusText: 'Internal Server Error' });
@@ -51,9 +51,12 @@ describe('MatchupsPage', () => {
 
     render(<MatchupsPage />);
 
-    expect(
-      await screen.findByText(/ESPN API error/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /starter completion is unavailable.*ESPN API error/i,
+    );
+    expect(await screen.findAllByTestId('matchup-card')).not.toHaveLength(0);
+    expect(screen.getAllByText('Starter status unavailable').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/\d+\/\d+ finished/)).not.toBeInTheDocument();
   });
 
   it('shows empty state when no matchups found', async () => {
