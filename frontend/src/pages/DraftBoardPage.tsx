@@ -31,8 +31,9 @@ export function DraftBoardPage({ requestedSeason }: { requestedSeason?: string }
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  // Bumped by the Refresh and Try again buttons to re-run the load effect.
+  // Polling and the Refresh/Try again buttons each request a fresh load.
   const [reloadCount, setReloadCount] = useState(0);
+  const completed = draft?.status === 'complete';
 
   useEffect(() => {
     let cancelled = false;
@@ -69,15 +70,23 @@ export function DraftBoardPage({ requestedSeason }: { requestedSeason?: string }
     }
 
     void fetchDraft();
-    const interval = window.setInterval(() => {
-      setIsRefreshing(true);
-      void fetchDraft();
-    }, REFRESH_INTERVAL_MS);
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
     };
   }, [reloadCount]);
+
+  useEffect(() => {
+    // Wait for the current load to settle so slow requests cannot overlap.
+    // A completed draft still reloads on entry or through the Refresh button.
+    if (isLoading || isRefreshing || completed) return;
+    const interval = window.setInterval(() => {
+      setIsRefreshing(true);
+      setReloadCount((count) => count + 1);
+    }, REFRESH_INTERVAL_MS);
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, [completed, isLoading, isRefreshing]);
 
   const reload = (background: boolean) => {
     if (background) {
@@ -115,7 +124,6 @@ export function DraftBoardPage({ requestedSeason }: { requestedSeason?: string }
   const currentPick = draft
     ? Math.min(picks.length + 1, draft.settings.rounds * draft.settings.teams)
     : 1;
-  const completed = draft?.status === 'complete';
   const draftDirection =
     draft?.type === 'snake'
       ? 'Snake draft ↔'
@@ -172,7 +180,9 @@ export function DraftBoardPage({ requestedSeason }: { requestedSeason?: string }
         </div>
         <div className="flex items-center gap-3 text-left sm:text-right">
           <div className="text-xs opacity-60">
-            <div>Auto-refreshes every 30 seconds</div>
+            <div>
+              {completed ? 'Refreshes on page load or manually' : 'Auto-refreshes every 30 seconds'}
+            </div>
             {lastUpdated && (
               <div>
                 Updated{' '}
