@@ -1,7 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 const routes = [
-  { path: '/', heading: /live playoffs/i },
   { path: '/playoffs/if-today', heading: /if the season ended today/i },
   { path: '/playoffs/live', heading: /live playoffs/i },
   // Exact match: "Standings Glossary" is also a heading once league data loads.
@@ -14,14 +13,27 @@ test.describe('Happy path smoke', () => {
     console.log(`[e2e] Using baseURL: ${baseURL}`);
   });
 
-  test('renders header/footer on home', async ({ page }) => {
+  test('lands home on Standings during the regular season', async ({ page }) => {
+    await page.route('**/state/nfl**', (route) =>
+      route.fulfill({ json: { season: '2026', season_type: 'regular', week: 13 } }),
+    );
     await page.goto('/');
 
-    // Home redirects to the live playoffs page.
-    await expect(page).toHaveURL(/\/playoffs\/live/);
-    await expect(page.getByRole('heading', { name: /live playoffs/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/standings$/);
+    await expect(page.getByRole('heading', { name: /^standings$/i })).toBeVisible();
     await expect(page.getByRole('banner')).toBeVisible();
-    await expect(page.getByRole('contentinfo')).toContainText(/league for all seasons playoffs/i);
+    await expect(page.getByRole('contentinfo')).toContainText(/environment/i);
+    await expect(page.getByRole('link', { name: /source on github/i })).toBeVisible();
+  });
+
+  test('lands home on the live bracket once the playoffs start', async ({ page }) => {
+    await page.route('**/state/nfl**', (route) =>
+      route.fulfill({ json: { season: '2026', season_type: 'regular', week: 15 } }),
+    );
+    await page.goto('/');
+
+    await expect(page).toHaveURL(/\/playoffs\/live$/);
+    await expect(page.getByRole('heading', { name: /live playoffs/i })).toBeVisible();
   });
 
   routes.forEach(({ path, heading }) => {
@@ -34,7 +46,13 @@ test.describe('Happy path smoke', () => {
   test('desktop nav links change routes', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.includes('iphone'), 'Nav labels are hidden on mobile width');
 
+    // Start from a settled landing page so the clicks below are the only navigation.
+    // LandingRedirect.test.tsx covers a click made while the landing redirect is pending.
+    await page.route('**/state/nfl**', (route) =>
+      route.fulfill({ json: { season: '2026', season_type: 'regular', week: 13 } }),
+    );
     await page.goto('/');
+    await expect(page).toHaveURL(/\/standings$/);
     await page.getByRole('link', { name: /if today/i }).click();
     await expect(page).toHaveURL(/\/playoffs\/if-today/);
     await expect(page.getByRole('heading', { name: /if the season ended today/i })).toBeVisible();

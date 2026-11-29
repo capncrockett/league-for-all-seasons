@@ -2,8 +2,12 @@
   "name": "backend",
   "private": true,
   "type": "module",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0"
+  },
   "scripts": {
-    "lint": "cd .. && node ./frontend/node_modules/.bin/eslint \"backend/**/*.ts\" --config ./frontend/eslint.config.js --no-warn-ignored",
-    "test": "node --test ./*.test.ts"
+    "lint": "cd .. && eslint \"backend/**/*.ts\" --config ./frontend/eslint.config.js --no-warn-ignored",
+    "test": "node --test ./*.test.ts ./scripts/*.test.ts",
+    "typecheck": "cd .. && tsc --noEmit --project backend/tsconfig.json"
   }
 }

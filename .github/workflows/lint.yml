@@ -2,6 +2,9 @@ name: Lint
 
 on:
   pull_request:
+  push:
+    branches:
+      - 'release/**'
   workflow_dispatch:
 
 jobs:
@@ -9,17 +12,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
           cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Run ESLint
-        run: npm run lint -w frontend
+      - name: Check repository invariants
+        run: npm run repo:check
+
+      - name: Check documentation links and branding
+        run: npm run docs:check
+
+      - name: Check formatting (Prettier)
+        run: npm run format
+
+      - name: Run ESLint (frontend and backend)
+        run: npm run lint
+
+      - name: Run TypeScript checks (frontend and backend)
+        run: npm run typecheck

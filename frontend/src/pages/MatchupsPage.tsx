@@ -1,6 +1,6 @@
 // src/pages/MatchupsPage.tsx
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   getLeagueUsers,
   getLeagueRosters,
@@ -17,39 +17,41 @@ import {
   buildLiveMatchData,
   mapNFLStateToSeasonState,
 } from '../utils/sleeperTransforms';
-import type { Team, LiveMatchData } from '../models/fantasy';
+import type { Team, LiveMatchData, SeasonState } from '../models/fantasy';
 import { MatchupCard, type CompletionStatus } from '../components/matchups/MatchupCard';
 import { LEAGUE_ID } from '../config/league';
+
+const MIN_WEEK = 1;
+const MAX_WEEK = 18;
 
 export function MatchupsPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [liveMatchups, setLiveMatchups] = useState<LiveMatchData[]>([]);
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
-  const [seasonLabel, setSeasonLabel] = useState<string>('');
-  const [season, setSeason] = useState<string>('');
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [seasonState, setSeasonState] = useState<SeasonState | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [statusWarning, setStatusWarning] = useState<string | null>(null);
   const [completionStatus, setCompletionStatus] = useState<CompletionStatus>('pending');
-  const [playersById, setPlayersById] = useState<Record<string, SleeperPlayer> | null>(null);
+  // The players list is several megabytes, so it loads once, and only after
+  // a week with matchups needs starter status.
+  const playersRequest = useRef<Promise<Record<string, SleeperPlayer>> | null>(null);
 
-  // 1) Load NFL state and player data once
+  // 1) Load the NFL calendar once. NFL preseason weeks are not fantasy weeks.
   useEffect(() => {
     async function loadSeasonState() {
       try {
-        const [nflState, players] = await Promise.all([
-          getNFLState(),
-          getAllPlayers(),
-        ]);
-        
-        const seasonState = mapNFLStateToSeasonState(nflState);
-        setPlayersById(players);
-        setSelectedWeek(seasonState.displayWeek);
-        setSeason(seasonState.season);
-        setSeasonLabel(`${seasonState.season} • Week ${seasonState.displayWeek.toString()}`);
+        const nextSeasonState = mapNFLStateToSeasonState(await getNFLState());
+        setSeasonState(nextSeasonState);
+        setSelectedWeek(
+          nextSeasonState.seasonType === 'pre'
+            ? MIN_WEEK
+            : Math.min(Math.max(nextSeasonState.displayWeek, MIN_WEEK), MAX_WEEK),
+        );
       } catch (err) {
         console.error(err);
         setError(err instanceof Error ? err.message : 'Failed to load NFL state');
+        setIsLoading(false);
       }
     }
 
@@ -58,7 +60,7 @@ export function MatchupsPage() {
 
   // 2) Whenever selectedWeek changes, fetch league data for that week
   useEffect(() => {
-    if (selectedWeek == null || !playersById) return;
+    if (selectedWeek == null || !seasonState) return;
     // A newer week selection supersedes this load, including its ESPN request.
     let cancelled = false;
 
@@ -79,7 +81,8 @@ export function MatchupsPage() {
         setTeams(mergeRostersAndUsersToTeams(rosters, users));
         // Show Sleeper scores right away; ESPN game status only enriches them.
         setLiveMatchups(pairMatchups(week, matchups).map((p) => buildLiveMatchData(p)));
-        return matchups;
+        // No schedule yet (preseason): skip the players list and ESPN entirely.
+        return matchups.length > 0 ? matchups : null;
       } catch (err) {
         if (cancelled) return null;
         console.error(err);
@@ -96,12 +99,19 @@ export function MatchupsPage() {
     // failed ESPN request never delays or hides the Sleeper scores.
     async function addStarterCompletion(week: number, matchups: SleeperMatchup[]) {
       try {
-        const teamGameStatus = buildTeamGameStatusMap(await getESPNScoreboard(week));
+        playersRequest.current ??= getAllPlayers();
+        const [playersById, scoreboard] = await Promise.all([
+          playersRequest.current,
+          getESPNScoreboard(week),
+        ]);
         if (cancelled) return;
-        const paired = pairMatchups(week, matchups, playersById ?? undefined, teamGameStatus);
+        const teamGameStatus = buildTeamGameStatusMap(scoreboard);
+        const paired = pairMatchups(week, matchups, playersById, teamGameStatus);
         setLiveMatchups(paired.map((p) => buildLiveMatchData(p)));
         setCompletionStatus('available');
       } catch (err) {
+        // Let a later week retry the players list if that is what failed.
+        playersRequest.current = null;
         if (cancelled) return;
         console.error(err);
         const reason = err instanceof Error ? err.message : 'Game status request failed';
@@ -113,9 +123,6 @@ export function MatchupsPage() {
     }
 
     async function loadWeekData(week: number) {
-      if (season) {
-        setSeasonLabel(`${season} • Week ${week.toString()}`);
-      }
       const matchups = await loadSleeperWeek(week);
       if (matchups) await addStarterCompletion(week, matchups);
     }
@@ -124,7 +131,19 @@ export function MatchupsPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedWeek, playersById, season]);
+  }, [selectedWeek, seasonState]);
+
+  const isPreseason = seasonState?.seasonType === 'pre';
+  const seasonLabel = seasonState
+    ? isPreseason
+      ? `${seasonState.season} • Preseason • Fantasy Week ${String(selectedWeek ?? MIN_WEEK)}`
+      : `${seasonState.season} • Week ${String(selectedWeek ?? seasonState.displayWeek)}`
+    : '';
+
+  const goToWeek = (week: number) => {
+    if (week < MIN_WEEK || week > MAX_WEEK) return;
+    setSelectedWeek(week);
+  };
 
   const teamsByRosterId = useMemo(
     () => new Map<number, Team>(teams.map((t) => [t.sleeperRosterId, t])),
@@ -132,7 +151,7 @@ export function MatchupsPage() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6">
+    <div className="max-w-6xl mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-4 gap-4">
         <div>
           <h1 className="text-2xl font-bold">Matchups</h1>
@@ -146,27 +165,51 @@ export function MatchupsPage() {
           <label className="label">
             <span className="label-text text-xs">Week</span>
           </label>
-          <select
-            className="select select-bordered select-sm"
-            value={selectedWeek ?? ''}
-            onChange={(e) => {
-              setSelectedWeek(Number(e.target.value));
-            }}
-            aria-label="Week"
-            disabled={selectedWeek == null}
-          >
-            <option disabled value="">
-              Select week
-            </option>
-            {Array.from({ length: 18 }).map((_, idx) => {
-              const w = idx + 1;
-              return (
-                <option key={w} value={w}>
-                  Week {w}
-                </option>
-              );
-            })}
-          </select>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              className="btn btn-sm btn-square"
+              aria-label="Previous week"
+              onClick={() => {
+                if (selectedWeek != null) goToWeek(selectedWeek - 1);
+              }}
+              disabled={selectedWeek == null || selectedWeek <= MIN_WEEK}
+            >
+              ‹
+            </button>
+            <select
+              className="select select-bordered select-sm"
+              value={selectedWeek ?? ''}
+              onChange={(e) => {
+                goToWeek(Number(e.target.value));
+              }}
+              aria-label="Week"
+              disabled={selectedWeek == null}
+            >
+              <option disabled value="">
+                Select week
+              </option>
+              {Array.from({ length: MAX_WEEK }).map((_, idx) => {
+                const w = idx + 1;
+                return (
+                  <option key={w} value={w}>
+                    Week {w}
+                  </option>
+                );
+              })}
+            </select>
+            <button
+              type="button"
+              className="btn btn-sm btn-square"
+              aria-label="Next week"
+              onClick={() => {
+                if (selectedWeek != null) goToWeek(selectedWeek + 1);
+              }}
+              disabled={selectedWeek == null || selectedWeek >= MAX_WEEK}
+            >
+              ›
+            </button>
+          </div>
         </div>
       </div>
 
@@ -189,10 +232,14 @@ export function MatchupsPage() {
       )}
 
       {!isLoading && !error && liveMatchups.length === 0 && (
-        <p className="text-sm text-base-content/60">No matchups found for this week.</p>
+        <p className="text-sm text-base-content/60">
+          {isPreseason
+            ? 'Fantasy matchups are not available yet. Sleeper publishes them once the league schedule is set.'
+            : 'No matchups found for this week.'}
+        </p>
       )}
 
-      <div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {liveMatchups.map((live) => {
           const teamA = teamsByRosterId.get(live.teamIdA);
           const teamB = live.teamIdB !== null ? teamsByRosterId.get(live.teamIdB) : undefined;

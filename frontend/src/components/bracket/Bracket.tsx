@@ -45,7 +45,9 @@ export const Bracket: FC<BracketProps> = ({
 
       {/* Middling Bowl bracket (middle tier) */}
       <div className="mt-20">
-        <h2 className="text-sm md:text-lg font-bold mb-3 md:mb-4 text-base-content">Middling Bowl</h2>
+        <h2 className="text-sm md:text-lg font-bold mb-3 md:mb-4 text-base-content">
+          Middling Bowl
+        </h2>
         <KeeperBracket
           slots={keeperSlots}
           teamsById={teamsById}

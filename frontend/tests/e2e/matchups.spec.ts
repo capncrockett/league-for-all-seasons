@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 test.describe('Matchups page smoke', () => {
   test('renders matchups page shell', async ({ page }) => {
     await page.goto('/matchups');

@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse, delay } from 'msw';
 import { MatchupsPage } from './MatchupsPage';
 import { server } from '../test/server';
 import { errorHandlers } from '../test/mocks/handlers';
-import { mockSleeperMatchupsWeek13 } from '../test/fixtures/sleeper';
+import { mockNFLState, mockSleeperMatchupsWeek13 } from '../test/fixtures/sleeper';
 import { mockESPNScoreboard } from '../test/fixtures/espn';
 
 const SLEEPER_BASE = 'https://api.sleeper.app/v1';
@@ -38,9 +38,7 @@ describe('MatchupsPage', () => {
 
     render(<MatchupsPage />);
 
-    expect(
-      await screen.findByText(/Sleeper API error/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Sleeper API error/i)).toBeInTheDocument();
   });
 
   it('shows Sleeper scores without waiting for ESPN game status', async () => {
@@ -88,27 +86,111 @@ describe('MatchupsPage', () => {
 
   it('shows empty state when no matchups found', async () => {
     server.use(
-      http.get(`${SLEEPER_BASE}/league/:leagueId/matchups/:week`, () =>
-        HttpResponse.json([]),
-      ),
+      http.get(`${SLEEPER_BASE}/league/:leagueId/matchups/:week`, () => HttpResponse.json([])),
     );
 
     render(<MatchupsPage />);
 
-    expect(
-      await screen.findByText(/No matchups found for this week/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/No matchups found for this week/i)).toBeInTheDocument();
   });
 
   it('falls back when roster data is missing', async () => {
-    server.use(
-      http.get(`${SLEEPER_BASE}/league/:leagueId/rosters`, () =>
-        HttpResponse.json([]),
-      ),
-    );
+    server.use(http.get(`${SLEEPER_BASE}/league/:leagueId/rosters`, () => HttpResponse.json([])));
 
     render(<MatchupsPage />);
 
     expect(await screen.findAllByText(/Unknown/i)).not.toHaveLength(0);
+  });
+
+  it('steps between weeks with the arrow buttons', async () => {
+    const requestedWeeks: string[] = [];
+    server.use(
+      http.get(`${SLEEPER_BASE}/league/:leagueId/matchups/:week`, ({ params }) => {
+        requestedWeeks.push(String(params.week));
+        return HttpResponse.json(mockSleeperMatchupsWeek13);
+      }),
+    );
+
+    render(<MatchupsPage />);
+
+    const weekSelect = await screen.findByRole('combobox', { name: 'Week' });
+    await waitFor(() => {
+      expect(weekSelect).toHaveValue('13');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
+    await waitFor(() => {
+      expect(weekSelect).toHaveValue('14');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Previous week' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous week' }));
+    await waitFor(() => {
+      expect(weekSelect).toHaveValue('12');
+    });
+    await waitFor(() => {
+      expect(requestedWeeks).toEqual(expect.arrayContaining(['13', '14', '12']));
+    });
+  });
+
+  it('disables the arrows at the first and last weeks', async () => {
+    render(<MatchupsPage />);
+
+    const weekSelect = await screen.findByRole('combobox', { name: 'Week' });
+    await waitFor(() => {
+      expect(weekSelect).toHaveValue('13');
+    });
+
+    fireEvent.change(weekSelect, { target: { value: '1' } });
+    expect(screen.getByRole('button', { name: 'Previous week' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next week' })).toBeEnabled();
+
+    fireEvent.change(weekSelect, { target: { value: '18' } });
+    expect(screen.getByRole('button', { name: 'Next week' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous week' })).toBeEnabled();
+  });
+
+  it('lays matchup cards out in a grid that goes to two columns on desktop', async () => {
+    render(<MatchupsPage />);
+
+    const [firstCard] = await screen.findAllByTestId('matchup-card');
+    expect(firstCard.parentElement).toHaveClass('grid', 'grid-cols-1', 'lg:grid-cols-2');
+  });
+
+  it('shows a preseason empty state and skips players and ESPN before the schedule exists', async () => {
+    let playersRequested = false;
+    let espnRequested = false;
+    const requestedWeeks: string[] = [];
+    server.use(
+      http.get(`${SLEEPER_BASE}/state/nfl`, () =>
+        HttpResponse.json({
+          ...mockNFLState,
+          season: '2027',
+          season_type: 'pre',
+          week: 3,
+          display_week: 3,
+        }),
+      ),
+      http.get(`${SLEEPER_BASE}/league/:leagueId/matchups/:week`, ({ params }) => {
+        requestedWeeks.push(String(params.week));
+        return HttpResponse.json([]);
+      }),
+      http.get(`${SLEEPER_BASE}/players/nfl`, () => {
+        playersRequested = true;
+        return HttpResponse.json({});
+      }),
+      http.get(`${ESPN_BASE}/apis/site/v2/sports/football/nfl/scoreboard`, () => {
+        espnRequested = true;
+        return HttpResponse.json({ events: [] });
+      }),
+    );
+
+    render(<MatchupsPage />);
+
+    expect(await screen.findByText(/Fantasy matchups are not available yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/2027 • Preseason • Fantasy Week 1/)).toBeInTheDocument();
+    // NFL preseason week 3 is not fantasy week 3.
+    expect(requestedWeeks).toEqual(['1']);
+    expect(playersRequested).toBe(false);
+    expect(espnRequested).toBe(false);
   });
 });

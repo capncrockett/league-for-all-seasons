@@ -112,7 +112,9 @@ function ensureSqliteSchema(db: BetterSqliteDatabase): void {
         `Both an unscoped matchups table and ${LEGACY_SQLITE_TABLE} exist; inspect the database before migrating.`,
       );
     }
-    db.exec(`ALTER TABLE matchups RENAME TO ${LEGACY_SQLITE_TABLE}; DROP INDEX IF EXISTS idx_matchups_week;`);
+    db.exec(
+      `ALTER TABLE matchups RENAME TO ${LEGACY_SQLITE_TABLE}; DROP INDEX IF EXISTS idx_matchups_week;`,
+    );
     console.warn(
       `Moved unscoped SQLite matchups to ${LEGACY_SQLITE_TABLE}; their seasons are unknown. Re-run with --all-seasons to rebuild scoped history.`,
     );
@@ -164,9 +166,7 @@ async function loadBetterSqlite(): Promise<BetterSqliteCtor> {
     const ctor = mod.default ?? (mod as unknown as BetterSqliteCtor);
     return ctor;
   } catch {
-    throw new Error(
-      'better-sqlite3 is not installed. Install it to use the SQLite/Turso adapter.',
-    );
+    throw new Error('better-sqlite3 is not installed. Install it to use the SQLite/Turso adapter.');
   }
 }
 
@@ -244,7 +244,9 @@ export async function getMatchupStore(config: StoreConfig = {}): Promise<Matchup
   const kind = config.kind ?? envKindParsed ?? 'json';
 
   if (kind === 'sqlite') {
-    return createSqliteStore(config.sqlitePath ?? process.env.MATCHUP_SQLITE_PATH);
+    // A blank MATCHUP_SQLITE_PATH must not reach better-sqlite3, which treats ''
+    // as a temporary database; fall back to the persistent default instead.
+    return createSqliteStore(config.sqlitePath ?? (process.env.MATCHUP_SQLITE_PATH || undefined));
   }
 
   return createJsonStore(config.jsonPath);
@@ -263,9 +265,7 @@ export async function readMatchupHistoryFromDisk(): Promise<MatchupHistory> {
   return withStore((store) => store.read());
 }
 
-export async function writeMatchupHistoryToDisk(
-  matchups: MatchupHistory,
-): Promise<MatchupHistory> {
+export async function writeMatchupHistoryToDisk(matchups: MatchupHistory): Promise<MatchupHistory> {
   return withStore((store) => store.write(matchups));
 }
 

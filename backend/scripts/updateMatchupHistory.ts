@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import {
   getLeague,
   getLeagueMatchupsForWeek,
@@ -18,7 +19,7 @@ import { LEAGUE_ID as DEFAULT_LEAGUE_ID } from '../../frontend/src/config/league
 
 type CliMode = 'explicit' | 'regular' | 'playoffs';
 
-type CliOptions = {
+export type CliOptions = {
   weeks: number[];
   leagueId: string;
   markFinished: boolean;
@@ -26,16 +27,36 @@ type CliOptions = {
   allSeasons: boolean;
 };
 
+/** The Sleeper calls the updater makes. Tests inject fakes so they never hit the network. */
+export type UpdateDependencies = {
+  getLeague: typeof getLeague;
+  getLeagueUsers: typeof getLeagueUsers;
+  getLeagueRosters: typeof getLeagueRosters;
+  getLeagueMatchupsForWeek: typeof getLeagueMatchupsForWeek;
+};
+
+const sleeperDependencies: UpdateDependencies = {
+  getLeague,
+  getLeagueUsers,
+  getLeagueRosters,
+  getLeagueMatchupsForWeek,
+};
+
+export type UpdateResult = { written: number; leagueIds: string[] };
+
 const round = (value: number): number => Number(value.toFixed(2));
 
-function parseArgs(): CliOptions {
+const USAGE =
+  'Usage: --week=N | --weeks=1,2,3 | --range=start-end | --regular-season-only | --playoffs-only, plus optional --league=ID, --all-seasons, --unfinished';
+
+export function parseArgs(args: string[], defaultLeagueId: string = DEFAULT_LEAGUE_ID): CliOptions {
   let weeks: number[] = [];
-  let leagueId = DEFAULT_LEAGUE_ID;
+  let leagueId = defaultLeagueId;
   let markFinished = true;
   let mode: CliMode = 'explicit';
   let allSeasons = false;
 
-  process.argv.slice(2).forEach((arg) => {
+  args.forEach((arg) => {
     if (arg.startsWith('--week=')) {
       weeks.push(Number(arg.split('=')[1]));
     } else if (arg.startsWith('--weeks=')) {
@@ -66,6 +87,9 @@ function parseArgs(): CliOptions {
       mode = 'regular';
     } else if (arg === '--all-seasons') {
       allSeasons = true;
+    } else {
+      // A typo such as --weeks 3 (no "=") must not silently update the wrong weeks.
+      throw new Error(`Unknown argument: ${arg}\n${USAGE}`);
     }
   });
 
@@ -92,8 +116,7 @@ function rosterIdToTeamName(users: SleeperUser[], rosters: SleeperRoster[]): Map
 
   const map = new Map<number, string>();
   rosters.forEach((roster) => {
-    const name =
-      userNameById.get(roster.owner_id) ?? `Roster ${roster.roster_id.toString()}`;
+    const name = userNameById.get(roster.owner_id) ?? `Roster ${roster.roster_id.toString()}`;
     map.set(roster.roster_id, name);
   });
   return map;
@@ -106,7 +129,7 @@ const resolveTeamName = (nameMap: Map<number, string>, rosterId: number): string
   return found !== undefined ? found : `Roster ${rosterId.toString()}`;
 };
 
-function buildMatchups(
+export function buildMatchups(
   week: number,
   matchups: SleeperMatchup[],
   nameMap: Map<number, string>,
@@ -169,11 +192,16 @@ async function fetchSeasonForLeague(
   store: MatchupHistoryStore,
   baseOptions: CliOptions,
   leagueId: string,
-): Promise<{ written: number; weeks: number[] }> {
+  deps: UpdateDependencies,
+): Promise<{
+  written: number;
+  weeks: number[];
+  previousLeagueId: string | undefined;
+}> {
   const [league, users, rosters] = await Promise.all([
-    getLeague(leagueId),
-    getLeagueUsers(leagueId),
-    getLeagueRosters(leagueId),
+    deps.getLeague(leagueId),
+    deps.getLeagueUsers(leagueId),
+    deps.getLeagueRosters(leagueId),
   ]);
 
   // Rows are keyed by league and season; never write rows we can't attribute.
@@ -190,7 +218,8 @@ async function fetchSeasonForLeague(
   // settings based on the requested mode.
   let targetWeeks = baseOptions.weeks;
   if (targetWeeks.length === 0) {
-    const playoffStartRaw = (league.settings as { playoff_week_start?: unknown }).playoff_week_start;
+    const playoffStartRaw = (league.settings as { playoff_week_start?: unknown })
+      .playoff_week_start;
     const playoffStart =
       typeof playoffStartRaw === 'number' && playoffStartRaw > 0 ? playoffStartRaw : 15;
 
@@ -207,16 +236,14 @@ async function fetchSeasonForLeague(
   }
 
   console.log(
-    `Fetching Sleeper matchups for league ${leagueId} (season ${
-      seasonNumber.toString()
-    }) week(s): ${targetWeeks.join(', ')}...`,
+    `Fetching Sleeper matchups for league ${leagueId} (season ${seasonNumber.toString()}) week(s): ${targetWeeks.join(', ')}...`,
   );
 
   let totalWritten = 0;
   const touchedWeeks = new Set<number>();
 
   for (const week of targetWeeks) {
-    const matchups = await getLeagueMatchupsForWeek(leagueId, week);
+    const matchups = await deps.getLeagueMatchupsForWeek(leagueId, week);
     const entries = buildMatchups(
       week,
       matchups,
@@ -249,61 +276,79 @@ async function fetchSeasonForLeague(
   const touchedWeekList = Array.from(touchedWeeks).sort((a, b) => a - b);
   if (touchedWeekList.length > 0) {
     console.log(
-      `Completed update for league ${leagueId} (season ${
-        seasonNumber.toString()
-      }) weeks [${touchedWeekList.join(', ')}]; total rows written: ${totalWritten.toString()}`,
+      `Completed update for league ${leagueId} (season ${seasonNumber.toString()}) weeks [${touchedWeekList.join(', ')}]; total rows written: ${totalWritten.toString()}`,
     );
   }
 
-  return { written: totalWritten, weeks: touchedWeekList };
+  return {
+    written: totalWritten,
+    weeks: touchedWeekList,
+    previousLeagueId: league.previous_league_id ?? undefined,
+  };
 }
 
 async function main(storeConfig: StoreConfig = {}) {
-  const options = parseArgs();
+  const options = parseArgs(process.argv.slice(2));
 
   const store: MatchupHistoryStore = await getMatchupStore(storeConfig);
   console.log(`Using matchup store: ${store.describe()}`);
   try {
-    await updateHistory(store, options);
+    await updateMatchupHistory(store, options);
   } finally {
     store.close();
   }
 }
 
-async function updateHistory(store: MatchupHistoryStore, options: CliOptions) {
-  if (options.allSeasons) {
-    // Walk the previous_league_id chain backward to fetch all historical seasons.
-    const visitedLeagueIds = new Set<string>();
-    let currentLeagueId: string | undefined = options.leagueId;
-    let depth = 0;
-    let grandTotal = 0;
-
-    while (currentLeagueId && !visitedLeagueIds.has(currentLeagueId) && depth < 32) {
-      visitedLeagueIds.add(currentLeagueId);
-      depth += 1;
-
-      const { written } = await fetchSeasonForLeague(store, options, currentLeagueId);
-      grandTotal += written;
-
-      const league = await getLeague(currentLeagueId);
-      const prevId = league.previous_league_id;
-      if (!prevId) break;
-      currentLeagueId = prevId;
-      console.log(`Discovered previous league id ${prevId}; continuing traversal...`);
-    }
-
-    console.log(
-      `All-seasons update complete. Visited ${visitedLeagueIds.size.toString()} league ids; total rows written: ${grandTotal.toString()}`,
-    );
-    return;
+/**
+ * Fetches the requested weeks and writes them to `store`, scoped to each
+ * league's own season. With `allSeasons`, it follows `previous_league_id`
+ * back through earlier seasons.
+ */
+export async function updateMatchupHistory(
+  store: MatchupHistoryStore,
+  options: CliOptions,
+  deps: UpdateDependencies = sleeperDependencies,
+): Promise<UpdateResult> {
+  if (!options.allSeasons) {
+    const { written } = await fetchSeasonForLeague(store, options, options.leagueId, deps);
+    return { written, leagueIds: [options.leagueId] };
   }
 
-  // Single-league mode (default): just fetch for the provided league id.
-  await fetchSeasonForLeague(store, options, options.leagueId);
+  // Walk the previous_league_id chain backward to fetch all historical seasons.
+  const visitedLeagueIds: string[] = [];
+  let currentLeagueId: string | undefined = options.leagueId;
+  let grandTotal = 0;
+
+  while (
+    currentLeagueId &&
+    !visitedLeagueIds.includes(currentLeagueId) &&
+    visitedLeagueIds.length < 32
+  ) {
+    visitedLeagueIds.push(currentLeagueId);
+    const { written, previousLeagueId } = await fetchSeasonForLeague(
+      store,
+      options,
+      currentLeagueId,
+      deps,
+    );
+    grandTotal += written;
+    if (!previousLeagueId) break;
+    console.log(`Discovered previous league id ${previousLeagueId}; continuing traversal...`);
+    currentLeagueId = previousLeagueId;
+  }
+
+  console.log(
+    `All-seasons update complete. Visited ${visitedLeagueIds.length.toString()} league ids; total rows written: ${grandTotal.toString()}`,
+  );
+  return { written: grandTotal, leagueIds: visitedLeagueIds };
 }
 
-main().catch((err: unknown) => {
-  const message = err instanceof Error ? err.message : String(err);
-  console.error(message);
-  process.exit(1);
-});
+// Run only when executed as a script, so tests can import the helpers.
+const executedPath = process.argv[1];
+if (executedPath && import.meta.url === pathToFileURL(executedPath).href) {
+  main().catch((err: unknown) => {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(message);
+    process.exit(1);
+  });
+}

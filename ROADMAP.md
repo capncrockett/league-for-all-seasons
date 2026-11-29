@@ -17,14 +17,25 @@ Completed phases 0–6 removed for brevity; reopen if you need historical notes.
 
 ## Phase 7 — Release / Hosting / QA (Next)
 
-- [ ] Smoke test all routes.
-- [ ] Verify Sleeper API errors are surfaced cleanly.
+- [x] Smoke test all routes (Playwright smoke suite, desktop and iPhone 12).
+- [x] Verify Sleeper API errors are surfaced cleanly (page integration tests).
 - [ ] Add stable `data-testid` hooks for e2e selectors (theme toggle, matchups list, etc.).
 - [x] Confirm works on mobile widths.
-- [ ] Add minimal README usage notes.
-- [ ] Deploy to chosen host (Render/Azure/AWS).
+- [x] Add minimal README usage notes.
+- [x] Deploy to a host (Vercel: production from `main`, staging from the current release branch).
 
 ---
+
+## Coordinated major dependency migrations (deferred)
+
+Recorded with the 2026-11-28 dependency upgrade (#10: ESLint 10, Jest 30, Vite 8). Each of these needs its own change and the full gate set (lint, typecheck, Jest, build, Playwright).
+
+- **TypeScript 7** (latest 7.0): hold on `~5.9`. typescript-eslint and ts-jest don't support 7 yet.
+- **MSW 3** (latest 3.0), and any MSW after 2.12.3: hold on exactly `2.12.3`. 2.15's ESM interceptor breaks the CommonJS Jest transform. Moving needs an ESM Jest setup or a different test runner.
+- **@testing-library/jest-dom 8**: wait until it's confirmed with Jest 30 and the current TypeScript setup.
+- **undici 8** and **dotenv 17/18**: test-only and Playwright-config tools. Upgrade together and re-check the Jest fetch polyfills in `src/test/setupTests.ts`.
+
+Remaining `npm audit` advisories (after `npm audit fix`, 2026-11-28): 18 moderate. They're all in Jest 30's coverage tooling (`glob` and `minimatch` through `test-exclude`, `babel-plugin-istanbul`, and `@jest/*`). They're dev-only and never ship to the browser. npm's only offered fix is downgrading to Jest 29, which this upgrade deliberately left behind. Re-check when Jest ships updated `test-exclude`/`glob` dependencies.
 
 ## Open Questions / Parking Lot
 
@@ -52,19 +63,16 @@ Completed phases 0–6 removed for brevity; reopen if you need historical notes.
 **What's Needed:**
 
 1. **Fetch Player Projections**
-
    - Call `getPlayerProjections(season, week)` for current week
    - Returns array of projections keyed by `player_id` with scoring formats (std/half_ppr/ppr)
 
 2. **Map to Team Totals**
-
    - For each matchup, get roster's starter player IDs from `SleeperMatchup.starters`
    - Look up each starter's projection
    - Sum projected points based on league scoring format (need to detect from league settings)
    - Add to current points for players who haven't played yet
 
 3. **Calculate Win Probability**
-
    - Simple approach: `winProbA = projectedA / (projectedA + projectedB)`
    - Better approach: Use statistical model considering variance, time remaining, players left to play
    - Note: Will never match Sleeper's proprietary win probability calculation
@@ -107,7 +115,6 @@ Completed phases 0–6 removed for brevity; reopen if you need historical notes.
 **Approach Options:**
 
 1. **Use ESPN's undocumented API** (Recommended - Free)
-
    - ESPN scoreboard API: `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week={week}`
    - Returns game status: `STATUS_SCHEDULED`, `STATUS_IN_PROGRESS`, `STATUS_FINAL`, `STATUS_HALFTIME`, etc.
    - Get all players from Sleeper (`https://api.sleeper.app/v1/players/nfl`)
@@ -115,7 +122,6 @@ Completed phases 0–6 removed for brevity; reopen if you need historical notes.
    - Count starters whose games are `STATUS_FINAL` vs still in progress
 
 2. **Use Sleeper Stats API**
-
    - `https://api.sleeper.com/stats/nfl/{season}/{week}?season_type=regular`
    - Check if player has non-zero stats (indicates they've played)
    - Less reliable: player could be active but have 0 stats

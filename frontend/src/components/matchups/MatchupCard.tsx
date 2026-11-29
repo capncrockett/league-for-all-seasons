@@ -43,7 +43,7 @@ export function MatchupCard({
   completionStatus = 'available',
 }: MatchupCardProps) {
   return (
-    <div className="card bg-base-200 shadow-md mb-4" data-testid="matchup-card">
+    <div className="card bg-base-200 shadow-md" data-testid="matchup-card">
       <div className="card-body p-4 gap-3">
         {/* Header: week / matchup label */}
         <div className="flex justify-between items-center text-xs text-base-content/60">
@@ -71,9 +71,7 @@ export function MatchupCard({
               <div className="flex flex-col min-w-0 flex-1">
                 <span className="font-semibold truncate">{teamA?.teamName ?? 'Unknown'}</span>
                 <span className="text-xs text-base-content/60">
-                  {teamA
-                    ? formatRecord(teamA.record)
-                    : '-'}
+                  {teamA ? formatRecord(teamA.record) : '-'}
                 </span>
               </div>
             </div>
@@ -107,9 +105,7 @@ export function MatchupCard({
               <div className="flex flex-col min-w-0 flex-1">
                 <span className="font-semibold truncate">{teamB?.teamName ?? 'BYE'}</span>
                 <span className="text-xs text-base-content/60">
-                  {teamB
-                    ? formatRecord(teamB.record)
-                    : '-'}
+                  {teamB ? formatRecord(teamB.record) : '-'}
                 </span>
               </div>
             </div>

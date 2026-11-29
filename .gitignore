@@ -25,6 +25,12 @@ dist-ssr
 
 # Test artifacts
 test-results/
+
+# Vite dependency pre-bundling cache
+.vite/
 .vercel
 .env
 .env*.local
+
+# Held while npm run verify or Playwright runs (scripts/verification-lock.mjs)
+.verification-lock

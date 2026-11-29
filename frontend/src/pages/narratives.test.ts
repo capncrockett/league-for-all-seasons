@@ -2,6 +2,10 @@ import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { buildPlayoffNarratives, STANDINGS_GLOSSARY } from './narratives.tsx';
 import { computeSeeds, mergeRostersAndUsersToTeams } from '../utils/sleeperTransforms';
+import { computeLeagueSeedRanges } from '../utils/leagueSeedRanges';
+import { simulateLeagueSeason } from '../utils/leagueOdds';
+import { formatOdds } from '../utils/seasonSimulation';
+import type { Team } from '../models/fantasy';
 import { mockSleeperLeague, mockSleeperRosters, mockSleeperUsers } from '../test/fixtures/sleeper';
 
 const buildTeams = () =>
@@ -9,16 +13,21 @@ const buildTeams = () =>
     mergeRostersAndUsersToTeams(mockSleeperRosters, mockSleeperUsers, mockSleeperLeague),
   );
 
+// The fixture has one regular-season week left and no schedule here, so these
+// use the schedule-free bound.
+const rangesFor = (teams: Team[]) => computeLeagueSeedRanges(teams, null, 14);
+
 const toText = (node: React.ReactNode | undefined) =>
   node == null ? '' : renderToStaticMarkup(createElement(Fragment, null, node));
 
 describe('buildPlayoffNarratives', () => {
   it('returns null with no teams', () => {
-    expect(buildPlayoffNarratives([])).toBeNull();
+    expect(buildPlayoffNarratives([], new Map())).toBeNull();
   });
 
   it('builds bubble, bye, and division narratives with clarity text', () => {
-    const narratives = buildPlayoffNarratives(buildTeams());
+    const teams = buildTeams();
+    const narratives = buildPlayoffNarratives(teams, rangesFor(teams));
 
     expect(narratives).not.toBeNull();
     if (!narratives) return;
@@ -31,6 +40,159 @@ describe('buildPlayoffNarratives', () => {
 
     expect(narratives.divisions.length).toBeGreaterThan(0);
     expect(toText(narratives.divisions[0].summary)).toMatch(/Points For/i);
+  });
+
+  it('hides Bye Chase when the remaining schedule rules the challenger out', () => {
+    // Three divisions, one week left. Alpha's two 9-4 teams play each other,
+    // so Alpha's winner reaches 10 wins. Gamma's 8-5 leader (the 3 seed) can
+    // reach only 9, so it cannot pass Alpha's winner or Beta's 11-2 leader.
+    const divisionByRoster: Record<number, number> = {
+      1: 1,
+      2: 1,
+      7: 1,
+      11: 1,
+      4: 2,
+      6: 2,
+      8: 2,
+      12: 2,
+      3: 3,
+      5: 3,
+      9: 3,
+      10: 3,
+    };
+    const winsByRoster: Record<number, number> = {
+      1: 9,
+      2: 9,
+      3: 8,
+      4: 6,
+      5: 6,
+      6: 11,
+      7: 5,
+      8: 5,
+      9: 4,
+      10: 3,
+      11: 2,
+      12: 1,
+    };
+    const teams = computeSeeds(
+      mergeRostersAndUsersToTeams(
+        mockSleeperRosters.map((roster) => ({
+          ...roster,
+          division_id: divisionByRoster[roster.roster_id],
+          settings: {
+            ...roster.settings,
+            wins: winsByRoster[roster.roster_id],
+            losses: 13 - winsByRoster[roster.roster_id],
+            ties: 0,
+          },
+        })),
+        mockSleeperUsers,
+        mockSleeperLeague,
+      ),
+    );
+    const finalWeek = [
+      [1, 2],
+      [3, 9],
+      [6, 12],
+      [4, 5],
+      [7, 8],
+      [10, 11],
+    ].map(([teamA, teamB]) => ({ teamA, teamB }));
+
+    const withoutSchedule = buildPlayoffNarratives(teams, computeLeagueSeedRanges(teams, null, 14));
+    const withSchedule = buildPlayoffNarratives(
+      teams,
+      computeLeagueSeedRanges(teams, finalWeek, 14),
+    );
+
+    expect(withoutSchedule?.bye).not.toBeNull();
+    expect(withSchedule?.bye).toBeNull();
+    expect(withSchedule?.bubble).not.toBeNull();
+  });
+
+  it('only shows a division race while the chaser can still win the division', () => {
+    const teams = buildTeams();
+    const open = buildPlayoffNarratives(teams, rangesFor(teams));
+    expect(open?.divisions.length).toBeGreaterThan(0);
+
+    // Lock every team to its current seed: no chaser can catch its leader.
+    const locked = new Map(
+      teams.map((team) => {
+        const seed = team.seed ?? team.rank;
+        return [team.sleeperRosterId, { best: seed, worst: seed }];
+      }),
+    );
+    expect(buildPlayoffNarratives(teams, locked)?.divisions ?? []).toHaveLength(0);
+  });
+
+  describe('simulated odds', () => {
+    const teams = buildTeams();
+    const finalWeek = [
+      [1, 2],
+      [3, 4],
+      [5, 6],
+      [7, 8],
+      [9, 10],
+      [11, 12],
+    ].map(([teamA, teamB]) => ({ teamA, teamB }));
+    const ranges = computeLeagueSeedRanges(teams, finalWeek, 14);
+    const scores = new Map(
+      teams.map((team) => [team.sleeperRosterId, Array<number>(13).fill(team.pointsFor / 13)]),
+    );
+    const simulation = simulateLeagueSeason(teams, finalWeek, scores, 14, { runs: 2000 });
+
+    it('adds playoff odds to Bubble Watch and bye odds to Bye Chase for the teams they name', () => {
+      const narratives = buildPlayoffNarratives(teams, ranges, simulation.outlooks);
+      const bubble = narratives?.bubble;
+      const bye = narratives?.bye;
+      if (!bubble?.odds || !bye?.odds) throw new Error('Expected both races with odds');
+
+      expect(bubble.odds.label).toBe('Playoff odds');
+      expect(bubble.odds.entries.slice(0, 2).map(({ team }) => team.seed)).toEqual([6, 7]);
+      bubble.odds.entries.forEach(({ team, value }) => {
+        const range = ranges.get(team.sleeperRosterId);
+        expect(value).toBe(
+          formatOdds(simulation.outlooks.get(team.sleeperRosterId)?.playoffOdds ?? -1, {
+            clinched: (range?.worst ?? 99) <= 6,
+            eliminated: (range?.best ?? 0) > 6,
+          }),
+        );
+      });
+
+      expect(bye.odds.label).toBe('Bye odds');
+      expect(bye.odds.entries[0].team.seed).toBe(2);
+      const byeText = toText(createElement(Fragment, null, bye.summary, bye.note ?? null))
+        .replace(/&amp;/g, '&')
+        .replace(/&#x27;/g, "'");
+      bye.odds.entries.forEach(({ team, value }) => {
+        expect(value).toMatch(/^(100%|0%|>99%|<1%|\d+%)$/);
+        expect(byeText).toContain(team.teamName);
+      });
+    });
+
+    it('drops a third bye contender once the schedule rules out a bye for it', () => {
+      const open = buildPlayoffNarratives(teams, ranges, simulation.outlooks)?.bye;
+      const third = open?.odds?.entries[2]?.team;
+      if (!open?.note || !third) throw new Error('Expected Bye Chase to name a third team');
+
+      // Same standings, but the third team can no longer finish above seed 4.
+      const ruledOut = new Map(ranges);
+      ruledOut.set(third.sleeperRosterId, { best: 4, worst: 7 });
+      const bye = buildPlayoffNarratives(teams, ruledOut, simulation.outlooks)?.bye;
+
+      expect(bye).not.toBeNull();
+      expect(bye?.note).toBeUndefined();
+      expect(bye?.odds?.entries.map(({ team }) => team.sleeperRosterId)).not.toContain(
+        third.sleeperRosterId,
+      );
+    });
+
+    it('omits odds when no complete simulation is supplied', () => {
+      const narratives = buildPlayoffNarratives(teams, ranges);
+      expect(narratives?.bubble).not.toBeNull();
+      expect(narratives?.bubble?.odds).toBeUndefined();
+      expect(narratives?.bye?.odds).toBeUndefined();
+    });
   });
 
   it('exposes glossary entries for standings UI', () => {

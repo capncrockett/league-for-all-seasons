@@ -1,9 +1,33 @@
 {
   "name": "league-for-all-seasons",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "workspaces": ["frontend", "backend"],
+  "engines": {
+    "node": "26.x"
+  },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
   "scripts": {
-    "lint": "npm run lint -w frontend && npm run lint -w backend"
+    "doctor": "node scripts/doctor.mjs",
+    "repo:check": "node scripts/check-repo.mjs",
+    "docs:check": "node scripts/check-docs.mjs",
+    "test:tooling": "node --test scripts/*.test.mjs",
+    "verify": "node scripts/verify.mjs",
+    "verify:quick": "node scripts/verify.mjs --quick",
+    "lint": "npm run lint -w frontend && npm run lint -w backend",
+    "typecheck": "npm run typecheck -w frontend && npm run typecheck -w backend",
+    "format": "prettier . --check",
+    "format:write": "prettier . --write",
+    "prepare": "node .husky/install.mjs"
+  },
+  "devDependencies": {
+    "husky": "9.1.7",
+    "lint-staged": "17.6.1",
+    "prettier": "^3.7.3"
+  },
+  "lint-staged": {
+    "*.{cjs,css,html,js,json,jsx,md,mjs,ts,tsx,yaml,yml}": "prettier --write --ignore-unknown"
   }
 }

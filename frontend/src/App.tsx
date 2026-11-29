@@ -1,11 +1,25 @@
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { ThemeSelector } from './components/ThemeSelector';
+import { LandingRedirect } from './components/LandingRedirect';
 import { MatchupsPage } from './pages/MatchupsPage';
 import PlayoffsIfTodayPage from './pages/PlayoffsIfTodayPage';
 import PlayoffsLivePage from './pages/PlayoffsLivePage';
 import { StandingsPage } from './pages/StandingsPage';
-import { DraftBoardPage } from './pages/DraftBoardPage';
+
+// The Draftboard matters a few weeks a year, so it loads on demand.
+const DraftBoardRoute = lazy(() => import('./pages/DraftBoardRoute'));
+
+function RouteFallback() {
+  return (
+    <div className="flex justify-center py-10">
+      <span className="loading loading-spinner loading-lg" aria-label="Loading page" />
+    </div>
+  );
+}
+
+const onDemand = (page: ReactNode) => <Suspense fallback={<RouteFallback />}>{page}</Suspense>;
 
 type NavLinkProps = {
   to: string;
@@ -15,7 +29,8 @@ type NavLinkProps = {
 
 function NavLink({ to, label, icon }: NavLinkProps) {
   const location = useLocation();
-  const isActive = location.pathname === to;
+  // Prefix match, so nested paths (e.g. /draftboard/2025) keep their tab active.
+  const isActive = location.pathname === to || location.pathname.startsWith(`${to}/`);
 
   return (
     <Link
@@ -35,62 +50,16 @@ type BuildInfo = typeof __BUILD_INFO__;
 
 const fallbackBuildInfo: BuildInfo = {
   appVersion: null,
-  buildAt: 'local',
-  gitSha: null,
   gitRef: null,
-  gitRepo: null,
-  gitOwner: null,
-  gitCommitMessage: null,
-  gitCommitAuthor: null,
-  gitPullRequestId: null,
-  gitPullRequestTitle: null,
   vercelEnv: null,
-  vercelRegion: null,
-  vercelUrl: null,
-  deploymentId: null,
-  projectId: null,
 };
 
-const buildInfo: BuildInfo = typeof __BUILD_INFO__ === 'undefined' ? fallbackBuildInfo : __BUILD_INFO__;
+const buildInfo: BuildInfo =
+  typeof __BUILD_INFO__ === 'undefined' ? fallbackBuildInfo : __BUILD_INFO__;
 const buildRef = buildInfo.gitRef ?? 'local';
-const shortSha = buildInfo.gitSha ? buildInfo.gitSha.slice(0, 7) : 'local';
-const envLabel = buildInfo.vercelEnv ?? 'development';
 const releaseTag = buildRef.startsWith('release/') ? buildRef.slice('release/'.length) : null;
-const repoLabel =
-  buildInfo.gitOwner && buildInfo.gitRepo
-    ? `${buildInfo.gitOwner}/${buildInfo.gitRepo}`
-    : buildInfo.gitRepo;
-const commitMessage = buildInfo.gitCommitMessage
-  ? buildInfo.gitCommitMessage.length > 60
-    ? `${buildInfo.gitCommitMessage.slice(0, 57)}...`
-    : buildInfo.gitCommitMessage
-  : null;
-const prTitle = buildInfo.gitPullRequestTitle
-  ? buildInfo.gitPullRequestTitle.length > 50
-    ? `${buildInfo.gitPullRequestTitle.slice(0, 47)}...`
-    : buildInfo.gitPullRequestTitle
-  : null;
-const prLabel = buildInfo.gitPullRequestId
-  ? `#${buildInfo.gitPullRequestId}${prTitle ? ` ${prTitle}` : ''}`
-  : null;
-const deploymentLabel = buildInfo.deploymentId ? buildInfo.deploymentId.slice(0, 8) : null;
-const projectLabel = buildInfo.projectId ? buildInfo.projectId.slice(0, 8) : null;
-const buildMetaItems = [
-  { label: 'App', value: 'League For All Seasons Playoffs' },
-  { label: 'Version', value: buildInfo.appVersion },
-  { label: 'Env', value: envLabel },
-  { label: releaseTag ? 'Release' : 'Branch', value: releaseTag ?? buildRef },
-  { label: 'SHA', value: shortSha },
-  { label: 'Built', value: buildInfo.buildAt },
-  { label: 'Region', value: buildInfo.vercelRegion },
-  { label: 'URL', value: buildInfo.vercelUrl },
-  { label: 'Repo', value: repoLabel },
-  { label: 'Author', value: buildInfo.gitCommitAuthor },
-  { label: 'Message', value: commitMessage },
-  { label: 'PR', value: prLabel },
-  { label: 'Deploy', value: deploymentLabel },
-  { label: 'Project', value: projectLabel },
-].filter((item): item is { label: string; value: string } => Boolean(item.value));
+const envLabel = buildInfo.vercelEnv ?? 'development';
+const REPO_URL = 'https://github.com/capncrockett/league-for-all-seasons';
 
 export default function App() {
   return (
@@ -158,7 +127,12 @@ export default function App() {
               label="Draftboard"
               icon={
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6M9 8h6m2-5H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V5a2 2 0 00-2-2z" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 12h6m-6 4h6M9 8h6m2-5H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V5a2 2 0 00-2-2z"
+                  />
                 </svg>
               }
             />
@@ -185,23 +159,42 @@ export default function App() {
 
       <main className="flex-1">
         <Routes>
-          <Route path="/" element={<Navigate to="/playoffs/live" replace />} />
+          <Route path="/" element={<LandingRedirect />} />
           <Route path="/playoffs" element={<Navigate to="/playoffs/live" replace />} />
           <Route path="/matchups" element={<MatchupsPage />} />
           <Route path="/playoffs/if-today" element={<PlayoffsIfTodayPage />} />
           <Route path="/playoffs/live" element={<PlayoffsLivePage />} />
           <Route path="/standings" element={<StandingsPage />} />
-          <Route path="/draftboard" element={<DraftBoardPage />} />
+          <Route path="/draftboard" element={onDemand(<DraftBoardRoute />)} />
+          <Route path="/draftboard/:season" element={onDemand(<DraftBoardRoute />)} />
         </Routes>
       </main>
 
-      <footer className="p-4 mt-24 bg-base-100 text-xs opacity-70">
-        <div className="w-full grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-x-4 gap-y-1">
-          {buildMetaItems.map((item) => (
-            <span key={`${item.label}:${item.value}`}>
-              {item.label}: {item.value}
+      <footer className="mt-24 border-t border-base-300/50 bg-base-100/60 px-4 py-3 text-[0.7rem] text-base-content/55">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-1">
+          {buildInfo.appVersion && (
+            <span>
+              <span className="font-semibold text-base-content/70">Version:</span>{' '}
+              {buildInfo.appVersion}
             </span>
-          ))}
+          )}
+          <span>
+            <span className="font-semibold text-base-content/70">
+              {releaseTag ? 'Release:' : 'Branch:'}
+            </span>{' '}
+            {releaseTag ?? buildRef}
+          </span>
+          <span>
+            <span className="font-semibold text-base-content/70">Environment:</span> {envLabel}
+          </span>
+          <a
+            className="link link-hover text-base-content/65"
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Source on GitHub
+          </a>
         </div>
       </footer>
       <SpeedInsights />

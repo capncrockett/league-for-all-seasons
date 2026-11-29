@@ -1,6 +1,15 @@
 import { type ReactNode } from 'react';
 import type { Team } from '../models/fantasy';
+import type { SeedBounds } from '../utils/seedRanges';
+import { BYE_SEEDS, PLAYOFF_TEAMS } from '../utils/leagueOdds';
+import { formatOdds, type TeamOutlook } from '../utils/seasonSimulation';
 import { computePlayoffRaceInsights, gamesBack } from './playoffRaceInsights';
+
+/** Simulated odds for the teams a race names, already formatted for display. */
+export type NarrativeOdds = {
+  label: string;
+  entries: { team: Team; value: string }[];
+};
 
 type NarrativeSection = {
   id?: string;
@@ -8,7 +17,10 @@ type NarrativeSection = {
   summary: ReactNode;
   scenarios: ReactNode[];
   note?: ReactNode;
+  odds?: NarrativeOdds;
 };
+
+type Outlooks = Map<number, TeamOutlook>;
 
 export type PlayoffNarratives = {
   bubble: NarrativeSection | null;
@@ -55,56 +67,30 @@ const seedToken = (team: Team): ReactNode => {
 
 const boldName = (team: Team): ReactNode => <strong>{team.teamName}</strong>;
 
-const winPoints = (team: Team): number => team.record.wins + team.record.ties * 0.5;
+// Best/worst seeds from the real remaining schedule; see utils/leagueSeedRanges.ts.
+type BestWorst = SeedBounds;
 
-type BestWorst = { best: number; worst: number; label: string };
-
-const rankTeams = (entries: { winPoints: number; pf: number; id: number }[]): number[] => {
-  const sorted = [...entries].sort((a, b) => {
-    if (b.winPoints !== a.winPoints) return b.winPoints - a.winPoints;
-    return b.pf - a.pf;
+// 100%/0% only once the best/worst range has settled the cut, as on Standings.
+const raceOdds = (
+  label: string,
+  raceTeams: Team[],
+  ranges: Map<number, BestWorst>,
+  outlooks: Outlooks | undefined,
+  cut: number,
+  pick: (outlook: TeamOutlook) => number,
+): NarrativeOdds | undefined => {
+  if (!outlooks) return undefined;
+  const entries = raceTeams.flatMap((team) => {
+    const outlook = outlooks.get(team.sleeperRosterId);
+    const range = ranges.get(team.sleeperRosterId);
+    if (!outlook || !range) return [];
+    const value = formatOdds(pick(outlook), {
+      clinched: range.worst <= cut,
+      eliminated: range.best > cut,
+    });
+    return [{ team, value }];
   });
-  return sorted.map((entry) => entry.id);
-};
-
-const computeBestWorstRanges = (teams: Team[], regularSeasonWeeks = 14): Map<number, BestWorst> => {
-  const map = new Map<number, BestWorst>();
-  teams.forEach((team) => {
-    const gamesPlayed = team.record.wins + team.record.losses + team.record.ties;
-    const remaining = Math.max(regularSeasonWeeks - gamesPlayed, 0);
-    const minWinPoints = winPoints(team);
-    const maxWinPoints = minWinPoints + remaining;
-
-    const optimisticEntries = teams.map((t) => {
-      const isSelf = t.sleeperRosterId === team.sleeperRosterId;
-      return {
-        id: t.sleeperRosterId,
-        winPoints: isSelf ? maxWinPoints : winPoints(t), // others at floor
-        pf: isSelf ? Number.POSITIVE_INFINITY : t.pointsFor,
-      };
-    });
-
-    const pessimisticEntries = teams.map((t) => {
-      const gp = t.record.wins + t.record.losses + t.record.ties;
-      const rem = Math.max(regularSeasonWeeks - gp, 0);
-      const isSelf = t.sleeperRosterId === team.sleeperRosterId;
-      return {
-        id: t.sleeperRosterId,
-        winPoints: isSelf ? minWinPoints : winPoints(t) + rem, // others at ceiling
-        pf: isSelf ? Number.NEGATIVE_INFINITY : t.pointsFor,
-      };
-    });
-
-    const bestRank = rankTeams(optimisticEntries).indexOf(team.sleeperRosterId) + 1;
-    const worstRank = rankTeams(pessimisticEntries).indexOf(team.sleeperRosterId) + 1;
-
-    map.set(team.sleeperRosterId, {
-      best: bestRank,
-      worst: worstRank,
-      label: `${bestRank.toString()}-${worstRank.toString()}`,
-    });
-  });
-  return map;
+  return entries.length ? { label, entries } : undefined;
 };
 
 const isSeasonComplete = (teams: Team[], regularSeasonWeeks = 14): boolean => {
@@ -225,7 +211,11 @@ const findBubbleThirdTeam = (
   return gapToPfLeader <= threshold ? pfLeader : null;
 };
 
-const buildBubbleNarrative = (teams: Team[], ranges: Map<number, BestWorst>): NarrativeSection | null => {
+const buildBubbleNarrative = (
+  teams: Team[],
+  ranges: Map<number, BestWorst>,
+  outlooks?: Outlooks,
+): NarrativeSection | null => {
   const race = computePlayoffRaceInsights(teams)?.bubbleRace;
   if (!race) return null;
 
@@ -248,7 +238,11 @@ const buildBubbleNarrative = (teams: Team[], ranges: Map<number, BestWorst>): Na
   const pfGap = pfSwingNeeded(cutoff, challenger);
   const avgPf = leagueAvgPfPerGame(teams);
   const contexts = computePfContexts(teams);
-  const pfEdgePlus = describePfSwing(pfGap, contexts.median, contexts.perTeam.get(cutoff.sleeperRosterId)?.estHigh ?? avgPf * 1.35);
+  const pfEdgePlus = describePfSwing(
+    pfGap,
+    contexts.median,
+    contexts.perTeam.get(cutoff.sleeperRosterId)?.estHigh ?? avgPf * 1.35,
+  );
   const pfEdgePlain = formatPfEdge(pfGap, false);
   const thirdTeam = findBubbleThirdTeam(teams, cutoff, challenger, avgPf);
 
@@ -299,21 +293,27 @@ const buildBubbleNarrative = (teams: Team[], ranges: Map<number, BestWorst>): Na
             {pfEdgePlus}.
           </>,
           <>
-          {boldName(challenger)} can take it by outscoring {boldName(cutoff)} by {pfEdgePlus}{' '}
-          while keeping their record edge.
+            {boldName(challenger)} can take it by outscoring {boldName(cutoff)} by {pfEdgePlus}{' '}
+            while keeping their record edge.
           </>,
           <>{boldName(cutoff)} keeps No. 6 if the PF lead holds, even if the records stay split.</>,
         ];
 
   const thirdRange = thirdTeam ? ranges.get(thirdTeam.sleeperRosterId) : null;
   const thirdCtx = thirdTeam ? contexts.perTeam.get(thirdTeam.sleeperRosterId) : null;
+  const showThird = Boolean(thirdTeam && thirdRange && thirdRange.best <= 6 && thirdCtx);
   const note =
-    thirdTeam && thirdRange && thirdRange.best <= 6 && thirdCtx ? (
+    showThird && thirdTeam && thirdCtx ? (
       <>
         A third team ({seedToken(thirdTeam)}) can still enter the mix. They would need a big PF week
-        to clear the {describePfSwing(Math.abs(cutoff.pointsFor - thirdTeam.pointsFor), contexts.median, thirdCtx.estHigh)} gap;
-        league median weekly PF is {contexts.median.toFixed(1)}, so it likely takes a monster outing
-        while both bubble teams stumble. Otherwise, Seeds 6/7 stay as-is.
+        to clear the{' '}
+        {describePfSwing(
+          Math.abs(cutoff.pointsFor - thirdTeam.pointsFor),
+          contexts.median,
+          thirdCtx.estHigh,
+        )}{' '}
+        gap; league median weekly PF is {contexts.median.toFixed(1)}, so it likely takes a monster
+        outing while both bubble teams stumble. Otherwise, Seeds 6/7 stay as-is.
       </>
     ) : (
       'No other teams are in range to take Seeds 6 or 7 this week based on current record and PF math.'
@@ -324,11 +324,20 @@ const buildBubbleNarrative = (teams: Team[], ranges: Map<number, BestWorst>): Na
     summary,
     scenarios,
     note,
+    odds: raceOdds(
+      'Playoff odds',
+      showThird && thirdTeam ? [cutoff, challenger, thirdTeam] : [cutoff, challenger],
+      ranges,
+      outlooks,
+      PLAYOFF_TEAMS,
+      (outlook) => outlook.playoffOdds,
+    ),
   };
 };
 
 const findByeThirdTeam = (
   teams: Team[],
+  ranges: Map<number, BestWorst>,
   holder: Team,
   challenger: Team,
   avgPf: number,
@@ -336,11 +345,14 @@ const findByeThirdTeam = (
   const seeded = teams
     .filter((team) => team.seed != null)
     .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99));
+  // Only teams that can still reach a bye seed count, so the note and the
+  // odds header never name a team the schedule has already ruled out.
   const candidates = seeded.filter(
     (team) =>
       (team.seed ?? 99) > 3 &&
       team.sleeperRosterId !== holder.sleeperRosterId &&
-      team.sleeperRosterId !== challenger.sleeperRosterId,
+      team.sleeperRosterId !== challenger.sleeperRosterId &&
+      (ranges.get(team.sleeperRosterId)?.best ?? 99) <= BYE_SEEDS,
   );
 
   const recordThreat = candidates.find((team) => Math.abs(gamesBack(holder, team)) <= 1);
@@ -352,7 +364,11 @@ const findByeThirdTeam = (
   return pfGapToHolder <= threshold ? recordThreat : null;
 };
 
-const buildByeNarrative = (teams: Team[], ranges: Map<number, BestWorst>): NarrativeSection | null => {
+const buildByeNarrative = (
+  teams: Team[],
+  ranges: Map<number, BestWorst>,
+  outlooks?: Outlooks,
+): NarrativeSection | null => {
   const race = computePlayoffRaceInsights(teams)?.byeRace;
   if (!race) return null;
 
@@ -374,7 +390,7 @@ const buildByeNarrative = (teams: Team[], ranges: Map<number, BestWorst>): Narra
   );
   const pfEdgePlain = formatPfEdge(pfGap, false);
   const avgPf = leagueAvgPfPerGame(teams);
-  const thirdTeam = findByeThirdTeam(teams, holder, challenger, avgPf);
+  const thirdTeam = findByeThirdTeam(teams, ranges, holder, challenger, avgPf);
 
   const summary = (
     <>
@@ -444,22 +460,36 @@ const buildByeNarrative = (teams: Team[], ranges: Map<number, BestWorst>): Narra
     summary,
     scenarios,
     note,
+    odds: raceOdds(
+      'Bye odds',
+      thirdTeam ? [holder, challenger, thirdTeam] : [holder, challenger],
+      ranges,
+      outlooks,
+      BYE_SEEDS,
+      (outlook) => outlook.byeOdds,
+    ),
   };
 };
 
-const buildDivisionNarratives = (teams: Team[], ranges: Map<number, BestWorst>): NarrativeSection[] => {
+const buildDivisionNarratives = (
+  teams: Team[],
+  ranges: Map<number, BestWorst>,
+): NarrativeSection[] => {
   const insights = computePlayoffRaceInsights(teams);
   if (!insights) return [];
   if (isSeasonComplete(teams)) return [];
 
   const sections: NarrativeSection[] = [];
+  // Division winners take seeds 1 through the number of divisions.
+  const divisionCount = new Set(teams.map((team) => team.divisionId).filter((id) => id !== null))
+    .size;
 
   insights.divisionRaces.forEach((race) => {
     const leaderRange = ranges.get(race.leader.sleeperRosterId);
     const chaserRange = ranges.get(race.chaser.sleeperRosterId);
     if (!leaderRange || !chaserRange) return;
-    // Require overlap: chaser must be able to finish above leader
-    if (chaserRange.best >= leaderRange.worst) return;
+    // Skip unless the chaser can still win the division.
+    if (chaserRange.best > divisionCount) return;
 
     const pfGap = pfSwingNeeded(race.leader, race.chaser);
     const contexts = computePfContexts(teams);
@@ -516,13 +546,21 @@ const buildDivisionNarratives = (teams: Team[], ranges: Map<number, BestWorst>):
   return sections;
 };
 
-export function buildPlayoffNarratives(teams: Team[]): PlayoffNarratives | null {
+/**
+ * `ranges` are best/worst seeds per Sleeper roster id from
+ * computeLeagueSeedRanges, so races only appear when the remaining schedule
+ * still allows them. `outlooks`, from a complete simulateLeagueSeason run,
+ * adds playoff odds to Bubble Watch and bye odds to Bye Chase.
+ */
+export function buildPlayoffNarratives(
+  teams: Team[],
+  ranges: Map<number, BestWorst>,
+  outlooks?: Outlooks,
+): PlayoffNarratives | null {
   if (!teams.length) return null;
 
-  const ranges = computeBestWorstRanges(teams);
-
-  const bubble = buildBubbleNarrative(teams, ranges);
-  const bye = buildByeNarrative(teams, ranges);
+  const bubble = buildBubbleNarrative(teams, ranges, outlooks);
+  const bye = buildByeNarrative(teams, ranges, outlooks);
   const divisions = buildDivisionNarratives(teams, ranges);
 
   if (!bubble && !bye && divisions.length === 0) {
