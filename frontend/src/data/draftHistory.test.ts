@@ -24,9 +24,8 @@ describe('draft history archive', () => {
       expect(archived.franchises.map((team) => team.rosterId)).toEqual(
         Array.from({ length: archived.teams }, (_, index) => index + 1),
       );
-      // Only Fleaflicker's 2018 drafts left picks unmade: 28.12 in the startup, and the
-      // tail of the 12-round rookie draft, where managers stopped picking.
-      const unmade: Record<string, number> = { '2018-startup': 1, '2018': 31 };
+      // Only the 2018 startup left a pick unmade: 28.12.
+      const unmade: Record<string, number> = { '2018-startup': 1 };
       expect(archived.picks).toHaveLength(
         archived.rounds * archived.teams - (unmade[archived.id] ?? 0),
       );
@@ -44,6 +43,14 @@ describe('draft history archive', () => {
     });
     // Fleaflicker's rookie drafts changed order between rounds and don't record pick owners.
     expect(rookie2023?.slotToRosterId).toBeNull();
+  });
+
+  it('keeps only the four real rounds of the 2018 rookie draft', () => {
+    // Rounds 5-12 were an accident of Fleaflicker's setup, filled with joke picks.
+    const rookie2018 = findArchivedDraft('2018');
+    expect(rookie2018).toMatchObject({ kind: 'rookie', rounds: 4 });
+    expect(rookie2018?.picks).toHaveLength(48);
+    expect(rookie2018?.picks[0]).toMatchObject({ pickNo: 1, lastName: 'Barkley' });
   });
 
   it('lays out the 2018 startup as a snake draft with every column owned by one team', () => {

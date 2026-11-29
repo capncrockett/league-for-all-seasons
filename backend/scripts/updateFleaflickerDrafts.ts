@@ -21,6 +21,8 @@ type FleaflickerDraftSpec = {
   draftNumber: number;
   kind: ArchivedDraftSeason['kind'];
   type: 'linear' | 'snake';
+  /** The rounds the league really drafted, when Fleaflicker's board runs longer. */
+  rounds?: number;
 };
 
 /**
@@ -28,8 +30,10 @@ type FleaflickerDraftSpec = {
  * for the league:
  * - 2018 draft 1 is the 28-round startup draft, a snake draft. A few last-round picks of
  *   long-retired players were joke picks.
- * - 2018 draft 2 is the 2018 rookie draft, 12 rounds deep. Managers autodrafted near the
- *   end, which is why its late rounds hold long-retired players and some picks were never made.
+ * - 2018 draft 2 is the 2018 rookie draft. It was meant to be 4 rounds, like every later
+ *   rookie draft, but was set up with 12 and the commissioner couldn't end it early. The
+ *   league filled rounds 5-12 with joke picks of long-retired players, so only rounds 1-4
+ *   are kept.
  * - 2021 draft 1 stopped after 13 picks and was redone as draft 2.
  * - The 2023 Fleaflicker season auto-played after the move to Sleeper; only its rookie
  *   draft is real.
@@ -40,7 +44,7 @@ export const FLEAFLICKER_DRAFTS: readonly FleaflickerDraftSpec[] = [
   { season: 2021, draftNumber: 2, kind: 'rookie', type: 'linear' },
   { season: 2020, draftNumber: 1, kind: 'rookie', type: 'linear' },
   { season: 2019, draftNumber: 1, kind: 'rookie', type: 'linear' },
-  { season: 2018, draftNumber: 2, kind: 'rookie', type: 'linear' },
+  { season: 2018, draftNumber: 2, kind: 'rookie', type: 'linear', rounds: 4 },
   { season: 2018, draftNumber: 1, kind: 'startup', type: 'snake' },
 ];
 
@@ -230,7 +234,9 @@ export function archiveFleaflickerDraft(
   franchises: ArchivedDraftTeam[],
   matchPlayer: ReturnType<typeof createSleeperPlayerMatcher>,
 ): ArchivedDraftSeason {
-  const selections = board.orderedSelections ?? [];
+  const selections = (board.orderedSelections ?? []).filter(
+    (selection) => spec.rounds === undefined || selection.slot.round <= spec.rounds,
+  );
   const rounds = Math.max(0, ...selections.map((selection) => selection.slot.round));
   const column = (round: number, slot: number) =>
     spec.type === 'snake' && round % 2 === 0 ? TEAMS + 1 - slot : slot;
