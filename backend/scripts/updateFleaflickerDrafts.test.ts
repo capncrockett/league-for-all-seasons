@@ -158,4 +158,18 @@ describe('archiveFleaflickerDraft', () => {
     assert.equal(pick13.playerId, 'fleaflicker-201');
     assert.equal(pick13.nflTeam, null);
   });
+
+  it('drops the rounds past the ones the league really drafted', () => {
+    // As in 2018, when the board ran past the intended rookie rounds.
+    const archived = archiveFleaflickerDraft(
+      { season: 2018, draftNumber: 2, kind: 'rookie', type: 'linear', rounds: 1 },
+      boardOf((_, slot) => slot),
+      [],
+      matchPlayer,
+    );
+
+    assert.equal(archived.rounds, 1);
+    assert.equal(archived.picks.length, 12);
+    assert.ok(archived.picks.every((pick) => pick.round === 1));
+  });
 });
