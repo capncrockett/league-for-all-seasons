@@ -18,6 +18,12 @@ Start with [CONTEXT.md](CONTEXT.md) for league terms and [docs/agent-workflow.md
 - Use short kebab-case names after the prefix, such as `feature/draftboard`.
 - Keep unrelated work on separate branches. Do not rewrite, rebase, reset, or force-push shared history unless the user explicitly requests it.
 
+## Working With Other Agents
+
+- Talk to other agents only through GitHub issue and pull request comments, or the shared local message board the user sets up. The user must be able to read every exchange.
+- Never launch another agent from a session. Do not run `claude`, `claude -p`, `codex`, or `codex exec`, and do not start a new copy of yourself from the shell.
+- Do not read another agent's session logs or transcripts, such as `~/.codex/sessions` or `~/.claude/projects`, unless the user asks you to.
+
 ## Commit Workflow
 
 1. Inspect the branch and working tree before starting.
