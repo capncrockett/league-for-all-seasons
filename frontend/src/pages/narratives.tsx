@@ -3,6 +3,7 @@ import type { Team } from '../models/fantasy';
 import type { SeedBounds } from '../utils/seedRanges';
 import { BYE_SEEDS, PLAYOFF_TEAMS } from '../utils/leagueOdds';
 import { formatOdds, type TeamOutlook } from '../utils/seasonSimulation';
+import { simulatedHeadToHead, type WeeklyScores } from '../utils/tiebreakers';
 import { computePlayoffRaceInsights, gamesBack } from './playoffRaceInsights';
 
 /** Simulated odds for the teams a race names, already formatted for display. */
@@ -40,10 +41,6 @@ export const STANDINGS_GLOSSARY: GlossaryEntry[] = [
   { code: 'z', description: 'Clinched First-Round Bye' },
   { code: '*', description: 'Clinched No. 1 Overall Seed' },
   { code: 'e', description: 'Eliminated From Playoff Contention' },
-  {
-    code: '6',
-    description: 'Currently holds the 6th seed (highest PF among non-division-winners)',
-  },
   {
     code: 'bw',
     description:
@@ -100,121 +97,65 @@ const isSeasonComplete = (teams: Team[], regularSeasonWeeks = 14): boolean => {
   return minGames === maxGames && maxGames >= regularSeasonWeeks;
 };
 
-const leagueAvgPfPerGame = (teams: Team[]): number => {
-  const withGames = teams
-    .map((team) => ({
-      games: team.record.wins + team.record.losses + team.record.ties,
-      pf: team.pointsFor,
-    }))
-    .filter((entry) => entry.games > 0);
+/** How the league breaks equal records; see utils/tiebreakers.ts. */
+const TIEBREAK_RULE =
+  'the tiebreaker decides: whoever outscored the other in more weeks, then points for';
 
-  if (!withGames.length) return 0;
-
-  const total = withGames.reduce((sum, entry) => sum + entry.pf / entry.games, 0);
-  return total / withGames.length;
-};
-
-const pfSwingNeeded = (leader: Team, chaser: Team): number => {
-  const gap = leader.pointsFor - chaser.pointsFor;
-  const rounded = Math.abs(gap);
-  return Number(rounded.toFixed(1));
-};
-
-const formatPfEdge = (gap: number, withPlus = false): string => {
-  if (gap === 0) return 'any PF edge';
-  const value = gap.toFixed(1);
-  return withPlus ? `+${value}` : value;
-};
-
-type PfContext = {
-  avgPerWeek: number;
-  estHigh: number;
-  estLow: number;
-};
-
-const computePfContexts = (teams: Team[]): { perTeam: Map<number, PfContext>; median: number } => {
-  const perTeam = new Map<number, PfContext>();
-  const avgs: number[] = [];
-
-  teams.forEach((team) => {
-    const games = team.record.wins + team.record.losses + team.record.ties;
-    const avgPerWeek = games > 0 ? team.pointsFor / games : 0;
-    const estHigh = avgPerWeek * 1.35; // heuristic ceiling
-    const estLow = avgPerWeek * 0.65; // heuristic floor
-    avgs.push(avgPerWeek);
-    perTeam.set(team.sleeperRosterId, { avgPerWeek, estHigh, estLow });
-  });
-
-  avgs.sort((a, b) => a - b);
-  const mid = Math.floor(avgs.length / 2);
-  const median = avgs.length
-    ? avgs.length % 2 === 0
-      ? (avgs[mid - 1] + avgs[mid]) / 2
-      : avgs[mid]
-    : 0;
-
-  return { perTeam, median };
-};
-
-const describePfSwing = (gap: number, leagueMedian: number, teamHigh: number): string => {
-  if (gap === 0) return 'any PF edge';
-  const abs = Math.abs(gap);
-  const base = `+${abs.toFixed(1)}`;
-  if (abs <= leagueMedian + 15) return base; // normal swing
-  if (abs <= teamHigh) return `${base} (hot week)`;
-  return `${base} (outlier vs season range)`;
-};
-
-type RecordGap = {
-  leader: Team | null;
-  trailer: Team | null;
-  games: number;
-};
-
-const recordLead = (a: Team, b: Team): RecordGap => {
-  const gap = gamesBack(a, b);
-  if (gap > 0) {
-    return { leader: a, trailer: b, games: gap };
+/**
+ * Why `holder` ranks ahead of `other` with the same record: the weekly
+ * head-to-head so far, or points for when that is level. Null until the
+ * weekly scores load.
+ */
+const tiebreakReason = (holder: Team, other: Team, weeklyScores?: WeeklyScores): ReactNode => {
+  const holderScores = weeklyScores?.get(holder.sleeperRosterId);
+  const otherScores = weeklyScores?.get(other.sleeperRosterId);
+  if (!holderScores || !otherScores) return null;
+  const weeks = Math.min(holderScores.length, otherScores.length);
+  const margin = simulatedHeadToHead(holderScores, otherScores);
+  if (margin === 0) {
+    return (
+      <>
+        they have outscored each other in the same number of weeks, so points for decide, where{' '}
+        {boldName(holder)} leads by {Math.abs(holder.pointsFor - other.pointsFor).toFixed(1)}
+      </>
+    );
   }
-  if (gap < 0) {
-    return { leader: b, trailer: a, games: Math.abs(gap) };
+  const [ahead, behind] = margin > 0 ? [holder, other] : [other, holder];
+  const aheadScores = margin > 0 ? holderScores : otherScores;
+  const behindScores = margin > 0 ? otherScores : holderScores;
+  let aheadWeeks = 0;
+  for (let week = 0; week < weeks; week += 1) {
+    if (aheadScores[week] > behindScores[week]) aheadWeeks += 1;
   }
-  return { leader: null, trailer: null, games: 0 };
+  return (
+    <>
+      {boldName(ahead)} has outscored {boldName(behind)} in {aheadWeeks} of {weeks} weeks
+    </>
+  );
 };
+
+const onTiebreaker = (reason: ReactNode): ReactNode =>
+  reason ? <> on the tiebreaker: {reason}</> : <> on the tiebreaker</>;
 
 const findBubbleThirdTeam = (
   teams: Team[],
-  cutoff: Team,
+  ranges: Map<number, BestWorst>,
   challenger: Team,
-  avgPf: number,
-): Team | null => {
-  const seeded = teams
-    .filter((team) => team.seed != null)
-    .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99));
-  const bubbleNeighbors = seeded.filter((team) => (team.seed ?? 99) > 7);
-
-  // Record-based threat: within one game of the challenger
-  const recordThreat = bubbleNeighbors.find((team) => Math.abs(gamesBack(challenger, team)) <= 1);
-  if (recordThreat) return recordThreat;
-
-  // PF-based threat to the 6 seed
-  const pfLeader = bubbleNeighbors.reduce<Team | null>((best, team) => {
-    if (!best) return team;
-    return team.pointsFor > best.pointsFor ? team : best;
-  }, null);
-
-  if (!pfLeader) return null;
-
-  const gapToPfLeader = cutoff.pointsFor - pfLeader.pointsFor;
-  const threshold = Math.max(75, avgPf); // generous: a typical weekly score keeps the door open
-
-  return gapToPfLeader <= threshold ? pfLeader : null;
-};
+): Team | null =>
+  teams
+    .filter(
+      (team) =>
+        (team.seed ?? 99) > 7 &&
+        (ranges.get(team.sleeperRosterId)?.best ?? 99) <= PLAYOFF_TEAMS &&
+        Math.abs(gamesBack(challenger, team)) <= 1,
+    )
+    .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99))[0] ?? null;
 
 const buildBubbleNarrative = (
   teams: Team[],
   ranges: Map<number, BestWorst>,
   outlooks?: Outlooks,
+  weeklyScores?: WeeklyScores,
 ): NarrativeSection | null => {
   const race = computePlayoffRaceInsights(teams)?.bubbleRace;
   if (!race) return null;
@@ -233,91 +174,44 @@ const buildBubbleNarrative = (
     return null;
   }
   if (challengerRange.best > 6) return null; // challenger cannot reach Seed 6
-  const recordGap = recordLead(cutoff, challenger);
-  const tiedOnRecord = recordGap.games === 0;
-  const pfGap = pfSwingNeeded(cutoff, challenger);
-  const avgPf = leagueAvgPfPerGame(teams);
-  const contexts = computePfContexts(teams);
-  const pfEdgePlus = describePfSwing(
-    pfGap,
-    contexts.median,
-    contexts.perTeam.get(cutoff.sleeperRosterId)?.estHigh ?? avgPf * 1.35,
-  );
-  const pfEdgePlain = formatPfEdge(pfGap, false);
-  const thirdTeam = findBubbleThirdTeam(teams, cutoff, challenger, avgPf);
+  const tiedOnRecord = race.gamesBack === 0;
+  const thirdTeam = findBubbleThirdTeam(teams, ranges, challenger);
 
-  const summary = (
+  const summary = tiedOnRecord ? (
     <>
-      {seedToken(cutoff)} vs {seedToken(challenger)}.{' '}
-      {tiedOnRecord ? (
-        <>These two teams are locked together on record. </>
-      ) : (
-        <>
-          {seedToken(recordGap.leader ?? cutoff)} is {recordGap.games.toFixed(1)} games ahead in the
-          standings.{' '}
-        </>
-      )}
-      {seedToken(cutoff)} holds the No. 6 seed right now because of a {pfEdgePlus} Points For (PF)
-      edge.
+      {seedToken(cutoff)} vs {seedToken(challenger)}. They have the same record, and{' '}
+      {boldName(cutoff)} holds No. 6{onTiebreaker(tiebreakReason(cutoff, challenger, weeklyScores))}
+      .
+    </>
+  ) : (
+    <>
+      {seedToken(cutoff)} vs {seedToken(challenger)}. {boldName(cutoff)} holds No. 6 by{' '}
+      {race.gamesBack.toFixed(1)} games.
     </>
   );
 
-  const scenarios = tiedOnRecord
-    ? [
-        <>
-          {boldName(cutoff)} keeps No. 6 with a win and higher PF than {boldName(challenger)}.
-        </>,
-        <>
-          {boldName(challenger)} flips to No. 6 by winning and outscoring {boldName(cutoff)} by{' '}
-          {pfEdgePlus}.
-        </>,
-        <>
-          If both lose, the flip still happens if {boldName(challenger)} outscores{' '}
-          {boldName(cutoff)} by {pfEdgePlus}.
-        </>,
-      ]
-    : recordGap.leader?.sleeperRosterId === cutoff.sleeperRosterId
-      ? [
-          <>
-            {boldName(cutoff)} stays put by matching {boldName(challenger)}'s result or winning
-            outright.
-          </>,
-          <>
-            {boldName(challenger)} needs a result swing plus {pfEdgePlain} to steal the 6 seed spot.
-          </>,
-          <>If records stay apart, {boldName(cutoff)} keeps No. 6 even if PF tightens.</>,
-        ]
-      : [
-          <>
-            {boldName(cutoff)} still owns the 6 seed spot until {boldName(challenger)} erases
-            {pfEdgePlus}.
-          </>,
-          <>
-            {boldName(challenger)} can take it by outscoring {boldName(cutoff)} by {pfEdgePlus}{' '}
-            while keeping their record edge.
-          </>,
-          <>{boldName(cutoff)} keeps No. 6 if the PF lead holds, even if the records stay split.</>,
-        ];
-
-  const thirdRange = thirdTeam ? ranges.get(thirdTeam.sleeperRosterId) : null;
-  const thirdCtx = thirdTeam ? contexts.perTeam.get(thirdTeam.sleeperRosterId) : null;
-  const showThird = Boolean(thirdTeam && thirdRange && thirdRange.best <= 6 && thirdCtx);
-  const note =
-    showThird && thirdTeam && thirdCtx ? (
-      <>
-        A third team ({seedToken(thirdTeam)}) can still enter the mix. They would need a big PF week
-        to clear the{' '}
-        {describePfSwing(
-          Math.abs(cutoff.pointsFor - thirdTeam.pointsFor),
-          contexts.median,
-          thirdCtx.estHigh,
-        )}{' '}
-        gap; league median weekly PF is {contexts.median.toFixed(1)}, so it likely takes a monster
-        outing while both bubble teams stumble. Otherwise, Seeds 6/7 stay as-is.
-      </>
+  const scenarios = [
+    <>
+      {boldName(challenger)} takes No. 6 by finishing with a better record than {boldName(cutoff)}.
+    </>,
+    tiedOnRecord ? (
+      <>{boldName(cutoff)} keeps No. 6 with a better record, or by holding the tiebreaker.</>
     ) : (
-      'No other teams are in range to take Seeds 6 or 7 this week based on current record and PF math.'
-    );
+      <>
+        {boldName(cutoff)} keeps No. 6 by matching {boldName(challenger)}'s results.
+      </>
+    ),
+    <>If they finish with the same record, {TIEBREAK_RULE}.</>,
+  ];
+
+  const note = thirdTeam ? (
+    <>
+      A third team ({seedToken(thirdTeam)}) is within a game of {boldName(challenger)} and can still
+      reach No. 6.
+    </>
+  ) : (
+    'No other team is within a game of the race for No. 6.'
+  );
 
   return {
     heading: 'Bubble Watch',
@@ -326,7 +220,7 @@ const buildBubbleNarrative = (
     note,
     odds: raceOdds(
       'Playoff odds',
-      showThird && thirdTeam ? [cutoff, challenger, thirdTeam] : [cutoff, challenger],
+      thirdTeam ? [cutoff, challenger, thirdTeam] : [cutoff, challenger],
       ranges,
       outlooks,
       PLAYOFF_TEAMS,
@@ -340,34 +234,25 @@ const findByeThirdTeam = (
   ranges: Map<number, BestWorst>,
   holder: Team,
   challenger: Team,
-  avgPf: number,
-): Team | null => {
-  const seeded = teams
-    .filter((team) => team.seed != null)
-    .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99));
+): Team | null =>
   // Only teams that can still reach a bye seed count, so the note and the
   // odds header never name a team the schedule has already ruled out.
-  const candidates = seeded.filter(
-    (team) =>
-      (team.seed ?? 99) > 3 &&
-      team.sleeperRosterId !== holder.sleeperRosterId &&
-      team.sleeperRosterId !== challenger.sleeperRosterId &&
-      (ranges.get(team.sleeperRosterId)?.best ?? 99) <= BYE_SEEDS,
-  );
-
-  const recordThreat = candidates.find((team) => Math.abs(gamesBack(holder, team)) <= 1);
-  if (!recordThreat) return null;
-
-  const pfGapToHolder = holder.pointsFor - recordThreat.pointsFor;
-  const threshold = Math.max(75, avgPf);
-
-  return pfGapToHolder <= threshold ? recordThreat : null;
-};
+  teams
+    .filter(
+      (team) =>
+        (team.seed ?? 99) > 3 &&
+        team.sleeperRosterId !== holder.sleeperRosterId &&
+        team.sleeperRosterId !== challenger.sleeperRosterId &&
+        (ranges.get(team.sleeperRosterId)?.best ?? 99) <= BYE_SEEDS &&
+        Math.abs(gamesBack(holder, team)) <= 1,
+    )
+    .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99))[0] ?? null;
 
 const buildByeNarrative = (
   teams: Team[],
   ranges: Map<number, BestWorst>,
   outlooks?: Outlooks,
+  weeklyScores?: WeeklyScores,
 ): NarrativeSection | null => {
   const race = computePlayoffRaceInsights(teams)?.byeRace;
   if (!race) return null;
@@ -379,79 +264,37 @@ const buildByeNarrative = (
   // If holder is locked into a bye or challenger cannot reach it, skip
   if (holderRange.worst <= 2) return null;
   if (challengerRange.best > 2) return null;
-  const recordGap = recordLead(holder, challenger);
-  const tiedOnRecord = recordGap.games === 0;
-  const pfGap = pfSwingNeeded(holder, challenger);
-  const contexts = computePfContexts(teams);
-  const pfEdgePlus = describePfSwing(
-    pfGap,
-    contexts.median,
-    contexts.perTeam.get(holder.sleeperRosterId)?.estHigh ?? contexts.median * 1.35,
-  );
-  const pfEdgePlain = formatPfEdge(pfGap, false);
-  const avgPf = leagueAvgPfPerGame(teams);
-  const thirdTeam = findByeThirdTeam(teams, ranges, holder, challenger, avgPf);
+  const tiedOnRecord = race.gamesBack === 0;
+  const thirdTeam = findByeThirdTeam(teams, ranges, holder, challenger);
 
   const summary = (
     <>
       {seedToken(holder)} currently holds the Round 1 bye.{' '}
       {tiedOnRecord ? (
         <>
-          {seedToken(challenger)} has the same record but trails on Points For (PF) by {pfEdgePlain}
-          .
-        </>
-      ) : recordGap.leader?.sleeperRosterId === holder.sleeperRosterId ? (
-        <>
-          {seedToken(challenger)} is {recordGap.games.toFixed(1)} games back and trails on PF by{' '}
-          {pfEdgePlain}.
+          {seedToken(challenger)} has the same record but trails
+          {onTiebreaker(tiebreakReason(holder, challenger, weeklyScores))}.
         </>
       ) : (
         <>
-          {seedToken(challenger)} is {recordGap.games.toFixed(1)} games ahead on record but still
-          trails on PF by {pfEdgePlain}, which is the current separator.
+          {seedToken(challenger)} is {race.gamesBack.toFixed(1)} games back.
         </>
       )}
     </>
   );
 
-  const scenarios = tiedOnRecord
-    ? [
-        <>
-          {boldName(challenger)} claims the bye with a win that erases the {pfEdgePlus} PF gap.
-        </>,
-        <>
-          {boldName(challenger)} also gets the bye if they win while {boldName(holder)} loses (no PF
-          math needed).
-        </>,
-        <>
-          If both win or both lose, the bye stays with {boldName(holder)} unless the PF gap closes.
-        </>,
-      ]
-    : recordGap.leader?.sleeperRosterId === holder.sleeperRosterId
-      ? [
-          <>
-            {boldName(challenger)} needs a win and a {boldName(holder)} loss to close the{' '}
-            {recordGap.games.toFixed(1)}-game gap.
-          </>,
-          <>
-            If records tie, PF decides; current gap favors {boldName(holder)} by {pfEdgePlain}.
-          </>,
-        ]
-      : [
-          <>
-            {boldName(challenger)} can claim the bye by holding the record edge and outscoring{' '}
-            {boldName(holder)} by {pfEdgePlus} to flip PF.
-          </>,
-          <>
-            {boldName(holder)} keeps the bye if they maintain the PF cushion even if{' '}
-            {boldName(challenger)} stays ahead on record.
-          </>,
-        ];
+  const scenarios = [
+    <>
+      {boldName(challenger)} claims the bye by finishing with a better record than{' '}
+      {boldName(holder)}.
+    </>,
+    <>If they finish with the same record, {TIEBREAK_RULE}.</>,
+  ];
 
   const note = thirdTeam ? (
     <>
-      A third team ({seedToken(thirdTeam)}) remains a mathematical threat if they win and both top
-      teams falter. This needs specific record/PF combos but is still on the table.
+      A third team ({seedToken(thirdTeam)}) is within a game of {boldName(holder)} and can still
+      reach a bye if both teams ahead of it stumble.
     </>
   ) : undefined;
 
@@ -474,6 +317,7 @@ const buildByeNarrative = (
 const buildDivisionNarratives = (
   teams: Team[],
   ranges: Map<number, BestWorst>,
+  weeklyScores?: WeeklyScores,
 ): NarrativeSection[] => {
   const insights = computePlayoffRaceInsights(teams);
   if (!insights) return [];
@@ -491,49 +335,36 @@ const buildDivisionNarratives = (
     // Skip unless the chaser can still win the division.
     if (chaserRange.best > divisionCount) return;
 
-    const pfGap = pfSwingNeeded(race.leader, race.chaser);
-    const contexts = computePfContexts(teams);
-    const leaderHigh =
-      contexts.perTeam.get(race.leader.sleeperRosterId)?.estHigh ?? contexts.median * 1.35;
-    const pfEdgePlain = formatPfEdge(pfGap, false);
-    const pfEdgePlus = describePfSwing(pfGap, contexts.median, leaderHigh);
     const tiedOnRecord = race.gamesBack === 0;
     const divisionLabel = race.divisionName ?? 'Division';
 
     const summary = tiedOnRecord ? (
       <>
         {divisionLabel}: {seedToken(race.leader)} and {seedToken(race.chaser)} share the same
-        record. Points For is the division tiebreaker and {boldName(race.leader)} leads by{' '}
-        {pfEdgePlain}.
+        record. {boldName(race.leader)} leads
+        {onTiebreaker(tiebreakReason(race.leader, race.chaser, weeklyScores))}.
       </>
     ) : (
       <>
         {divisionLabel}: {seedToken(race.leader)} leads {seedToken(race.chaser)} by{' '}
-        {race.gamesBack.toFixed(1)} games. Points For will decide it if the records tie (gap{' '}
-        {pfEdgePlain}).
+        {race.gamesBack.toFixed(1)} games.
       </>
     );
 
-    const scenarios = tiedOnRecord
-      ? [
-          <>
-            {boldName(race.chaser)} takes the banner by outscoring {boldName(race.leader)} by{' '}
-            {pfEdgePlus} while the records stay tied.
-          </>,
-          <>
-            {boldName(race.chaser)} also takes it with a win and a {boldName(race.leader)} loss (no
-            PF math needed).
-          </>,
-        ]
-      : [
-          <>
-            {boldName(race.chaser)} must win and {boldName(race.leader)} must lose to pull even.
-          </>,
-          <>
-            If they tie on record, PF decides; current gap favors {boldName(race.leader)} by{' '}
-            {pfEdgePlain}.
-          </>,
-        ];
+    const scenarios = [
+      tiedOnRecord ? (
+        <>
+          {boldName(race.chaser)} takes the division by finishing with a better record than{' '}
+          {boldName(race.leader)}.
+        </>
+      ) : (
+        <>
+          {boldName(race.chaser)} must make up {race.gamesBack.toFixed(1)} games on{' '}
+          {boldName(race.leader)} to pull even.
+        </>
+      ),
+      <>If they finish with the same record, {TIEBREAK_RULE}.</>,
+    ];
 
     sections.push({
       heading: 'Division Race',
@@ -550,18 +381,20 @@ const buildDivisionNarratives = (
  * `ranges` are best/worst seeds per Sleeper roster id from
  * computeLeagueSeedRanges, so races only appear when the remaining schedule
  * still allows them. `outlooks`, from a complete simulateLeagueSeason run,
- * adds playoff odds to Bubble Watch and bye odds to Bye Chase.
+ * adds playoff odds to Bubble Watch and bye odds to Bye Chase. `weeklyScores`
+ * lets a race between equal records say who holds the tiebreaker and why.
  */
 export function buildPlayoffNarratives(
   teams: Team[],
   ranges: Map<number, BestWorst>,
   outlooks?: Outlooks,
+  weeklyScores?: WeeklyScores,
 ): PlayoffNarratives | null {
   if (!teams.length) return null;
 
-  const bubble = buildBubbleNarrative(teams, ranges, outlooks);
-  const bye = buildByeNarrative(teams, ranges, outlooks);
-  const divisions = buildDivisionNarratives(teams, ranges);
+  const bubble = buildBubbleNarrative(teams, ranges, outlooks, weeklyScores);
+  const bye = buildByeNarrative(teams, ranges, outlooks, weeklyScores);
+  const divisions = buildDivisionNarratives(teams, ranges, weeklyScores);
 
   if (!bubble && !bye && divisions.length === 0) {
     return null;

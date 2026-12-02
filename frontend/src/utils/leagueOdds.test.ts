@@ -78,23 +78,28 @@ const scoresFor = (teams: Team[], weeks: number, random: () => number) =>
   );
 
 describe('leagueSeedOrder', () => {
+  const orderFor = (teams: Team[], weekly: Map<number, number[]>) => {
+    const order = teams.map((_, index) => index);
+    leagueSeedOrder(teams)(
+      order,
+      teams.map((team) => team.record.wins),
+      teams.map((team) => team.pointsFor),
+      teams.map((team) => weekly.get(team.sleeperRosterId) ?? []),
+    );
+    return order.map((index) => teams[index].sleeperRosterId);
+  };
+
   it('matches computeSeeds on finished records', () => {
     const random = createRandom(7);
     for (let league = 0; league < 200; league += 1) {
-      const teams = randomLeague(random, 14);
-      const order = teams.map((_, index) => index);
-      leagueSeedOrder(teams)(
-        order,
-        teams.map((team) => team.record.wins),
-        teams.map((team) => team.pointsFor),
-      );
-      expect(order.map((index) => teams[index].sleeperRosterId)).toEqual(
-        teams.map((team) => team.sleeperRosterId),
-      );
+      const unseeded = randomLeague(random, 14);
+      const weekly = scoresFor(unseeded, 14, random);
+      const teams = computeSeeds(unseeded, weekly);
+      expect(orderFor(teams, weekly)).toEqual(teams.map((team) => team.sleeperRosterId));
     }
   });
 
-  it('gives seed 6 to the highest points-for team left after seeds 1-5', () => {
+  it('seeds everyone after the division winners by record, with no points-for seed', () => {
     const teams = computeSeeds([
       makeTeam(1, 10, 4, 1500, 1),
       makeTeam(2, 9, 5, 1450, 2),
@@ -104,14 +109,26 @@ describe('leagueSeedOrder', () => {
       makeTeam(6, 7, 7, 1300, 3),
       makeTeam(7, 5, 9, 1600, 1),
     ]);
-    const order = teams.map((_, index) => index);
-    leagueSeedOrder(teams)(
-      order,
-      teams.map((team) => team.record.wins),
-      teams.map((team) => team.pointsFor),
-    );
-    // Division winners 4, 5, 3; best records 1, 2; then 7 (5-9) on points over 6 (7-7).
-    expect(order.map((index) => teams[index].sleeperRosterId)).toEqual([4, 5, 3, 1, 2, 7, 6]);
+    // Division winners 4, 5, 3, then records: 1, 2, 6 (7-7), 7 (5-9).
+    expect(orderFor(teams, new Map())).toEqual([4, 5, 3, 1, 2, 6, 7]);
+  });
+
+  it('breaks equal records on the weekly head-to-head before points', () => {
+    // Teams 2 and 3 are both 9-5. Team 3 has more points, but Team 2
+    // outscored it in 8 of 14 weeks, so Team 2 gets the higher seed.
+    const teams = computeSeeds([
+      makeTeam(1, 12, 2, 1700, 1),
+      makeTeam(2, 9, 5, 1400, 1),
+      makeTeam(3, 9, 5, 1500, 1),
+    ]);
+    const weekly = new Map([
+      [1, Array<number>(14).fill(120)],
+      [2, [...Array<number>(8).fill(101), ...Array<number>(6).fill(99.5)]],
+      [3, [...Array<number>(8).fill(100), ...Array<number>(6).fill(150)]],
+    ]);
+    expect(orderFor(teams, weekly)).toEqual([1, 2, 3]);
+    expect(computeSeeds(teams, weekly).map((team) => team.sleeperRosterId)).toEqual([1, 2, 3]);
+    expect(computeSeeds(teams).map((team) => team.sleeperRosterId)).toEqual([1, 3, 2]);
   });
 });
 
@@ -195,9 +212,10 @@ describe('simulateLeagueSeason', () => {
   });
 
   it('favors the stronger scorer between two teams with the same record', () => {
-    // Teams 5 and 6 are 7-6 with one game left, chasing seed 5. Team 7 holds
-    // the points-for seed, so the loser of that chase misses the playoffs.
-    // Team 5 averages far more points and draws the weaker opponent.
+    // Teams 5 and 6 are 7-6 with one game left, holding seeds 5 and 6.
+    // Team 7 is a game back but outscores Team 6 every week, so if it beats
+    // Team 6 it takes the last spot on the tiebreaker. Team 5 averages far
+    // more points and draws the weaker opponent.
     const bubble = computeSeeds([
       makeTeam(1, 12, 1, 1690, 1),
       makeTeam(2, 11, 2, 1600, 2),
@@ -230,8 +248,10 @@ describe('simulateLeagueSeason', () => {
   });
 
   it('keeps the current seeds once the season is over', () => {
-    const finished = randomLeague(createRandom(3), 14);
-    const done = simulateLeagueSeason(finished, [], scoresFor(finished, 14, random), 14, {
+    const unseeded = randomLeague(createRandom(3), 14);
+    const weekly = scoresFor(unseeded, 14, random);
+    const finished = computeSeeds(unseeded, weekly);
+    const done = simulateLeagueSeason(finished, [], weekly, 14, {
       runs: 10,
     });
     finished.forEach((team) => {

@@ -8,6 +8,7 @@ import {
 } from '../api/sleeper';
 import { mergeRostersAndUsersToTeams, computeSeeds } from '../utils/sleeperTransforms';
 import { applyMatchupScoresToBracket } from '../utils/applyMatchupScores';
+import { loadCompletedScores } from '../utils/leagueOdds';
 import type { Team } from '../models/fantasy';
 import type { BracketSlot, BracketSlotId } from '../bracket/types';
 import { BRACKET_TEMPLATE } from '../bracket/template';
@@ -119,9 +120,12 @@ export default function PlayoffsLivePage() {
             getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.finals),
           ]);
 
-        // Build team data with seeds
+        // Build team data with seeds. Equal records go to the weekly
+        // head-to-head, so load the regular-season scores; without them,
+        // points for decide.
         const merged = mergeRostersAndUsersToTeams(rosters, users);
-        const withSeeds = computeSeeds(merged);
+        const weeklyScores = await loadCompletedScores(LEAGUE_ID, merged);
+        const withSeeds = computeSeeds(merged, weeklyScores ?? undefined);
         setTeams(withSeeds);
         const teamsById = new Map<number, Team>();
         withSeeds.forEach((team) => {

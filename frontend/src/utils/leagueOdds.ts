@@ -17,7 +17,7 @@ import {
   type TeamOutlook,
 } from './seasonSimulation';
 import { scheduleCoversRemaining, type ScheduledGame, type SeedBounds } from './seedRanges';
-import { RECORD_SEED_COUNT } from './sleeperTransforms';
+import { breakTies, type TiebreakInputs } from './tiebreakers';
 
 /** Six teams make the Champ Bowl. */
 export const PLAYOFF_TEAMS = 6;
@@ -89,9 +89,9 @@ export async function loadCompletedScores(
 
 /**
  * League seeding (see computeSeeds) over simulated final records: division
- * winners, then the best remaining records through seed 5, then the highest
- * points for among everyone left, then the rest. Standings go by wins, then
- * points for; the current standings rank settles exact ties.
+ * winners, then everyone else, each by wins. Equal wins go to the league
+ * tiebreaker over the completed and simulated weekly scores, then points for;
+ * the current standings rank settles anything still level.
  */
 export function leagueSeedOrder(teams: Team[]): SeedOrder {
   const divisionIds = [
@@ -100,45 +100,40 @@ export function leagueSeedOrder(teams: Team[]): SeedOrder {
   const slotOf = teams.map((team) =>
     team.divisionId === null ? -1 : divisionIds.indexOf(team.divisionId),
   );
-  const baseRank = teams.map((team) => team.rank);
-  const standings = teams.map((_, index) => index);
-  const seeded = new Uint8Array(teams.length);
-  const divisionTaken = new Uint8Array(divisionIds.length);
+  const byCurrentRank = teams
+    .map((_, index) => index)
+    .sort((a, b) => teams[a].rank - teams[b].rank);
 
-  return (order, wins, points) => {
-    standings.sort(
-      (a, b) => wins[b] - wins[a] || points[b] - points[a] || baseRank[a] - baseRank[b],
-    );
-    seeded.fill(0);
-    divisionTaken.fill(0);
-    let next = 0;
-    const take = (index: number) => {
-      order[next] = index;
-      next += 1;
-      seeded[index] = 1;
+  return (order, wins, points, weeklyScores) => {
+    const inputs: TiebreakInputs<number> = {
+      scoresOf: (index) => weeklyScores[index],
+      pointsOf: (index) => points[index],
+    };
+    const byRecord = (indexes: number[]): number[] => {
+      const sorted = [...indexes].sort((a, b) => wins[b] - wins[a]);
+      const ordered: number[] = [];
+      let start = 0;
+      while (start < sorted.length) {
+        let end = start + 1;
+        while (end < sorted.length && wins[sorted[end]] === wins[sorted[start]]) end += 1;
+        ordered.push(
+          ...(end - start > 1 ? breakTies(sorted.slice(start, end), inputs) : [sorted[start]]),
+        );
+        start = end;
+      }
+      return ordered;
     };
 
-    for (const index of standings) {
-      const slot = slotOf[index];
-      if (slot >= 0 && !divisionTaken[slot]) {
-        divisionTaken[slot] = 1;
-        take(index);
-      }
-    }
-    for (const index of standings) {
-      if (next >= RECORD_SEED_COUNT) break;
-      if (!seeded[index]) take(index);
-    }
-    let pointsSeed = -1;
-    for (const index of standings) {
-      if (!seeded[index] && (pointsSeed < 0 || points[index] > points[pointsSeed])) {
-        pointsSeed = index;
-      }
-    }
-    if (pointsSeed >= 0) take(pointsSeed);
-    for (const index of standings) {
-      if (!seeded[index]) take(index);
-    }
+    const winners = divisionIds.map(
+      (_, slot) => byRecord(byCurrentRank.filter((index) => slotOf[index] === slot))[0],
+    );
+    const seeded = [
+      ...byRecord(winners),
+      ...byRecord(byCurrentRank.filter((index) => !winners.includes(index))),
+    ];
+    seeded.forEach((index, position) => {
+      order[position] = index;
+    });
   };
 }
 

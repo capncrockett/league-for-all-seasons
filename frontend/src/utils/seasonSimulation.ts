@@ -22,12 +22,14 @@ export type SimulationGame = { homeTeamId: number; awayTeamId: number };
 
 /**
  * Rearranges `order` (team indexes, in input order) into final seed order
- * given each team's final standings credit and points for.
+ * given each team's final standings credit, points for, and weekly scores
+ * (completed weeks, then simulated ones, in schedule order).
  */
 export type SeedOrder = (
   order: number[],
   winPoints: readonly number[],
   points: readonly number[],
+  weeklyScores: readonly ArrayLike<number>[],
 ) => void;
 
 export type TeamOutlook = {
@@ -178,10 +180,29 @@ export function playOutSeason<G extends SimulationGame>({
   const points = new Array<number>(teamCount);
   const order = teamIds.map((_, index) => index);
 
+  // Each team's weekly scores: its completed weeks, then one slot per
+  // remaining game. Every team plays once a week and the games come in
+  // schedule order, so position w is the same week for every team.
+  const gamesLeft = new Array<number>(teamCount).fill(0);
+  remainingGames.forEach((game) => {
+    const home = teamIndex.get(game.homeTeamId);
+    const away = teamIndex.get(game.awayTeamId);
+    if (home === undefined || away === undefined) return;
+    gamesLeft[home] += 1;
+    gamesLeft[away] += 1;
+  });
+  const weeklyScores = teams.map((team, i) => {
+    const scores = new Float64Array(team.scores.length + gamesLeft[i]);
+    scores.set(team.scores);
+    return scores;
+  });
+  const nextWeek = new Array<number>(teamCount);
+
   for (let run = 0; run < runs; run += 1) {
     for (let i = 0; i < teamCount; i += 1) {
       winPoints[i] = teams[i].winPoints;
       points[i] = teams[i].pointsFor;
+      nextWeek[i] = teams[i].scores.length;
     }
 
     remainingGames.forEach((game) => {
@@ -194,12 +215,16 @@ export function playOutSeason<G extends SimulationGame>({
       const awayScore = Math.max(0, awayModel.mean + awayModel.sd * normal());
       points[home] += homeScore;
       points[away] += awayScore;
+      weeklyScores[home][nextWeek[home]] = homeScore;
+      weeklyScores[away][nextWeek[away]] = awayScore;
+      nextWeek[home] += 1;
+      nextWeek[away] += 1;
       const homeWon = homeScore >= awayScore;
       winPoints[homeWon ? home : away] += 1;
       homeWins[run * remainingGames.length + game.index] = homeWon ? 1 : 0;
     });
 
-    seedOrder(order, winPoints, points);
+    seedOrder(order, winPoints, points, weeklyScores);
     order.forEach((teamIdx, position) => {
       finalSeeds[run * teamCount + teamIdx] = position + 1;
       seedCounts[teamIdx][position] += 1;
