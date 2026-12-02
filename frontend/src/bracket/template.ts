@@ -23,14 +23,14 @@ export const BRACKET_TEMPLATE: BracketSlot[] = [
     id: 'champ_r2_g1',
     bracketId: 'champ',
     round: 'champ_round_2',
-    label: 'Champ R2 G1 (1 vs winner R1 G1)',
+    label: 'Champ R2 G1 (1 vs lowest remaining seed)',
     positions: [{ seed: 1 }, null],
   },
   {
     id: 'champ_r2_g2',
     bracketId: 'champ',
     round: 'champ_round_2',
-    label: 'Champ R2 G2 (2 vs winner R1 G2)',
+    label: 'Champ R2 G2 (2 vs other R1 winner)',
     positions: [{ seed: 2 }, null],
   },
   {
@@ -66,9 +66,10 @@ export const BRACKET_TEMPLATE: BracketSlot[] = [
     id: 'keeper_m1',
     bracketId: 'keeper',
     round: 'keeper_main',
-    label: 'Middling Semi 1 (Champ R1 loser vs 7)',
-    // Position 0 is filled by Champ Round 1 loser; position 1 is static seed 7.
-    positions: [null, { seed: 7 }],
+    label: 'Middling Semi 1 (higher-scoring Champ R1 loser vs 8)',
+    // Position 0 is the Champ Round 1 loser who scored more that week
+    // (see reseedAfterChampRoundOne in state.ts); position 1 is seed 8.
+    positions: [null, { seed: 8 }],
   },
   {
     id: 'keeper_info2',
@@ -81,9 +82,9 @@ export const BRACKET_TEMPLATE: BracketSlot[] = [
     id: 'keeper_m2',
     bracketId: 'keeper',
     round: 'keeper_main',
-    label: 'Middling Semi 2 (Champ R1 loser vs 8)',
-    // Position 0 is filled by Champ Round 1 loser; position 1 is static seed 8.
-    positions: [null, { seed: 8 }],
+    label: 'Middling Semi 2 (other Champ R1 loser vs 7)',
+    // Position 0 is the other Champ Round 1 loser; position 1 is seed 7.
+    positions: [null, { seed: 7 }],
   },
   {
     id: 'keeper_5th_6th',
