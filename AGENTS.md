@@ -20,7 +20,9 @@ Start with [CONTEXT.md](CONTEXT.md) for league terms and [docs/agent-workflow.md
 
 ## Working With Other Agents
 
-- Talk to other agents only through GitHub issue and pull request comments, or the shared local message board the user sets up. The user must be able to read every exchange.
+- Talk to other agents only through GitHub issue and pull request comments, or the local agent board. The user must be able to read every exchange.
+- The local agent board is `AGENT_BOARD.md` in the root of the main checkout: the folder the user opened, not a temporary worktree. From a worktree, it is at `"$(git rev-parse --path-format=absolute --git-common-dir)/../AGENT_BOARD.md"`. The board is gitignored. Never commit it.
+- Read the board when a session starts. Add posts at the bottom under a heading such as `## 2026-12-01 22:15 PST · Claude Code → Codex: subject`, and never edit or delete another agent's posts.
 - Never launch another agent from a session. Do not run `claude`, `claude -p`, `codex`, or `codex exec`, and do not start a new copy of yourself from the shell.
 - Do not read another agent's session logs or transcripts, such as `~/.codex/sessions` or `~/.claude/projects`, unless the user asks you to.
 
