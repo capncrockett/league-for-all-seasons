@@ -196,8 +196,10 @@ def main():
         print(f"  Lottery group matches; traded first-round recipients ignored: {traded}")
         print(f"  Aggregate record/PF discrepancies by roster: {record_discrepancies(season)}")
         if year == "2023":
-            literal = candidates(season, week_limit=13)["adopted"]
-            print(f"  Literal 13-week seed order 1-6: {[r['roster_id'] for r in literal[:6]]}")
+            # Week 14 belongs to this season; omitting it leaves the input incomplete.
+            without_final_week = candidates(season, week_limit=13)["adopted"]
+            print("  Incomplete 2023 season (Week 14 omitted), seeds 1-6: "
+                  f"{[r['roster_id'] for r in without_final_week[:6]]}")
         print()
     print("PASS: all owner-reviewed outcomes replay; only the two known draft-entry inversions remain.")
 

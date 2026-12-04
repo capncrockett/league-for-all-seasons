@@ -18,7 +18,7 @@ Platform brackets are observations, not the authority for LFAS placement: platfo
 - Break equal records by comparing the tied teams' scores **in every regular-season week**, even when they were not scheduled against each other. The team with more higher-scoring weeks ranks first. This is not ordinary scheduled head-to-head.
 - For three tied teams, compare the two with the lowest total points first, then compare that winner with the highest-scoring team. Total points settle an equal weekly comparison.
 - After selecting the highest-ranked team, apply the procedure again to those left. The adopted implementation extends the low-to-high-points ladder to larger groups.
-- Use all regular-season weeks: fourteen now. A literal thirteen-week comparison changes the 2023 cutoff and is not the adopted rule.
+- Use the whole regular season: thirteen weeks through 2020, fourteen since 2021. The tiebreak rule stayed the same when the schedule expanded.
 - Apply the tiebreak within the group competing for the same result: a division title, the ordering of division winners, or the remaining seeds. A completely unresolved equality can retain a stable display order; no archived replay needs that final technical fallback.
 
 ### Champ Bowl
@@ -37,7 +37,7 @@ Both score-based seeding and the previously inferred original-seed rule happen t
 
 Keep the current schedule: original seeds 9-12 do not play a meaningful Toilet game in Week 15. Week 16 is 9 vs 12 and 10 vs 11. Week 17 winners play for ninth/tenth, and losers for eleventh/twelfth. Their finish determines priority in the draft lottery, not a guaranteed draft pick. Current ticket counts remain **15/8/5/3** pending the commissioners' decision. The proposed bonus entry is not part of the active rule set yet.
 
-The NFL now has an **18-week regular season**. LFAS uses fourteen regular-season weeks and playoffs in Weeks 15-17; NFL Week 18 is outside this playoff bracket. Older league records describe thirteen fantasy regular-season weeks and earlier playoff dates. The Toilet schedule also changed which two playoff weeks it uses, so a blanket one-week shift is insufficient.
+In 2021, when the NFL expanded to an **18-week regular season**, LFAS extended its regular season from thirteen to fourteen weeks and moved the playoffs from Weeks 14-16 to Weeks 15-17. The 2018 constitution still shows the earlier calendar. NFL Week 18 is outside this playoff bracket. The Toilet Bowl now uses the last two playoff weeks rather than the first two described in the older rules.
 
 ## Decisions still with the commissioners
 
@@ -62,7 +62,7 @@ The archived adopted seed orders are below. Every ID is a numeric public roster 
 | 2024   | 1076231811723808768 | 10, 2, 8, 5, 1, 9, 6, 7  | 8, 5, 6, 7               |
 | 2025   | 1225292474453336064 | 10, 9, 6, 8, 5, 2, 1, 12 | 8, 2, 1, 12              |
 
-The season-comparison tiebreak gives the same seeds 1-8 as the old PF comparator in these examples, but that does **not** make PF the rule. In 2023 it changes the order of the last two Toilet seeds. It also demonstrates why the week count matters: roster 5 versus roster 12 is 7-6 through Week 13 but 7-7 through Week 14. Total points then select roster 12, which changes the three-team ladder's outcome. The thirteen-week cutoff produces seeds 1-6 of `1, 7, 6, 2, 5, 10`; the adopted fourteen-week cutoff produces `1, 7, 6, 2, 10, 12`.
+The season-comparison tiebreak gives the same seeds 1-8 as the old PF comparator in these examples, but that does **not** make PF the rule. In 2023 it changes the order of the last two Toilet seeds. Week 14 is part of that season and must count: roster 5 versus roster 12 is 7-6 through Week 13 but finishes 7-7, so total points select roster 12 and change the three-team ladder's outcome. Omitting the final regular-season week would produce seeds 1-6 of `1, 7, 6, 2, 5, 10`; the full season produces `1, 7, 6, 2, 10, 12`. This is a check for incomplete input, not a choice between different tiebreak rules.
 
 | Season | Champ finish, first to fourth | Middling finish, fifth to eighth | Reviewed Toilet finish, ninth to twelfth |
 | ------ | ----------------------------- | -------------------------------- | ---------------------------------------- |
