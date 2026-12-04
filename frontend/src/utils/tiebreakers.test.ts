@@ -61,9 +61,9 @@ describe('breakTies', () => {
     });
     expect(ids(breakTies(tied, inputs))).toEqual([10, 12, 5]);
 
-    // The constitution was written for 13 weeks. Counting only those would
-    // have put Volk Smash in the playoffs, which is not what happened.
-    const thirteenWeeks = tied.map((entry) => ({ ...entry, scores: entry.scores.slice(0, 13) }));
-    expect(ids(breakTies(thirteenWeeks, inputs))[0]).toBe(5);
+    // The whole regular season counts, and Week 14 decides this one: without
+    // it Volk Smash would come out on top.
+    const withoutWeek14 = tied.map((entry) => ({ ...entry, scores: entry.scores.slice(0, 13) }));
+    expect(ids(breakTies(withoutWeek14, inputs))[0]).toBe(5);
   });
 });
