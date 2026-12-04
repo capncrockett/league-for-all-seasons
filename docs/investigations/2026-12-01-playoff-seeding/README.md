@@ -92,4 +92,4 @@ python3 docs/investigations/2026-12-01-playoff-seeding/audit_seeding.py
 
 It imports no application code, accesses no network or private files, and writes no files. It checks the full-season tiebreak, current Middling policy, higher-seed playoff tie handling, reviewed placements, original draft slots, known manual-entry exceptions and aggregate-score discrepancies.
 
-Implementation work is coordinated through issue #65 and the local board. The code fix remains Claude's turn after this docs checkpoint; these docs describe the agreed target. Keep the construction notices until the implementation and its review are complete.
+The implementation and this audit are reviewed together in [PR #68](https://github.com/capncrockett/league-for-all-seasons/pull/68). Pending commissioner decisions are tracked in [issue #67](https://github.com/capncrockett/league-for-all-seasons/issues/67). The construction notices remain until those decisions are settled.

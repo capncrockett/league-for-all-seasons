@@ -47,7 +47,7 @@ Releases use semantic versioning: the root `package.json` version is the release
 
 ## Playoff rules
 
-The [owner-reviewed rules audit](docs/investigations/2026-12-01-playoff-seeding/README.md) records the agreed target and pending commissioner decisions. The implementation is being corrected on the playoff branch; construction notices stay through review. Owner-supplied league records are not published.
+The [owner-reviewed rules audit](docs/investigations/2026-12-01-playoff-seeding/README.md) records the agreed target and pending commissioner decisions. The rules below describe current behavior. Construction notices remain while the commissioners resolve [issue #67](https://github.com/capncrockett/league-for-all-seasons/issues/67). Owner-supplied league records are not published.
 
 - LFAS has 14 regular-season weeks and playoffs in Weeks 15-17. The NFL's 18th regular-season week is outside this bracket.
 - Current practice gives seeds 1-3 to division winners and seeds 4-12 to the remaining records. There is no PF-only sixth seed. Division priority remains in place while the commissioners review the older record-only rule.

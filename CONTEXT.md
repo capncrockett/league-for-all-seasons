@@ -4,7 +4,7 @@ League For All Seasons (LFAS) is the companion site for a 12-team Sleeper dynast
 
 ## Language
 
-The [owner-reviewed playoff-rules audit](docs/investigations/2026-12-01-playoff-seeding/README.md) defines the agreed target and the questions still with the commissioners. Owner-supplied league records are not published. The implementation is being updated to match these decisions.
+The [owner-reviewed playoff-rules audit](docs/investigations/2026-12-01-playoff-seeding/README.md) defines the agreed target and the questions still with the commissioners. Owner-supplied league records are not published. These terms describe the implemented rules; pending commissioner decisions are tracked in [issue #67](https://github.com/capncrockett/league-for-all-seasons/issues/67).
 
 **League For All Seasons (LFAS)**:
 Both the league and this site. Say "the site" when you mean the app.
