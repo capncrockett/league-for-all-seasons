@@ -1,5 +1,7 @@
 # Playoff and bye odds: independent check (2026-11-28)
 
+> Scope correction: this checked calculation agreement under the then-assumed PF-only sixth berth and PF tiebreak. The [owner-reviewed rules audit](../2026-12-01-playoff-seeding/README.md) rejects that berth and adopts the full-regular-season score-comparison tiebreak. Simulation agreement did not validate the league rules.
+
 How the Playoffs and Bye columns on Standings (#16) were checked against live data. The approach follows the playoff-odds investigation in grundle-ball (its `docs/investigations/`, dated 2026-11-27).
 
 ## What the app computes

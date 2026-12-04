@@ -13,19 +13,17 @@ export const ROUTING_RULES: BracketRoutingRule[] = [
   // CHAMP BOWL
   //
 
-  // Round 1 -> Round 2 + Middling bracket (dynasty)
+  // Round 1 -> Round 2 + Middling bracket. These place each team first; once
+  // both games are decided, state.ts reseeds the Champ semis (seed 1 plays
+  // the lowest seed left) and the Middling semis (by Round 1 score).
   {
     fromSlotId: 'champ_r1_g1',
-    // Winner plays in Champ R2 G1 (vs seed 1) as the bottom slot
     winnerGoesTo: { slotId: 'champ_r2_g1', positionIndex: 1 },
-    // Loser drops into Middling Semi 1 (vs seed 7)
     loserGoesTo: { slotId: 'keeper_m1', positionIndex: 0 },
   },
   {
     fromSlotId: 'champ_r1_g2',
-    // Winner plays in Champ R2 G2 (vs seed 2) as the bottom slot
     winnerGoesTo: { slotId: 'champ_r2_g2', positionIndex: 1 },
-    // Loser drops into Middling Semi 2 (vs seed 8)
     loserGoesTo: { slotId: 'keeper_m2', positionIndex: 0 },
   },
 

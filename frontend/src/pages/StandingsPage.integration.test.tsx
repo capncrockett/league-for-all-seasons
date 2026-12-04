@@ -393,8 +393,9 @@ describe('StandingsPage', () => {
       try {
         const { row, cell } = await findBestWorstCell('5 Fingers 2 Ur Face');
         expect(matchupsSpy).toHaveBeenCalledWith(LEAGUE_ID, 14);
-        expect(cell).toHaveTextContent('3-7');
-        expect(within(row).queryByTitle('Clinched Playoffs')).not.toBeInTheDocument();
+        // Without pairings both 7-6 teams could pass it, but 6th still makes the playoffs.
+        expect(cell).toHaveTextContent('3-6');
+        expect(within(row).getByTitle('Clinched Playoffs')).toBeInTheDocument();
 
         await act(async () => {
           resolveSchedule(finalWeekMatchups);
@@ -479,25 +480,24 @@ describe('StandingsPage', () => {
         'Toilet seeds 9-12',
       ]);
 
-      // 1-12 with a week left: every simulation lands in seeds 9-12. The
-      // points-for seed keeps 6 within its B-W range while games remain, so
-      // neither bowl is settled and the odds stop short of 0% and 100%.
+      // 1-12 with a week left: it can finish no better than 11th, so its
+      // B-W range settles the Toilet Bowl and the odds show 100% and 0%.
       const lastPlace = within(await outlookCell('Team Twelve')).getByRole('button');
-      expect(lastPlace).toHaveAccessibleName(/Middling <1%, Toilet >99%\./);
+      expect(lastPlace).toHaveAccessibleName(/Middling 0%, Toilet 100%\. Playoffs 0%\./);
       // Only the Toilet share is drawn; the rest round to 0%.
       expect(
         [...lastPlace.querySelectorAll('[data-segment]')].map((segment) =>
           segment.getAttribute('data-segment'),
         ),
       ).toEqual(['toilet']);
-      expect(lastPlace).toHaveTextContent('>99%');
+      expect(lastPlace).toHaveTextContent('100%');
 
       expect(lastPlace).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(lastPlace);
       expect(lastPlace).toHaveAttribute('aria-expanded', 'true');
       const numbers = within(await outlookCell('Team Twelve'));
-      expect(numbers.getByText('Toilet >99%')).toBeVisible();
-      expect(numbers.getByText('Playoffs <1%')).toBeVisible();
+      expect(numbers.getByText('Toilet 100%')).toBeVisible();
+      expect(numbers.getByText('Playoffs 0%')).toBeVisible();
     });
 
     it('says odds are loading until scores and the schedule arrive', async () => {
@@ -554,9 +554,9 @@ describe('StandingsPage', () => {
       render(<StandingsPage />);
 
       const { row, cell } = await findBestWorstCell('5 Fingers 2 Ur Face');
-      // Without pairings, both 7-6 teams could win, so the playoff spot is not clinched.
-      expect(cell).toHaveTextContent('3-7');
-      expect(within(row).queryByTitle('Clinched Playoffs')).not.toBeInTheDocument();
+      // Without pairings, both 7-6 teams could pass it, but 6th still makes the playoffs.
+      expect(cell).toHaveTextContent('3-6');
+      expect(within(row).getByTitle('Clinched Playoffs')).toBeInTheDocument();
     });
   });
 

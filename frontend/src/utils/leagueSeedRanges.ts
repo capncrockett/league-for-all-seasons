@@ -6,7 +6,7 @@
 
 import { getLeagueMatchupsForWeek, type SleeperLeague } from '../api/sleeper';
 import type { Team } from '../models/fantasy';
-import { RECORD_SEED_COUNT, scheduledGamesFromMatchups } from './sleeperTransforms';
+import { scheduledGamesFromMatchups } from './sleeperTransforms';
 import {
   computeScheduleFreeSeedRanges,
   computeSeedRanges,
@@ -16,7 +16,7 @@ import {
   type SeedingRule,
 } from './seedRanges';
 
-const LEAGUE_SEEDING: SeedingRule = { kind: 'divisions', recordSeeds: RECORD_SEED_COUNT };
+const LEAGUE_SEEDING: SeedingRule = { kind: 'divisions' };
 
 export const gamesPlayed = (team: Team): number =>
   team.record.wins + team.record.losses + team.record.ties;

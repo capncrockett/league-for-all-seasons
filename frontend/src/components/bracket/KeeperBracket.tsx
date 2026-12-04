@@ -33,13 +33,17 @@ const KEEPER_COLUMNS: BracketLayoutColumn[] = [
         id: 'keeper_round1_matchup1',
         slotId: null,
         ghostContentClassName: 'flex h-full w-full flex-col divide-y divide-base-300',
-        ghostContent: <>{renderKeeperInfoRow('Seeds: Middling Semi 1 (Champ L 3/6 vs 7) →')}</>,
+        ghostContent: (
+          <>{renderKeeperInfoRow('Semi 1: higher-scoring Champ R1 loser vs Seed\u00a08\u00a0→')}</>
+        ),
       },
       {
         id: 'keeper_round1_matchup2',
         slotId: null,
         ghostContentClassName: 'flex h-full w-full flex-col divide-y divide-base-300',
-        ghostContent: <>{renderKeeperInfoRow('Seeds: Middling Semi 2 (Champ L 4/5 vs 8) →')}</>,
+        ghostContent: (
+          <>{renderKeeperInfoRow('Semi 2: other Champ R1 loser vs Seed\u00a07\u00a0→')}</>
+        ),
       },
       {
         id: 'keeper_round1_spacer',

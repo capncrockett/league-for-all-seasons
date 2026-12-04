@@ -4,6 +4,8 @@ League For All Seasons (LFAS) is the companion site for a 12-team Sleeper dynast
 
 ## Language
 
+The [owner-reviewed playoff-rules audit](docs/investigations/2026-12-01-playoff-seeding/README.md) defines the agreed target and the questions still with the commissioners. Owner-supplied league records are not published. The implementation is being updated to match these decisions.
+
 **League For All Seasons (LFAS)**:
 Both the league and this site. Say "the site" when you mean the app.
 _Avoid_: Keeper Bowl Playoffs, Grundle (names from the grundle-ball repo this site was split from)
@@ -17,7 +19,7 @@ The person running a Team in Sleeper, shown by their Sleeper display name.
 _Avoid_: Owner in new copy (older code uses `owner`)
 
 **Season**:
-One NFL year of the league: a 14-week regular season, then playoff Weeks 15-17.
+One NFL year of the league: a 14-week fantasy regular season, then playoff Weeks 15-17. The NFL now has 18 regular-season weeks; Week 18 is outside this playoff bracket.
 
 **Season chain**:
 Sleeper creates a new league record, with a new league ID, for every dynasty season, and links each one to the last through `previous_league_id`. The site points at the current season's ID, which changes every year.
@@ -30,13 +32,16 @@ One of three 4-team groups Sleeper assigns. A division's best record wins it.
 A Team's place in the final regular-season order, 1-12. It decides which bowl the Team plays in.
 
 **Division-winner seeds**:
-Seeds 1-3 go to the three division winners, ordered by record, even if a non-winner has a better record.
+Current practice gives seeds 1-3 to the three division winners, ordered by record and the season-comparison tiebreak, even if a non-winner has a better record. The commissioners are reviewing the older record-only seeding rule.
 
 **Record seeds**:
-Seeds 4-5 go to the best remaining records.
+Seeds 4-12 go to the remaining teams by record. The first three of those are the record qualifiers in the Champ Bowl. There is no separate points-for berth.
 
-**Points-for seed**:
-Seed 6 goes to the highest season points-for among everyone not already seeded, regardless of record. Shown with a `6` badge.
+**Season-comparison tiebreak**:
+Compare tied teams' scores in every regular-season week, even when they were not actual opponents. More higher-scoring weeks wins; total points break a level comparison. For a larger tied group, start with the lowest-scoring pair and compare each winner with the next-highest scorer. Select the top team, then repeat for the rest. All 14 regular-season weeks count now.
+
+**Playoff score tie**:
+The higher seed advances.
 
 **Bye**:
 Seeds 1-2 skip Champ Bowl Round 1.
@@ -52,13 +57,13 @@ The share of simulated finishes where a Team lands in seeds 1-6 (playoffs) or 1-
 Seeds 1-6. The title bracket. Its finishers draft 1.09-1.12 in the next rookie draft.
 
 **Middling Bowl**:
-Seeds 7-8 plus the Champ Bowl Round 1 losers. Its finishers draft 1.05-1.08.
+Seeds 7-8 plus the Champ Bowl Round 1 losers. Rank those two losers by Round 1 score as fresh Middling seeds 1-2. Original seeds 7 and 8 stay Middling 3 and 4 until the commissioners rule on their Week 15 scores. Fresh 1 plays 4 and 2 plays 3. Its finishers draft 1.05-1.08; winning earns the earlier pick.
 
 **Toilet Bowl**:
 Seeds 9-12. It plays for lottery tickets instead of a title.
 
 **Lottery tickets**:
-Finishing 9th, 10th, 11th, or 12th earns 15, 8, 5, or 3 tickets in the lottery for picks 1.01-1.04.
+Current practice gives 15, 8, 5, or 3 tickets for finishing 9th, 10th, 11th, or 12th. The commissioners are reviewing the older alternative weights and a possible final-week bonus entry. Until then, the current counts stay in effect and no bonus is included.
 
 **Rookie draft**:
 The annual dynasty draft of incoming rookies. Each season's Sleeper league record points to its draft. Picks can be traded.

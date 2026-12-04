@@ -9,7 +9,7 @@ import {
 } from './seedRanges';
 
 const RECORD: SeedingRule = { kind: 'record' };
-const DIVISIONS: SeedingRule = { kind: 'divisions', recordSeeds: 5 };
+const DIVISIONS: SeedingRule = { kind: 'divisions' };
 
 const teamsFrom = (wins: number[], divisions: (number | null)[] = []): SeedRangeTeam[] =>
   wins.map((w, i) => ({ id: i + 1, wins: w, ties: 0, divisionId: divisions[i] ?? null }));
@@ -87,7 +87,9 @@ describe('computeSeedRanges with division seeding', () => {
     expect(ranges.get(2)?.worst).toBe(5);
   });
 
-  it('lets a team outside the record seeds take the points-for seed in its best case', () => {
+  it('gives no playoff seed for points alone', () => {
+    // Team 12 can only tie Team 11 at 2 wins, so even its best case is
+    // behind the three division winners and seven better records.
     const teams = teamsFrom([12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1], divisions);
     const schedule = games([
       [1, 2],
@@ -100,7 +102,7 @@ describe('computeSeedRanges with division seeding', () => {
 
     const ranges = computeSeedRanges(teams, schedule, DIVISIONS);
 
-    expect(ranges.get(12)).toEqual({ best: 6, worst: 12 });
+    expect(ranges.get(12)).toEqual({ best: 11, worst: 12 });
   });
 });
 
@@ -226,22 +228,12 @@ describe('agreement with brute force on small random leagues', () => {
       .map((_, i) => i)
       .sort((a, b) => units[b] - units[a] || pointsFor[b] - pointsFor[a]);
     if (rule.kind === 'record') return order;
-    const seeded: number[] = [];
     const divisionIds = [...new Set(divisions.filter((id) => id !== null))];
     const winners = divisionIds
       .map((id) => order.find((i) => divisions[i] === id))
       .filter((i): i is number => i !== undefined)
       .sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    seeded.push(...winners);
-    for (const i of order) {
-      if (seeded.length >= rule.recordSeeds) break;
-      if (!seeded.includes(i)) seeded.push(i);
-    }
-    const rest = order.filter((i) => !seeded.includes(i));
-    if (rest.length) {
-      seeded.push(rest.reduce((best, i) => (pointsFor[i] > pointsFor[best] ? i : best), rest[0]));
-    }
-    return [...seeded, ...order.filter((i) => !seeded.includes(i))];
+    return [...winners, ...order.filter((i) => !winners.includes(i))];
   };
 
   const bruteForce = (teams: SeedRangeTeam[], pairs: [number, number][], rule: SeedingRule) => {
@@ -291,14 +283,14 @@ describe('agreement with brute force on small random leagues', () => {
       label: 'two divisions',
       size: 5,
       weeks: 3,
-      rule: { kind: 'divisions', recordSeeds: 3 },
+      rule: DIVISIONS,
       divisions: 2,
     },
     {
       label: 'three divisions',
       size: 6,
       weeks: 2,
-      rule: { kind: 'divisions', recordSeeds: 4 },
+      rule: DIVISIONS,
       divisions: 3,
     },
   ];

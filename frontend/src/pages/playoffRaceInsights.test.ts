@@ -20,7 +20,6 @@ describe('computePlayoffRaceInsights', () => {
     expect(insights.bubbleRace?.cutoff.teamName).toBe('5 Fingers 2 Ur Face');
     expect(insights.bubbleRace?.challenger.teamName).toBe('Inappropriate touchdowns');
     expect(insights.bubbleRace?.gamesBack).toBeCloseTo(1);
-    expect(insights.bubbleRace?.pfGap).toBeCloseTo(74.5);
 
     expect(insights.byeRace?.holder.teamName).toBe('The Dudes From Cocoon');
     expect(insights.byeRace?.challenger.teamName).toBe('Glaurung & Foes');
