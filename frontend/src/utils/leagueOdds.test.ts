@@ -261,6 +261,27 @@ describe('simulateLeagueSeason', () => {
     });
   });
 
+  it('ranks a tied game above a loss, as computeSeeds does', () => {
+    // Same division, season over. Team 1 is 7-6-1 and Team 2 is 7-7, even
+    // though Team 2 outscored Team 1 every week.
+    const weekly = new Map([
+      [1, Array<number>(14).fill(100)],
+      [2, Array<number>(14).fill(110)],
+    ]);
+    const finished = computeSeeds(
+      [
+        { ...makeTeam(1, 7, 6, 1400, 1), record: { wins: 7, losses: 6, ties: 1 } },
+        makeTeam(2, 7, 7, 1540, 1),
+      ],
+      weekly,
+    );
+    expect(finished.map((team) => team.sleeperRosterId)).toEqual([1, 2]);
+
+    const done = simulateLeagueSeason(finished, [], weekly, 14, { runs: 1 });
+    expect(done.outlooks.get(1)?.mostLikelySeed).toBe(1);
+    expect(done.outlooks.get(2)?.mostLikelySeed).toBe(2);
+  });
+
   it.each([
     ['the schedule is unavailable', null, scores],
     ['a remaining game is missing', remaining.slice(1), scores],
@@ -344,6 +365,30 @@ describe('loadCompletedScores', () => {
     expect(spy.mock.calls.map(([, week]) => week)).toEqual([1, 2]);
     expect(scores?.get(1)).toEqual([100, 95]);
     expect(scores?.get(2)).toEqual([115.5, 105]);
+  });
+
+  it('returns null when a team is missing a week, rather than shifting its later weeks', async () => {
+    // Both 2-1. With every week, Team 1 outscored Team 2 in two of three.
+    // Without Team 2's Week 2 row, its Week 3 score would line up against
+    // Team 1's Week 2 and flip the tiebreaker.
+    jest
+      .spyOn(sleeperApi, 'getLeagueMatchupsForWeek')
+      .mockImplementation((_, week) =>
+        Promise.resolve(
+          [[row(1, 1, 1), row(2, 1, 2)], [row(1, 1, 20)], [row(1, 1, 1000), row(2, 1, 900)]][
+            week - 1
+          ],
+        ),
+      );
+    const tied = [makeTeam(1, 2, 1, 1021, 1), makeTeam(2, 2, 1, 912, 1)];
+
+    const scores = await loadCompletedScores('league', tied);
+
+    expect(scores).toBeNull();
+    // Without weekly scores, points for decide, and Team 1 still ranks first.
+    expect(computeSeeds(tied, scores ?? undefined).map((team) => team.sleeperRosterId)).toEqual([
+      1, 2,
+    ]);
   });
 
   it('returns null when Sleeper fails', async () => {
