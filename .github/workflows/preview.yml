@@ -1,0 +1,86 @@
+name: Preview
+
+# Vercel reports each deployment to GitHub with its URL. Once a release branch's
+# build deploys, run the browser tests against it. This is the same build staging
+# shows; the Test workflow's browser job only tests a copy it starts itself.
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.deployment.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # A job of its own, so preview-e2e shows as skipped, not passed, for any
+  # deployment it doesn't test.
+  source:
+    name: preview-source
+    if: >
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'Preview' &&
+      github.event.deployment.creator.login == 'vercel[bot]' &&
+      github.event.deployment_status.creator.login == 'vercel[bot]'
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      # The tests run with the bypass secret. So only send it to this project's own
+      # deployment address, and only run code that is the head of a release branch
+      # in this repository, never a fork's commit.
+      - name: Check whether the deployment is a release branch here
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.event.deployment.sha }}
+          URL: ${{ github.event.deployment_status.environment_url }}
+        run: |
+          if ! [[ "$URL" =~ ^https://league-for-all-seasons-[a-z0-9]+-capncrocketts-projects\.vercel\.app/?$ ]]; then
+            echo "::error::Not a deployment address of this Vercel project: $URL"
+            exit 1
+          fi
+          branches=$(gh api "repos/$REPOSITORY/commits/$SHA/branches-where-head" --jq '.[].name')
+          if release=$(grep -m1 '^release/' <<< "$branches"); then
+            echo "Testing $URL for $release at $SHA"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$SHA is not the head of a release branch, so its preview is not tested."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  preview-e2e:
+    needs: source
+    if: needs.source.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the deployed commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.deployment.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: '0'
+        run: npx playwright install --with-deps chromium webkit
+        working-directory: frontend
+
+      - name: Run Playwright against the preview
+        env:
+          CI: '1'
+          E2E_BASE_URL: ${{ github.event.deployment_status.environment_url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: npm run test:e2e -w frontend

@@ -56,8 +56,11 @@ export async function getESPNScoreboard(
   return (await response.json()) as ESPNScoreboard;
 }
 
+/** The teams ESPN abbreviates differently from Sleeper, which supplies the players. */
+const SLEEPER_ABBREVIATIONS = new Map([['WSH', 'WAS']]);
+
 /**
- * Builds a map of NFL team abbreviation to game completion status
+ * Builds a map of NFL team abbreviation, as Sleeper writes it, to game completion status
  * @param scoreboard - ESPN scoreboard data
  * @returns Map of team abbreviation to whether their game is complete
  */
@@ -70,7 +73,7 @@ export function buildTeamGameStatusMap(scoreboard: ESPNScoreboard): Map<string, 
 
       for (const competitor of competition.competitors) {
         const teamAbbr = competitor.team.abbreviation;
-        teamStatusMap.set(teamAbbr, isComplete);
+        teamStatusMap.set(SLEEPER_ABBREVIATIONS.get(teamAbbr) ?? teamAbbr, isComplete);
       }
     }
   }
