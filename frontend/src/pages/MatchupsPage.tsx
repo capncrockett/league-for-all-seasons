@@ -7,7 +7,6 @@ import {
   getLeagueMatchupsForWeek,
   getNFLState,
   getAllPlayers,
-  type SleeperMatchup,
   type SleeperPlayer,
 } from '../api/sleeper';
 import { getESPNScoreboard, buildTeamGameStatusMap } from '../api/espn';
@@ -18,9 +17,15 @@ import {
   mapNFLStateToSeasonState,
   computeSeeds,
 } from '../utils/sleeperTransforms';
-import type { Team, LiveMatchData, SeasonState } from '../models/fantasy';
+import type { Team, LiveMatchData, SeasonState, WeekRow } from '../models/fantasy';
 import { MatchupCard, type CompletionStatus } from '../components/matchups/MatchupCard';
-import { leagueRoundOneRows, roundOneOffReason } from '../bracket/roundOneMatchups';
+import { buildLiveBracket, currentPlayoffWeek } from '../bracket/liveBracket';
+import {
+  knownGames,
+  playoffRoundFor,
+  roundOneOffReason,
+  rowsForGames,
+} from '../bracket/playoffMatchups';
 import { loadCompletedScores } from '../utils/leagueOdds';
 import { regularSeasonFinal } from '../utils/playoffStart';
 import { LEAGUE_ID, PLAYOFF_WEEKS, REGULAR_SEASON_WEEKS } from '../config/league';
@@ -30,36 +35,69 @@ const MAX_WEEK = 18;
 
 interface WeekData {
   teams: Team[];
-  /** Empty until the week's pairings are known. */
-  rows: SleeperMatchup[];
-  /** The week's games go by seed, and some regular-season results are missing. */
-  seedsPending?: boolean;
+  /** Empty until the week's games are known. */
+  rows: WeekRow[];
+  /** What some or all of the week's games are waiting for. */
+  pendingNote?: string;
 }
 
-async function fetchWeek(week: number): Promise<WeekData> {
+/**
+ * Regular-season games come from Sleeper. Playoff games come from the league's
+ * own bracket, because Sleeper's playoff pairings don't follow league rules.
+ */
+async function fetchWeek(week: number, season: SeasonState): Promise<WeekData> {
   const [users, rosters, matchups] = await Promise.all([
     getLeagueUsers(LEAGUE_ID),
     getLeagueRosters(LEAGUE_ID),
     getLeagueMatchupsForWeek(LEAGUE_ID, week),
   ]);
   const teams = mergeRostersAndUsersToTeams(rosters, users);
-  if (week === PLAYOFF_WEEKS.round1 && !regularSeasonFinal(rosters)) {
-    return { teams, rows: [], seedsPending: true };
-  }
-  // Until Sleeper posts a week's pairings, every row has a null matchup id.
-  if (matchups.every((m) => m.matchup_id === null)) return { teams, rows: [] };
-  if (week !== PLAYOFF_WEEKS.round1) return { teams, rows: matchups };
 
-  // The league sets Week 15's games by seed, so seed the teams as Live does.
-  const weeklyScores = await loadCompletedScores(LEAGUE_ID, teams);
+  const round = playoffRoundFor(week);
+  if (round === null) {
+    // Until Sleeper posts a week's pairings, every row has a null matchup id.
+    const posted = matchups.some((m) => m.matchup_id !== null);
+    return { teams, rows: posted ? matchups : [] };
+  }
+  if (!regularSeasonFinal(rosters)) {
+    return {
+      teams,
+      rows: [],
+      pendingNote: `This week's games are set once every team's Week ${REGULAR_SEASON_WEEKS.toString()} result is in.`,
+    };
+  }
+
+  // Earlier rounds' scores decide who plays in this one.
+  const [weeklyScores, round1, round2] = await Promise.all([
+    loadCompletedScores(LEAGUE_ID, teams),
+    week > PLAYOFF_WEEKS.round1 ? getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.round1) : [],
+    week > PLAYOFF_WEEKS.round2 ? getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.round2) : [],
+  ]);
   const seeded = computeSeeds(teams, weeklyScores ?? undefined);
-  return { teams: seeded, rows: leagueRoundOneRows(matchups, seeded) };
+  const slots = buildLiveBracket(
+    seeded,
+    { round1, round2, finals: [] },
+    currentPlayoffWeek(season.seasonType, season.displayWeek),
+  );
+  const games = knownGames(slots, round);
+  const rows = rowsForGames(matchups, games, seeded);
+  // In Week 15 the teams without a game really are off.
+  if (round === 'round1') return { teams: seeded, rows };
+
+  const allSet = games.length === seeded.length / 2;
+  return {
+    teams: seeded,
+    rows: rows.filter((row) => row.matchup_id !== null),
+    pendingNote: allSet
+      ? undefined
+      : `${games.length > 0 ? 'The other' : "This week's"} games are set once Week ${(week - 1).toString()} is final.`,
+  };
 }
 
 export function MatchupsPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [liveMatchups, setLiveMatchups] = useState<LiveMatchData[]>([]);
-  const [seedsPending, setSeedsPending] = useState<boolean>(false);
+  const [pendingNote, setPendingNote] = useState<string | null>(null);
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
   const [seasonState, setSeasonState] = useState<SeasonState | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -97,21 +135,22 @@ export function MatchupsPage() {
     // A newer week selection supersedes this load, including its ESPN request.
     let cancelled = false;
 
-    async function loadSleeperWeek(week: number): Promise<SleeperMatchup[] | null> {
+    async function loadSleeperWeek(week: number, season: SeasonState): Promise<WeekRow[] | null> {
       try {
         setIsLoading(true);
         setError(null);
         setStatusWarning(null);
         setCompletionStatus('pending');
 
-        const { teams: weekTeams, rows: listed, seedsPending: pending } = await fetchWeek(week);
+        const weekData = await fetchWeek(week, season);
         if (cancelled) return null;
 
-        setTeams(weekTeams);
-        setSeedsPending(pending ?? false);
+        const listed = weekData.rows;
+        setTeams(weekData.teams);
+        setPendingNote(weekData.pendingNote ?? null);
         // Show Sleeper scores right away; ESPN game status only enriches them.
         setLiveMatchups(pairMatchups(week, listed).map((p) => buildLiveMatchData(p)));
-        // No pairings yet: skip the players list and ESPN entirely.
+        // No games yet: skip the players list and ESPN entirely.
         return listed.length > 0 ? listed : null;
       } catch (err) {
         if (cancelled) return null;
@@ -127,7 +166,7 @@ export function MatchupsPage() {
 
     // Starter completion comes from ESPN game status. It is optional: a slow or
     // failed ESPN request never delays or hides the Sleeper scores.
-    async function addStarterCompletion(week: number, matchups: SleeperMatchup[]) {
+    async function addStarterCompletion(week: number, matchups: WeekRow[]) {
       try {
         playersRequest.current ??= getAllPlayers();
         const [playersById, scoreboard] = await Promise.all([
@@ -152,12 +191,12 @@ export function MatchupsPage() {
       }
     }
 
-    async function loadWeekData(week: number) {
-      const matchups = await loadSleeperWeek(week);
+    async function loadWeekData(week: number, season: SeasonState) {
+      const matchups = await loadSleeperWeek(week, season);
       if (matchups) await addStarterCompletion(week, matchups);
     }
 
-    void loadWeekData(selectedWeek);
+    void loadWeekData(selectedWeek, seasonState);
     return () => {
       cancelled = true;
     };
@@ -265,10 +304,12 @@ export function MatchupsPage() {
         <p className="text-sm text-base-content/60">
           {isPreseason
             ? 'Fantasy matchups are not available yet. Sleeper publishes them once the league schedule is set.'
-            : seedsPending
-              ? `This week's games are set once every team's Week ${REGULAR_SEASON_WEEKS.toString()} result is in.`
-              : 'Sleeper has no matchups listed for this week.'}
+            : (pendingNote ?? 'Sleeper has no matchups listed for this week.')}
         </p>
+      )}
+
+      {!isLoading && !error && liveMatchups.length > 0 && pendingNote && (
+        <p className="mb-4 text-sm text-base-content/60">{pendingNote}</p>
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

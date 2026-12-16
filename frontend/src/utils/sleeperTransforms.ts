@@ -11,7 +11,7 @@ import {
   type SleeperPlayer,
   type SleeperLeague,
 } from '../api/sleeper';
-import type { Team, PairedMatchup, LiveMatchData, SeasonState } from '../models/fantasy';
+import type { Team, PairedMatchup, LiveMatchData, SeasonState, WeekRow } from '../models/fantasy';
 import { countFinishedPlayers } from './playerGameStatus';
 import { breakTies, type TiebreakInputs, type WeeklyScores } from './tiebreakers';
 
@@ -148,12 +148,12 @@ export function scheduledGamesFromMatchups(
  */
 export function pairMatchups(
   week: number,
-  matchups: SleeperMatchup[],
+  matchups: WeekRow[],
   playersById?: Record<string, SleeperPlayer | undefined>,
   teamGameStatus?: Map<string, boolean>,
 ): PairedMatchup[] {
-  const rowsByMatchup = new Map<number, SleeperMatchup[]>();
-  const unlistedRows: SleeperMatchup[] = [];
+  const rowsByMatchup = new Map<number, WeekRow[]>();
+  const unlistedRows: WeekRow[] = [];
 
   for (const m of matchups) {
     if (m.matchup_id == null) {

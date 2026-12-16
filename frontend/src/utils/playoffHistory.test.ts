@@ -2,8 +2,9 @@
 // and checks them against what the league actually played. Rosters are
 // Sleeper roster ids; see the playoff-seeding investigation for the sources.
 
-import { applyGameOutcomesToBracket, type BracketGameOutcome } from '../bracket/state';
-import { assignSeedsToBracketSlots } from '../bracket/seedAssignment';
+import type { SleeperMatchup } from '../api/sleeper';
+import { buildLiveBracket, type PlayoffRound } from '../bracket/liveBracket';
+import { knownGames } from '../bracket/playoffMatchups';
 import type { BracketSlot, BracketSlotId } from '../bracket/types';
 import type { Team } from '../models/fantasy';
 import { LFAS_HISTORY } from '../test/fixtures/lfasHistory';
@@ -30,27 +31,33 @@ const seededTeams = (season: Season): Team[] => {
   return computeSeeds(teams, weekly);
 };
 
-/** The bracket after Champ Round 1, played with each season's Week 15 scores. */
-const afterChampRoundOne = (season: Season): BracketSlot[] => {
-  const week15 = new Map(
-    LFAS_HISTORY[season].map((team) => [team.rosterId, team.playoffScores[0]]),
+/** A season's bracket as Live and Matchups build it once the given week begins. */
+const bracketAt = (season: Season, currentWeek: number): BracketSlot[] => {
+  const rows = (index: number): SleeperMatchup[] =>
+    LFAS_HISTORY[season].map((team) => ({
+      roster_id: team.rosterId,
+      // The builder must never need Sleeper's pairings.
+      matchup_id: null,
+      points: team.playoffScores[index],
+      starters: [],
+      players: [],
+    }));
+  return buildLiveBracket(
+    seededTeams(season),
+    { round1: rows(0), round2: rows(1), finals: rows(2) },
+    currentWeek,
   );
-  const slots = assignSeedsToBracketSlots(seededTeams(season)).map((slot) => ({
-    ...slot,
-    positions: slot.positions.map((position) =>
-      position?.teamId == null
-        ? position
-        : { ...position, currentPoints: week15.get(position.teamId) },
-    ) as BracketSlot['positions'],
-  }));
-  const outcomes = (['champ_r1_g1', 'champ_r1_g2'] as const).map((slotId): BracketGameOutcome => {
-    const [top, bottom] = slots.find((slot) => slot.id === slotId)?.positions ?? [];
-    return {
-      slotId,
-      winnerIndex: (top?.currentPoints ?? 0) >= (bottom?.currentPoints ?? 0) ? 0 : 1,
-    };
-  });
-  return applyGameOutcomesToBracket(slots, outcomes);
+};
+
+/** Each known game in a round, by slot, as its two seeds in order. */
+const gamesBySeed = (season: Season, round: PlayoffRound, currentWeek: number) => {
+  const seeds = new Map(seededTeams(season).map((team) => [team.sleeperRosterId, team.seed ?? 0]));
+  return Object.fromEntries(
+    knownGames(bracketAt(season, currentWeek), round).map((game) => [
+      game.id,
+      game.positions.map((position) => seeds.get(position?.teamId ?? 0) ?? 0).sort((x, y) => x - y),
+    ]),
+  );
 };
 
 const rostersIn = (slots: BracketSlot[], slotId: BracketSlotId) =>
@@ -85,7 +92,7 @@ describe('league rules against completed seasons', () => {
     [2024, [10, 9], [2, 1]],
     [2025, [10, 5], [9, 6]],
   ] as const)('reseeds the %i Champ semifinals', (season, semi1, semi2) => {
-    const slots = afterChampRoundOne(season);
+    const slots = bracketAt(season, 16);
     expect(rostersIn(slots, 'champ_r2_g1')).toEqual(semi1);
     expect(rostersIn(slots, 'champ_r2_g2')).toEqual(semi2);
   });
@@ -96,8 +103,47 @@ describe('league rules against completed seasons', () => {
     [2024, [8, 7], [5, 6]],
     [2025, [8, 12], [2, 1]],
   ] as const)('pairs the %i Middling semifinals', (season, semi1, semi2) => {
-    const slots = afterChampRoundOne(season);
+    const slots = bracketAt(season, 16);
     expect(rostersIn(slots, 'keeper_m1')).toEqual(semi1);
     expect(rostersIn(slots, 'keeper_m2')).toEqual(semi2);
+  });
+
+  // Sleeper listed every one of 2025's Week 16 games, and its Champ and Toilet
+  // games in Week 17. It paired some 2023 and 2024 teams differently.
+  it.each([
+    [
+      2023,
+      { champ_r2_g1: [1, 6], champ_r2_g2: [2, 4], keeper_m1: [3, 8], keeper_m2: [5, 7] },
+      { champ_finals: [4, 6], champ_3rd: [1, 2], keeper_5th_6th: [3, 5], keeper_7th_8th: [7, 8] },
+      { toilet_finals: [9, 10], toilet_9th_10th: [11, 12] },
+    ],
+    [
+      2024,
+      { champ_r2_g1: [1, 6], champ_r2_g2: [2, 5], keeper_m1: [3, 8], keeper_m2: [4, 7] },
+      { champ_finals: [2, 6], champ_3rd: [1, 5], keeper_5th_6th: [3, 7], keeper_7th_8th: [4, 8] },
+      { toilet_finals: [11, 12], toilet_9th_10th: [9, 10] },
+    ],
+    [
+      2025,
+      { champ_r2_g1: [1, 5], champ_r2_g2: [2, 3], keeper_m1: [4, 8], keeper_m2: [6, 7] },
+      { champ_finals: [1, 2], champ_3rd: [3, 5], keeper_5th_6th: [4, 7], keeper_7th_8th: [6, 8] },
+      { toilet_finals: [9, 10], toilet_9th_10th: [11, 12] },
+    ],
+  ] as const)('pairs every %i playoff game by league rules', (season, week16, finals, toilet) => {
+    expect(gamesBySeed(season, 'round1', 15)).toEqual({ champ_r1_g1: [4, 5], champ_r1_g2: [3, 6] });
+    expect(gamesBySeed(season, 'round2', 16)).toEqual({
+      ...week16,
+      toilet_r2_g1: [9, 12],
+      toilet_r2_g2: [10, 11],
+    });
+    expect(gamesBySeed(season, 'finals', 17)).toEqual({ ...finals, ...toilet });
+  });
+
+  it('knows only the Toilet semifinals until Week 15 is over, and no finals until Week 16 is', () => {
+    expect(gamesBySeed(2025, 'round2', 15)).toEqual({
+      toilet_r2_g1: [9, 12],
+      toilet_r2_g2: [10, 11],
+    });
+    expect(gamesBySeed(2025, 'finals', 16)).toEqual({});
   });
 });
