@@ -73,10 +73,11 @@ test.describe('Happy path smoke', () => {
   test('shows compact nav on mobile', async ({ page }, testInfo) => {
     test.skip(!testInfo.project.name.includes('iphone'), 'Mobile-only coverage');
 
-    await page.goto('/');
+    await page.goto('/standings');
 
-    await expect(page.getByText('LFAS', { exact: true })).toBeVisible();
-    await expect(page.locator('nav a')).toHaveCount(4);
+    const header = page.getByRole('banner');
+    await expect(header.getByText('LFAS', { exact: true })).toBeVisible();
+    await expect(header.getByRole('navigation').getByRole('link')).toHaveCount(4);
   });
 
   test('keeps matchups visible when ESPN game status fails', async ({ page }) => {
