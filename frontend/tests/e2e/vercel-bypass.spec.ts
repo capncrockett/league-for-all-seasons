@@ -16,7 +16,7 @@ let otherURL = '';
 let deploymentSeen: Seen[] = [];
 let otherSeen: Seen[] = [];
 // When set, the deployment's root redirects off-origin, as a hostile or misconfigured
-// deployment might when the setup request arrives.
+// deployment might when the setup request arrives, or Vercel does to its sign-in page.
 let rootRedirectsAway = false;
 
 const listen = (server: Server) =>
@@ -37,6 +37,10 @@ test.beforeAll(async () => {
     if (path === '/' && req.headers['x-vercel-protection-bypass'] === SECRET) {
       // Like Vercel: a valid secret plus x-vercel-set-bypass-cookie sets the bypass cookie.
       res.writeHead(200, { 'set-cookie': '_vercel_jwt=granted; Path=/; HttpOnly' }).end('ok');
+      return;
+    }
+    if (path === '/' && !req.headers.cookie?.includes('_vercel_jwt=granted')) {
+      res.writeHead(401).end();
       return;
     }
     if (path === '/hop') {
@@ -84,9 +88,13 @@ test.describe('Vercel protection bypass', () => {
   }) => {
     const context = await browser.newContext();
     await grantVercelBypass(context, playwright.request, deploymentURL, SECRET);
-    // Only the setup request, made from Node, carried the secret.
-    expect(deploymentSeen).toHaveLength(1);
-    expect(deploymentSeen[0].headers['x-vercel-protection-bypass']).toBe(SECRET);
+    // Only the first setup request, made from Node, carried the secret. The second
+    // checked the cookie on its own.
+    expect(deploymentSeen.map(({ headers }) => headers['x-vercel-protection-bypass'])).toEqual([
+      SECRET,
+      undefined,
+    ]);
+    expect(deploymentSeen[1].headers.cookie).toContain('_vercel_jwt=granted');
     deploymentSeen = [];
 
     const page = await context.newPage();
@@ -130,10 +138,26 @@ test.describe('Vercel protection bypass', () => {
   }) => {
     rootRedirectsAway = true;
     const context = await browser.newContext();
-    await grantVercelBypass(context, playwright.request, deploymentURL, SECRET);
+    await expect(
+      grantVercelBypass(context, playwright.request, deploymentURL, SECRET),
+    ).rejects.toThrow(`The Vercel bypass cookie did not open ${deploymentURL}: HTTP 302`);
 
-    expect(deploymentSeen).toHaveLength(1);
     expect(otherSeen).toEqual([]);
+    expect(await context.cookies()).toEqual([]);
+    await context.close();
+  });
+
+  test('fails with the status, never the secret, when Vercel refuses it', async ({
+    browser,
+    playwright,
+  }) => {
+    const context = await browser.newContext();
+    const refused = grantVercelBypass(context, playwright.request, deploymentURL, 'wrong-secret');
+
+    await expect(refused).rejects.toThrow(
+      `Vercel refused the bypass secret for ${deploymentURL}: HTTP 401`,
+    );
+    await expect(refused).rejects.not.toThrow(/wrong-secret/);
     expect(await context.cookies()).toEqual([]);
     await context.close();
   });
