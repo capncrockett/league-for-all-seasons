@@ -57,11 +57,13 @@ describe('roundOneOffReason', () => {
   it.each([
     [1, 'Bye to the Champ Semis'],
     [2, 'Bye to the Champ Semis'],
+    [3, undefined],
+    [6, undefined],
     [7, 'Middling Bowl starts Week 16'],
     [8, 'Middling Bowl starts Week 16'],
     [9, 'Toilet Bowl starts Week 16'],
     [12, 'Toilet Bowl starts Week 16'],
-  ])('explains why seed %i is off', (seed, reason) => {
+  ])('explains why seed %i is off, if it is', (seed, reason) => {
     expect(roundOneOffReason(seed)).toBe(reason);
   });
 });

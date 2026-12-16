@@ -27,9 +27,10 @@ export function leagueRoundOneRows(rows: SleeperMatchup[], teams: Team[]): Sleep
     .sort((a, b) => seedOf(a) - seedOf(b));
 }
 
-/** Why a team outside Champ Round 1 has no Week 15 game. */
-export function roundOneOffReason(seed: number): string {
+/** Why a team has no Week 15 game; nothing for seeds 3-6, who always play. */
+export function roundOneOffReason(seed: number): string | undefined {
   if (seed <= 2) return 'Bye to the Champ Semis';
+  if (seed <= 6) return undefined;
   const bowl = seed <= 8 ? 'Middling' : 'Toilet';
   return `${bowl} Bowl starts Week ${PLAYOFF_WEEKS.round2.toString()}`;
 }

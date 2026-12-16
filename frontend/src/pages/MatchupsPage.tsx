@@ -22,20 +22,31 @@ import type { Team, LiveMatchData, SeasonState } from '../models/fantasy';
 import { MatchupCard, type CompletionStatus } from '../components/matchups/MatchupCard';
 import { leagueRoundOneRows, roundOneOffReason } from '../bracket/roundOneMatchups';
 import { loadCompletedScores } from '../utils/leagueOdds';
-import { LEAGUE_ID, PLAYOFF_WEEKS } from '../config/league';
+import { regularSeasonFinal } from '../utils/playoffStart';
+import { LEAGUE_ID, PLAYOFF_WEEKS, REGULAR_SEASON_WEEKS } from '../config/league';
 
 const MIN_WEEK = 1;
 const MAX_WEEK = 18;
 
-/** A week's teams and matchup rows; no rows until Sleeper posts the week's pairings. */
-async function fetchWeek(week: number): Promise<{ teams: Team[]; rows: SleeperMatchup[] }> {
+interface WeekData {
+  teams: Team[];
+  /** Empty until the week's pairings are known. */
+  rows: SleeperMatchup[];
+  /** The week's games go by seed, and some regular-season results are missing. */
+  seedsPending?: boolean;
+}
+
+async function fetchWeek(week: number): Promise<WeekData> {
   const [users, rosters, matchups] = await Promise.all([
     getLeagueUsers(LEAGUE_ID),
     getLeagueRosters(LEAGUE_ID),
     getLeagueMatchupsForWeek(LEAGUE_ID, week),
   ]);
   const teams = mergeRostersAndUsersToTeams(rosters, users);
-  // Before then, every row has a null matchup id.
+  if (week === PLAYOFF_WEEKS.round1 && !regularSeasonFinal(rosters)) {
+    return { teams, rows: [], seedsPending: true };
+  }
+  // Until Sleeper posts a week's pairings, every row has a null matchup id.
   if (matchups.every((m) => m.matchup_id === null)) return { teams, rows: [] };
   if (week !== PLAYOFF_WEEKS.round1) return { teams, rows: matchups };
 
@@ -48,6 +59,7 @@ async function fetchWeek(week: number): Promise<{ teams: Team[]; rows: SleeperMa
 export function MatchupsPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [liveMatchups, setLiveMatchups] = useState<LiveMatchData[]>([]);
+  const [seedsPending, setSeedsPending] = useState<boolean>(false);
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
   const [seasonState, setSeasonState] = useState<SeasonState | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -92,10 +104,11 @@ export function MatchupsPage() {
         setStatusWarning(null);
         setCompletionStatus('pending');
 
-        const { teams: weekTeams, rows: listed } = await fetchWeek(week);
+        const { teams: weekTeams, rows: listed, seedsPending: pending } = await fetchWeek(week);
         if (cancelled) return null;
 
         setTeams(weekTeams);
+        setSeedsPending(pending ?? false);
         // Show Sleeper scores right away; ESPN game status only enriches them.
         setLiveMatchups(pairMatchups(week, listed).map((p) => buildLiveMatchData(p)));
         // No pairings yet: skip the players list and ESPN entirely.
@@ -252,7 +265,9 @@ export function MatchupsPage() {
         <p className="text-sm text-base-content/60">
           {isPreseason
             ? 'Fantasy matchups are not available yet. Sleeper publishes them once the league schedule is set.'
-            : 'Sleeper has no matchups listed for this week.'}
+            : seedsPending
+              ? `This week's games are set once every team's Week ${REGULAR_SEASON_WEEKS.toString()} result is in.`
+              : 'Sleeper has no matchups listed for this week.'}
         </p>
       )}
 
