@@ -10,7 +10,7 @@ import { Bracket } from '../components/bracket/Bracket';
 import { TeamAvatars } from '../components/common/TeamAvatars';
 import { BracketModeToggle } from '../components/common/BracketModeToggle';
 import { TeamSelector } from '../components/common/TeamSelector';
-import { LEAGUE_ID, PLAYOFF_WEEKS } from '../config/league';
+import { LEAGUE_ID, REGULAR_SEASON_WEEKS } from '../config/league';
 import type { ScheduledGame } from '../utils/seedRanges';
 import {
   computeLeagueSeedRanges,
@@ -20,9 +20,6 @@ import {
 import { loadCompletedScores, simulateLeagueSeason } from '../utils/leagueOdds';
 import { PlayoffRacePanels } from '../components/PlayoffRacePanels';
 import { buildPlayoffNarratives } from './narratives.tsx';
-
-// The playoffs start in PLAYOFF_WEEKS.round1, so the regular season ends the week before.
-const REGULAR_SEASON_WEEKS = PLAYOFF_WEEKS.round1 - 1;
 
 type BracketMode = 'score' | 'reward';
 
@@ -277,14 +274,6 @@ function PlayoffsIfTodayPage() {
 
         {/* controls */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* mode toggle */}
-          <BracketModeToggle
-            mode={mode}
-            onModeChange={(nextMode) => {
-              setMode(nextMode);
-            }}
-          />
-
           {/* team selector */}
           <TeamSelector
             teams={teams}
@@ -372,7 +361,13 @@ function PlayoffsIfTodayPage() {
       )}
 
       {!isLoading && !error && teams.length > 0 && (
-        <Bracket slots={slots} teams={teams} highlightTeamId={selectedTeamId} mode={mode} />
+        <Bracket
+          slots={slots}
+          teams={teams}
+          highlightTeamId={selectedTeamId}
+          mode={mode}
+          controls={<BracketModeToggle mode={mode} onModeChange={setMode} />}
+        />
       )}
     </div>
   );

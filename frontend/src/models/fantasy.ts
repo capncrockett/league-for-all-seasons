@@ -29,13 +29,16 @@ export interface Team {
   seed?: number; // 1-12, computed for playoffs
 }
 
+/** A team's row for one week. Null points mean Sleeper has no score for the team yet. */
+export type WeekRow = Omit<SleeperMatchup, 'points'> & { points: number | null };
+
 export interface PairedMatchup {
-  matchupId: number;
+  matchupId: number | null; // null when the team has no game that week
   week: number;
   rosterIdA: number;
   rosterIdB: number | null; // handle odd cases / byes
-  pointsA: number;
-  pointsB: number;
+  pointsA: number | null;
+  pointsB: number | null;
   /** True when pointsA is a commissioner override (e.g. vacant-team median). */
   pointsAEdited: boolean;
   /** True when pointsB is a commissioner override (e.g. vacant-team median). */
@@ -49,8 +52,8 @@ export interface PairedMatchup {
 export interface LiveMatchData {
   teamIdA: number;
   teamIdB: number | null;
-  pointsA: number;
-  pointsB: number;
+  pointsA: number | null;
+  pointsB: number | null;
   /** True when pointsA is a commissioner override (e.g. vacant-team median). */
   pointsAEdited: boolean;
   /** True when pointsB is a commissioner override (e.g. vacant-team median). */

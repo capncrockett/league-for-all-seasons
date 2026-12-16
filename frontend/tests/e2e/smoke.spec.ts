@@ -1,4 +1,6 @@
 import { expect, test } from './fixtures';
+import { LEAGUE_ID } from '../../src/config/league';
+import { mockSleeperRostersAfter } from '../../src/test/fixtures/sleeper';
 
 const routes = [
   { path: '/playoffs/if-today', heading: /if the season ended today/i },
@@ -30,6 +32,9 @@ test.describe('Happy path smoke', () => {
     await page.route('**/state/nfl**', (route) =>
       route.fulfill({ json: { season: '2026', season_type: 'regular', week: 15 } }),
     );
+    await page.route(`**/league/${LEAGUE_ID}/rosters**`, (route) =>
+      route.fulfill({ json: mockSleeperRostersAfter(14) }),
+    );
     await page.goto('/');
 
     await expect(page).toHaveURL(/\/playoffs\/live$/);
@@ -51,13 +56,16 @@ test.describe('Happy path smoke', () => {
     await page.route('**/state/nfl**', (route) =>
       route.fulfill({ json: { season: '2026', season_type: 'regular', week: 13 } }),
     );
+    await page.route(`**/league/${LEAGUE_ID}/rosters**`, (route) =>
+      route.fulfill({ json: mockSleeperRostersAfter(14) }),
+    );
     await page.goto('/');
     await expect(page).toHaveURL(/\/standings$/);
-    await page.getByRole('link', { name: /if today/i }).click();
-    await expect(page).toHaveURL(/\/playoffs\/if-today/);
-    await expect(page.getByRole('heading', { name: /if the season ended today/i })).toBeVisible();
+    await page.getByRole('link', { name: 'Matchups' }).click();
+    await expect(page).toHaveURL(/\/matchups$/);
+    await expect(page.getByRole('heading', { name: 'Matchups' })).toBeVisible();
 
-    await page.getByRole('link', { name: /playoffs/i }).click();
+    await page.getByRole('link', { name: 'Playoffs' }).click();
     await expect(page).toHaveURL(/\/playoffs\/live/);
     await expect(page.getByRole('heading', { name: /live playoffs/i })).toBeVisible();
   });
@@ -65,10 +73,11 @@ test.describe('Happy path smoke', () => {
   test('shows compact nav on mobile', async ({ page }, testInfo) => {
     test.skip(!testInfo.project.name.includes('iphone'), 'Mobile-only coverage');
 
-    await page.goto('/');
+    await page.goto('/standings');
 
-    await expect(page.getByText('LFAS', { exact: true })).toBeVisible();
-    await expect(page.locator('nav a')).toHaveCount(5);
+    const header = page.getByRole('banner');
+    await expect(header.getByText('LFAS', { exact: true })).toBeVisible();
+    await expect(header.getByRole('navigation').getByRole('link')).toHaveCount(4);
   });
 
   test('keeps matchups visible when ESPN game status fails', async ({ page }) => {

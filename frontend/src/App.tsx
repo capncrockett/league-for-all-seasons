@@ -1,8 +1,24 @@
-import { lazy, Suspense, type ReactNode } from 'react';
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import {
+  Link,
+  NavigationType,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { ThemeSelector } from './components/ThemeSelector';
-import { LandingRedirect } from './components/LandingRedirect';
+import { LandingRedirect, PlayoffsRedirect } from './components/LandingRedirect';
+import { PlayoffsLayout } from './components/PlayoffsLayout';
 import { MatchupsPage } from './pages/MatchupsPage';
 import PlayoffsIfTodayPage from './pages/PlayoffsIfTodayPage';
 import PlayoffsLivePage from './pages/PlayoffsLivePage';
@@ -20,6 +36,43 @@ function RouteFallback() {
 }
 
 const onDemand = (page: ReactNode) => <Suspense fallback={<RouteFallback />}>{page}</Suspense>;
+
+/**
+ * Publishes the sticky site header's height as --site-header-height, so
+ * anything else pinned to the top of the page can sit just below it.
+ */
+function useSiteHeaderHeight(headerRef: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const publish = () => {
+      root.style.setProperty('--site-header-height', `${header.offsetHeight.toString()}px`);
+    };
+    publish();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+    observer?.observe(header);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty('--site-header-height');
+    };
+  }, [headerRef]);
+}
+
+/**
+ * Opens each new page at the top. The site header stays pinned, so its links
+ * can be clicked from deep in a page, and the next page would otherwise open
+ * at that depth. Back and forward keep the browser's own scroll restoration.
+ */
+function useScrollToTopOnNavigate(): void {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  // Before paint, so the new page never shows at the old depth.
+  useLayoutEffect(() => {
+    if (navigationType === NavigationType.Pop) return;
+    window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+}
 
 type NavLinkProps = {
   to: string;
@@ -62,9 +115,13 @@ const envLabel = buildInfo.vercelEnv ?? 'development';
 const REPO_URL = 'https://github.com/capncrockett/league-for-all-seasons';
 
 export default function App() {
+  const headerRef = useRef<HTMLElement>(null);
+  useSiteHeaderHeight(headerRef);
+  useScrollToTopOnNavigate();
+
   return (
     <div className="min-h-screen flex flex-col bg-base-200 text-base-content">
-      <header className="navbar bg-base-100 shadow-md">
+      <header ref={headerRef} className="navbar sticky top-0 z-40 bg-base-100 shadow-md">
         <div className="navbar-start">
           <span className="btn btn-ghost normal-case text-sm sm:text-xl font-bold">
             <span className="hidden xl:inline">League For All Seasons Playoffs</span>
@@ -75,7 +132,7 @@ export default function App() {
         <div className="navbar-center">
           <nav className="flex gap-0.5 sm:gap-2">
             <NavLink
-              to="/playoffs/live"
+              to="/playoffs"
               label="Playoffs"
               icon={
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -84,26 +141,6 @@ export default function App() {
                     strokeLinejoin="round"
                     strokeWidth={2}
                     d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"
-                  />
-                </svg>
-              }
-            />
-            <NavLink
-              to="/playoffs/if-today"
-              label="If Today"
-              icon={
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
                   />
                 </svg>
               }
@@ -160,10 +197,12 @@ export default function App() {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<LandingRedirect />} />
-          <Route path="/playoffs" element={<Navigate to="/playoffs/live" replace />} />
+          <Route path="/playoffs" element={<PlayoffsLayout />}>
+            <Route index element={<PlayoffsRedirect />} />
+            <Route path="live" element={<PlayoffsLivePage />} />
+            <Route path="if-today" element={<PlayoffsIfTodayPage />} />
+          </Route>
           <Route path="/matchups" element={<MatchupsPage />} />
-          <Route path="/playoffs/if-today" element={<PlayoffsIfTodayPage />} />
-          <Route path="/playoffs/live" element={<PlayoffsLivePage />} />
           <Route path="/standings" element={<StandingsPage />} />
           <Route path="/draftboard" element={onDemand(<DraftBoardRoute />)} />
           <Route path="/draftboard/:season" element={onDemand(<DraftBoardRoute />)} />

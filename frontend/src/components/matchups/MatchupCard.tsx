@@ -29,6 +29,8 @@ interface MatchupCardProps {
   teamA: Team | undefined;
   teamB: Team | undefined;
   completionStatus?: CompletionStatus;
+  /** Why a team without an opponent has no game, when the league's rules say. */
+  offReason?: string;
 }
 
 const formatRecord = (record: Team['record']): string => {
@@ -36,11 +38,25 @@ const formatRecord = (record: Team['record']): string => {
   return record.ties ? `${base}-${record.ties.toString()}` : base;
 };
 
+const formatPoints = (points: number | null): string => (points === null ? '-' : points.toFixed(2));
+
+const starterStatus = (
+  points: number | null,
+  finished: number,
+  starters: number,
+  completionStatus: CompletionStatus,
+): string => {
+  if (points === null) return 'Score unavailable';
+  if (completionStatus !== 'available') return COMPLETION_PLACEHOLDER[completionStatus];
+  return `${finished.toString()}/${starters.toString()} finished`;
+};
+
 export function MatchupCard({
   live,
   teamA,
   teamB,
   completionStatus = 'available',
+  offReason = 'No matchup listed',
 }: MatchupCardProps) {
   return (
     <div className="card bg-base-200 shadow-md" data-testid="matchup-card">
@@ -49,7 +65,9 @@ export function MatchupCard({
         <div className="flex justify-between items-center text-xs text-base-content/60">
           <span>Week {live.week}</span>
           <span>
-            Matchup #{live.teamIdA}-{live.teamIdB ?? 'BYE'}
+            {live.teamIdB === null
+              ? offReason
+              : `Matchup #${live.teamIdA.toString()}-${live.teamIdB.toString()}`}
           </span>
         </div>
 
@@ -78,13 +96,16 @@ export function MatchupCard({
 
             <div className="mt-1">
               <div className="text-2xl font-bold">
-                {live.pointsA.toFixed(2)}
+                {formatPoints(live.pointsA)}
                 {live.pointsAEdited && <EditedMark />}
               </div>
               <div className="text-xs text-base-content/60">
-                {completionStatus === 'available'
-                  ? `${live.playersFinishedA.toString()}/${live.startersA.toString()} finished`
-                  : COMPLETION_PLACEHOLDER[completionStatus]}
+                {starterStatus(
+                  live.pointsA,
+                  live.playersFinishedA,
+                  live.startersA,
+                  completionStatus,
+                )}
               </div>
             </div>
           </div>
@@ -103,7 +124,9 @@ export function MatchupCard({
                 />
               )}
               <div className="flex flex-col min-w-0 flex-1">
-                <span className="font-semibold truncate">{teamB?.teamName ?? 'BYE'}</span>
+                <span className="font-semibold truncate">
+                  {teamB?.teamName ?? (live.teamIdB === null ? 'No opponent' : 'Unknown')}
+                </span>
                 <span className="text-xs text-base-content/60">
                   {teamB ? formatRecord(teamB.record) : '-'}
                 </span>
@@ -112,14 +135,17 @@ export function MatchupCard({
 
             <div className="mt-1">
               <div className="text-2xl font-bold">
-                {teamB ? live.pointsB.toFixed(2) : '-'}
+                {teamB ? formatPoints(live.pointsB) : '-'}
                 {teamB && live.pointsBEdited && <EditedMark />}
               </div>
               {teamB && (
                 <div className="text-xs text-base-content/60">
-                  {completionStatus === 'available'
-                    ? `${live.playersFinishedB.toString()}/${live.startersB.toString()} finished`
-                    : COMPLETION_PLACEHOLDER[completionStatus]}
+                  {starterStatus(
+                    live.pointsB,
+                    live.playersFinishedB,
+                    live.startersB,
+                    completionStatus,
+                  )}
                 </div>
               )}
             </div>

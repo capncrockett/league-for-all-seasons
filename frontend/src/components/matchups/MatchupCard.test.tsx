@@ -123,7 +123,7 @@ describe('MatchupCard', () => {
     expect(screen.getByText('-')).toBeInTheDocument(); // Record placeholder
   });
 
-  it('handles BYE week (no team B)', () => {
+  it('says no matchup is listed when there is no opponent', () => {
     const byeMatchup: LiveMatchData = {
       ...mockLiveMatchData,
       teamIdB: null,
@@ -132,10 +132,22 @@ describe('MatchupCard', () => {
       playersFinishedB: 0,
     };
 
-    render(<MatchupCard live={byeMatchup} teamA={mockTeamA} teamB={undefined} />);
+    const { rerender } = render(
+      <MatchupCard live={byeMatchup} teamA={mockTeamA} teamB={undefined} />,
+    );
 
-    expect(screen.getByText('BYE')).toBeInTheDocument();
-    expect(screen.getByText('Matchup #1-BYE')).toBeInTheDocument();
+    expect(screen.getByText('No matchup listed')).toBeInTheDocument();
+    rerender(
+      <MatchupCard
+        live={byeMatchup}
+        teamA={mockTeamA}
+        teamB={undefined}
+        offReason="Toilet Bowl starts Week 16"
+      />,
+    );
+    expect(screen.getByText('Toilet Bowl starts Week 16')).toBeInTheDocument();
+    expect(screen.queryByText('No matchup listed')).not.toBeInTheDocument();
+    expect(screen.getByText('No opponent')).toBeInTheDocument();
     // Team B score should show dash
     expect(screen.queryByText('0.00')).not.toBeInTheDocument();
   });
@@ -162,6 +174,22 @@ describe('MatchupCard', () => {
     render(<MatchupCard live={mockLiveMatchData} teamA={teamWithTies} teamB={mockTeamB} />);
 
     expect(screen.getByText('8-3-2')).toBeInTheDocument();
+  });
+
+  it('shows a missing score as unavailable, not as zero', () => {
+    render(
+      <MatchupCard
+        live={{ ...mockLiveMatchData, pointsB: null, startersB: 0, playersFinishedB: 0 }}
+        teamA={mockTeamA}
+        teamB={mockTeamB}
+      />,
+    );
+
+    expect(screen.getByText('Score unavailable').parentElement).toHaveTextContent(
+      '-Score unavailable',
+    );
+    expect(screen.getByText('8/9 finished')).toBeInTheDocument();
+    expect(screen.queryByText('0.00')).not.toBeInTheDocument();
   });
 
   it('shows a real score of zero as 0.00, like the opponent side', () => {

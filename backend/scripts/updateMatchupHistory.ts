@@ -139,6 +139,8 @@ export function buildMatchups(
 ): StoredMatchup[] {
   const groups = new Map<number, SleeperMatchup[]>();
   matchups.forEach((matchup) => {
+    // Teams with no listed opponent share a null id; that does not pair them.
+    if (matchup.matchup_id == null) return;
     const current = groups.get(matchup.matchup_id) ?? [];
     current.push(matchup);
     groups.set(matchup.matchup_id, current);
@@ -148,9 +150,8 @@ export function buildMatchups(
 
   for (const [matchupId, games] of groups.entries()) {
     if (games.length !== 2) {
-      const idLabel = matchupId != null ? String(matchupId) : 'unknown';
       console.warn(
-        `Skipping matchup ${idLabel} (expected 2 rosters, found ${String(games.length)})`,
+        `Skipping matchup ${String(matchupId)} (expected 2 rosters, found ${String(games.length)})`,
       );
       continue;
     }

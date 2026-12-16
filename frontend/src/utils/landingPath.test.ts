@@ -6,10 +6,10 @@ describe('landingPathFor', () => {
     expect(landingPathFor({ season_type: 'regular', week: 14 })).toBe('/standings');
   });
 
-  it('lands on the live bracket from the first playoff week through the NFL postseason', () => {
-    expect(landingPathFor({ season_type: 'regular', week: 15 })).toBe('/playoffs/live');
-    expect(landingPathFor({ season_type: 'regular', week: 17 })).toBe('/playoffs/live');
-    expect(landingPathFor({ season_type: 'post', week: 1 })).toBe('/playoffs/live');
+  it('lands on Playoffs from the first playoff week through the NFL postseason', () => {
+    expect(landingPathFor({ season_type: 'regular', week: 15 })).toBe('/playoffs');
+    expect(landingPathFor({ season_type: 'regular', week: 17 })).toBe('/playoffs');
+    expect(landingPathFor({ season_type: 'post', week: 1 })).toBe('/playoffs');
   });
 
   it('falls back to Standings without an NFL state', () => {

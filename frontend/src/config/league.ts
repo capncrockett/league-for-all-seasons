@@ -14,3 +14,6 @@ export const PLAYOFF_WEEKS = {
   round2: 16,
   finals: 17,
 } as const;
+
+/** The playoffs start the week after the regular season ends. */
+export const REGULAR_SEASON_WEEKS = PLAYOFF_WEEKS.round1 - 1;

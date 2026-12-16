@@ -11,7 +11,7 @@ import {
   type SleeperPlayer,
   type SleeperLeague,
 } from '../api/sleeper';
-import type { Team, PairedMatchup, LiveMatchData, SeasonState } from '../models/fantasy';
+import type { Team, PairedMatchup, LiveMatchData, SeasonState, WeekRow } from '../models/fantasy';
 import { countFinishedPlayers } from './playerGameStatus';
 import { breakTies, type TiebreakInputs, type WeeklyScores } from './tiebreakers';
 
@@ -141,29 +141,38 @@ export function scheduledGamesFromMatchups(
     .map(([teamA, teamB]) => ({ teamA, teamB }));
 }
 
+/**
+ * One entry per game, then one per team Sleeper lists no opponent for. Those
+ * teams all share a null matchup id, so they must not be paired up. They may be
+ * idle (Week 15) or in a game Sleeper does not track (the Middling Bowl finals).
+ */
 export function pairMatchups(
   week: number,
-  matchups: SleeperMatchup[],
+  matchups: WeekRow[],
   playersById?: Record<string, SleeperPlayer | undefined>,
   teamGameStatus?: Map<string, boolean>,
 ): PairedMatchup[] {
-  const map = new Map<number, SleeperMatchup[]>();
+  const rowsByMatchup = new Map<number, WeekRow[]>();
+  const unlistedRows: WeekRow[] = [];
 
   for (const m of matchups) {
-    const existing = map.get(m.matchup_id);
+    if (m.matchup_id == null) {
+      unlistedRows.push(m);
+      continue;
+    }
+    const existing = rowsByMatchup.get(m.matchup_id);
     if (existing) {
       existing.push(m);
     } else {
-      map.set(m.matchup_id, [m]);
+      rowsByMatchup.set(m.matchup_id, [m]);
     }
   }
 
   const paired: PairedMatchup[] = [];
 
-  for (const [matchupId, entries] of map.entries()) {
-    if (entries.length === 0) continue;
-
+  for (const entries of [...rowsByMatchup.values(), ...unlistedRows.map((row) => [row])]) {
     const [a, b] = entries;
+    const matchupId = a.matchup_id;
 
     // Count finished players if data is available
     const finishedA =
@@ -172,7 +181,7 @@ export function pairMatchups(
         : { total: a.starters.length, finished: a.starters.length };
 
     if (entries.length < 2) {
-      // bye / incomplete data - treat second side as null
+      // No opponent listed, or incomplete data: there is no second side.
       paired.push({
         matchupId,
         week,

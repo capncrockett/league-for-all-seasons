@@ -116,6 +116,9 @@ const REWARD_TITLE_MOBILE_OVERRIDES: Partial<Record<BracketSlot['id'], string>> 
 const TEAM_NAME_CLASS = 'bracket-team-name font-semibold text-[0.65rem] md:text-sm leading-tight';
 const SCORE_CLASS = 'bracket-score text-[0.7rem] md:text-base font-semibold text-base-content/80';
 export const BRACKET_TILE_BODY_HEIGHT_CLASS = 'h-[125px] md:h-[154px]';
+// The reward side's body text; see renderBack for the sizes.
+const REWARD_TEXT_CLASS =
+  'text-[0.65rem] leading-tight md:text-sm md:leading-5 xl:text-base xl:leading-6 text-base-content/70';
 
 type RewardOutcomeLine = {
   label: 'W' | 'L';
@@ -355,17 +358,21 @@ export const BracketTile: FC<BracketTileProps> = ({
       );
     })();
 
+  // Phones keep the text small so it fits the narrow tile. From md up it grows
+  // with the tile's width and sits centered; safe centering falls back to the
+  // top if text ever overflows, so the title is never cut. The bracket-cards
+  // browser test checks that every width step fits.
   const renderBack = () => (
     <div className={cardClassName}>
       <div
-        className={`card-body gap-1 md:gap-2 p-1 md:p-1.5 ${BRACKET_TILE_BODY_HEIGHT_CLASS} flex flex-col overflow-hidden`}
+        className={`card-body gap-1 md:gap-2 p-1 md:p-1.5 ${BRACKET_TILE_BODY_HEIGHT_CLASS} flex flex-col md:justify-center-safe md:text-center overflow-hidden`}
       >
-        <div className="text-xs md:text-sm font-bold leading-tight text-base-content">
+        <div className="text-xs leading-tight md:text-lg md:leading-7 lg:text-xl lg:leading-7 xl:text-2xl xl:leading-8 font-bold text-base-content">
           {rewardTitle ?? roundLabel}
         </div>
-        <div className="flex-1 flex flex-col justify-between">
+        <div className="flex-1 md:flex-none flex flex-col justify-between">
           {hasBye ? (
-            <div className="text-[0.65rem] md:text-[0.7rem] text-base-content/70 leading-tight md:leading-snug">
+            <div className={REWARD_TEXT_CLASS}>
               {(() => {
                 const byeIndex = slot.positions.findIndex((p) => p?.isBye);
                 if (slot.bracketId === 'toilet') {
@@ -377,7 +384,7 @@ export const BracketTile: FC<BracketTileProps> = ({
           ) : (
             <>
               {shouldUseRewardOutcomeLines ? (
-                <div className="mt-0.5 md:mt-1 space-y-0.5 md:space-y-1 text-[0.65rem] md:text-[0.7rem] leading-tight md:leading-snug text-base-content/70">
+                <div className={`mt-0.5 md:mt-1 space-y-0.5 md:space-y-1 ${REWARD_TEXT_CLASS}`}>
                   {rewardOutcomeLines.map((line) => (
                     <div key={line.label}>
                       <span className="font-semibold text-base-content">{line.label}</span> →{' '}
@@ -387,12 +394,8 @@ export const BracketTile: FC<BracketTileProps> = ({
                 </div>
               ) : (
                 <>
-                  {slot.rewardText && (
-                    <div className="text-[0.65rem] md:text-[0.7rem] text-base-content/70 leading-tight md:leading-snug">
-                      {slot.rewardText}
-                    </div>
-                  )}
-                  <div className="mt-0.5 md:mt-1 space-y-0.5 md:space-y-1 text-[0.65rem] md:text-[0.7rem] leading-tight md:leading-snug text-base-content/70">
+                  {slot.rewardText && <div className={REWARD_TEXT_CLASS}>{slot.rewardText}</div>}
+                  <div className={`mt-0.5 md:mt-1 space-y-0.5 md:space-y-1 ${REWARD_TEXT_CLASS}`}>
                     {winnerDest && (
                       <div>
                         <span className="font-semibold text-base-content">W</span> → {winnerDest}

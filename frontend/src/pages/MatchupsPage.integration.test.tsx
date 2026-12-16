@@ -3,8 +3,14 @@ import { http, HttpResponse, delay } from 'msw';
 import { MatchupsPage } from './MatchupsPage';
 import { server } from '../test/server';
 import { errorHandlers } from '../test/mocks/handlers';
-import { mockNFLState, mockSleeperMatchupsWeek13 } from '../test/fixtures/sleeper';
+import {
+  mockNFLState,
+  mockSleeperMatchupsWeek13,
+  mockSleeperRosters,
+  mockSleeperRostersAfter,
+} from '../test/fixtures/sleeper';
 import { mockESPNScoreboard } from '../test/fixtures/espn';
+import type { SleeperRoster } from '../api/sleeper';
 
 const SLEEPER_BASE = 'https://api.sleeper.app/v1';
 const ESPN_BASE = 'https://site.api.espn.com';
@@ -84,14 +90,81 @@ describe('MatchupsPage', () => {
     expect(screen.queryByText(/\d+\/\d+ finished/)).not.toBeInTheDocument();
   });
 
-  it('shows empty state when no matchups found', async () => {
+  it.each([
+    ['there are no rows', []],
+    [
+      'the pairings are not posted yet',
+      mockSleeperMatchupsWeek13.map((row) => ({ ...row, matchup_id: null })),
+    ],
+  ])('shows the empty state, without loading players or ESPN, when %s', async (_label, rows) => {
+    const unused: string[] = [];
+    const record = ({ request }: { request: Request }) => {
+      unused.push(request.url);
+      return HttpResponse.json({});
+    };
     server.use(
-      http.get(`${SLEEPER_BASE}/league/:leagueId/matchups/:week`, () => HttpResponse.json([])),
+      http.get(`${SLEEPER_BASE}/league/:leagueId/matchups/:week`, () => HttpResponse.json(rows)),
+      http.get(`${SLEEPER_BASE}/players/nfl`, record),
+      http.get(`${ESPN_BASE}/apis/site/v2/sports/football/nfl/scoreboard`, record),
     );
 
     render(<MatchupsPage />);
 
-    expect(await screen.findByText(/No matchups found for this week/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText('Sleeper has no matchups listed for this week.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('matchup-card')).not.toBeInTheDocument();
+    expect(unused).toEqual([]);
+  });
+
+  describe('Week 15, which the league pairs by seed', () => {
+    const openWeek15 = (rosters: SleeperRoster[], rosterIds: number[]) => {
+      server.use(
+        http.get(`${SLEEPER_BASE}/state/nfl`, () =>
+          HttpResponse.json({ ...mockNFLState, week: 15, display_week: 15 }),
+        ),
+        http.get(`${SLEEPER_BASE}/league/:leagueId/rosters`, () => HttpResponse.json(rosters)),
+        http.get(`${SLEEPER_BASE}/league/:leagueId/matchups/:week`, () =>
+          HttpResponse.json(
+            rosterIds.map((rosterId) => ({
+              roster_id: rosterId,
+              matchup_id: Math.ceil(rosterId / 2),
+              points: 0,
+              starters: [],
+              players: [],
+            })),
+          ),
+        ),
+      );
+      render(<MatchupsPage />);
+    };
+    const everyone = mockSleeperRosters.map((roster) => roster.roster_id);
+
+    it('waits until every team has its final regular-season result', async () => {
+      const [first, ...rest] = mockSleeperRostersAfter(14);
+      expect(first.roster_id).toBe(mockSleeperRosters[0].roster_id);
+      openWeek15([mockSleeperRosters[0], ...rest], everyone);
+
+      expect(
+        await screen.findByText(
+          "This week's games are set once every team's Week 14 result is in.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('matchup-card')).not.toBeInTheDocument();
+    });
+
+    it('keeps both Champ games when Sleeper has no score rows', async () => {
+      openWeek15(mockSleeperRostersAfter(14), []);
+
+      await waitFor(() => {
+        expect(screen.getAllByText(/Matchup #/)).toHaveLength(2);
+      });
+      // Four teams playing and the rest off, none of them with a score.
+      expect(screen.getAllByTestId('matchup-card')).toHaveLength(mockSleeperRosters.length - 2);
+      expect(screen.getAllByText('Score unavailable')).toHaveLength(mockSleeperRosters.length);
+      expect(screen.queryByText('0.00')).not.toBeInTheDocument();
+      expect(screen.queryByText('No matchup listed')).not.toBeInTheDocument();
+    });
   });
 
   it('falls back when roster data is missing', async () => {

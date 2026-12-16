@@ -18,14 +18,17 @@ Playoff visualization and bracket UI for a Sleeper dynasty league.
 
 ## Pages
 
-| Route                | Page                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------ |
-| `/`                  | Lands on Live Playoffs from Week 15 through the NFL postseason, and on Standings otherwise |
-| `/playoffs/live`     | Live Playoffs: the real Champ, Middling, and Toilet brackets                               |
-| `/playoffs/if-today` | If Today: the brackets as if the season ended now, with race panels                        |
-| `/matchups`          | Weekly matchups with live scores                                                           |
-| `/standings`         | Standings with seeds, best/worst ranges, and odds                                          |
-| `/draftboard`        | The current season's rookie draft                                                          |
+| Route                | Page                                                                                                |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `/`                  | Opens Playoffs from Week 15 through the NFL postseason, and on Standings otherwise                  |
+| `/playoffs`          | Opens Live Playoffs once every team's final regular-season game is on record; before that, If Today |
+| `/playoffs/live`     | Live Playoffs: the real Champ, Middling, and Toilet brackets                                        |
+| `/playoffs/if-today` | If Today: the brackets as if the season ended now, with race panels                                 |
+| `/matchups`          | Weekly matchups with live scores                                                                    |
+| `/standings`         | Standings with seeds, best/worst ranges, and odds                                                   |
+| `/draftboard`        | The current season's rookie draft                                                                   |
+
+The header has one Playoffs item. A switch on the page moves between Live Playoffs and If Today.
 
 See [CONTEXT.md](./CONTEXT.md) for league terms.
 
@@ -53,6 +56,7 @@ The [owner-reviewed rules audit](docs/investigations/2026-12-01-playoff-seeding/
 - Seeds 1-3 go to division winners and seeds 4-12 to the remaining records. There is no PF-only sixth seed.
 - Tied records use a simulated season: compare the teams' scores each regular-season week, then total points if the comparison is level. In larger groups, compare the lowest-scoring pair first and each winner with the next-highest scorer; select the highest-ranked team and rerun on the rest. All 14 weeks count now.
 - Tied playoff games advance the higher seed.
+- Live Playoffs and Matchups pair the playoff games from these rules, through `frontend/src/bracket/liveBracket.ts`. Sleeper supplies the records, rosters and scores. Its own playoff pairings are ignored, because they don't follow league rules unless a commissioner edits them.
 
 ### Champ Bowl
 

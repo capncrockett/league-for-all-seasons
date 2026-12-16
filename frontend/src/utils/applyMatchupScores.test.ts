@@ -65,4 +65,23 @@ describe('applyMatchupScoresToBracket', () => {
     expect(updated[0].positions[0]?.currentPoints).toBe(113.98);
     expect(updated[0].positions[1]?.currentPoints).toBe(90);
   });
+
+  it('drops a score carried over from an earlier round when the team has no row', () => {
+    const slots: BracketSlot[] = [
+      {
+        id: 'champ_r2_g1',
+        bracketId: 'champ',
+        round: 'champ_round_2',
+        label: 'R2',
+        positions: [{ teamId: 1 }, { teamId: 2, currentPoints: 100 }],
+      },
+    ];
+    const matchups: SleeperMatchup[] = [
+      { roster_id: 1, matchup_id: 1, points: 65, starters: [], players: [] },
+    ];
+
+    const [updated] = applyMatchupScoresToBracket(slots, matchups, { rounds: ['champ_round_2'] });
+
+    expect(updated.positions.map((position) => position?.currentPoints)).toEqual([65, undefined]);
+  });
 });
