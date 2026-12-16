@@ -18,7 +18,6 @@ import { Bracket } from '../components/bracket/Bracket';
 import { TeamAvatars } from '../components/common/TeamAvatars';
 import { BracketModeToggle } from '../components/common/BracketModeToggle';
 import { TeamSelector } from '../components/common/TeamSelector';
-import { PlayoffsConstructionBanner } from '../components/PlayoffsConstructionBanner';
 import { LEAGUE_ID, PLAYOFF_WEEKS } from '../config/league';
 
 const ROUND_1_ROUNDS: BracketSlot['round'][] = ['champ_round_1', 'toilet_round_1'];
@@ -219,7 +218,6 @@ export default function PlayoffsLivePage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
-      <PlayoffsConstructionBanner />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold">Live Playoffs</h1>

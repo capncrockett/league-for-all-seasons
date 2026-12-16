@@ -13,7 +13,6 @@ import {
 import { loadCompletedScores, simulateLeagueSeason } from '../utils/leagueOdds';
 import type { Team } from '../models/fantasy';
 import { TeamAvatars } from '../components/common/TeamAvatars';
-import { PlayoffsConstructionBanner } from '../components/PlayoffsConstructionBanner';
 import { OutlookSwatch, SeasonOutlookBar } from '../components/standings/SeasonOutlookBar';
 import { OUTLOOK_SEGMENTS } from '../components/standings/outlookSegments';
 import { computeStandingsInsights, MIN_GAMES_FOR_INSIGHTS } from './standingsInsights';
@@ -301,10 +300,6 @@ export function StandingsPage() {
             ? 'Live seeds derived from Sleeper rosters and records.'
             : `${season.toString()} preseason divisions from Sleeper. Live standings begin when Week 1 results are complete.`}
       </p>
-
-      <div className="mb-4">
-        <PlayoffsConstructionBanner />
-      </div>
 
       {isLoading && (
         <div className="flex justify-center py-10">
