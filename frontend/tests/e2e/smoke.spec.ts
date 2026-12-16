@@ -56,6 +56,9 @@ test.describe('Happy path smoke', () => {
     await page.route('**/state/nfl**', (route) =>
       route.fulfill({ json: { season: '2026', season_type: 'regular', week: 13 } }),
     );
+    await page.route(`**/league/${LEAGUE_ID}/rosters**`, (route) =>
+      route.fulfill({ json: mockSleeperRostersAfter(14) }),
+    );
     await page.goto('/');
     await expect(page).toHaveURL(/\/standings$/);
     await page.getByRole('link', { name: /if today/i }).click();

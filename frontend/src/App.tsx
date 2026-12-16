@@ -23,14 +23,17 @@ const onDemand = (page: ReactNode) => <Suspense fallback={<RouteFallback />}>{pa
 
 type NavLinkProps = {
   to: string;
+  /** The page this tab stands for, when `to` is an address that redirects. */
+  activePath?: string;
   label: string;
   icon: React.ReactNode;
 };
 
-function NavLink({ to, label, icon }: NavLinkProps) {
+function NavLink({ to, activePath = to, label, icon }: NavLinkProps) {
   const location = useLocation();
   // Prefix match, so nested paths (e.g. /draftboard/2025) keep their tab active.
-  const isActive = location.pathname === to || location.pathname.startsWith(`${to}/`);
+  const isActive =
+    location.pathname === activePath || location.pathname.startsWith(`${activePath}/`);
 
   return (
     <Link
@@ -74,8 +77,10 @@ export default function App() {
         </div>
         <div className="navbar-center">
           <nav className="flex gap-0.5 sm:gap-2">
+            {/* /playoffs picks Live or If Today; only Live counts as this tab. */}
             <NavLink
-              to="/playoffs/live"
+              to="/playoffs"
+              activePath="/playoffs/live"
               label="Playoffs"
               icon={
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
