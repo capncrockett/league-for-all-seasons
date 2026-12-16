@@ -55,7 +55,8 @@ Current Setup (Vercel)
 
 1. Push to main: Vercel automatically builds and deploys to production.
 2. Pull Requests: Vercel creates a preview deployment with a unique URL.
-3. Build checks: Vercel runs `npm run build` — build must succeed.
+3. Build checks: Vercel runs `npm run build` — build must succeed. Its GitHub check means the build deployed, not that anything tested it.
+4. Release branches: once Vercel deploys one, the `preview-e2e` check runs the Playwright suite against that deployment. Wait for it to pass before merging the release.
 
 Optional GitHub Actions (future)
 

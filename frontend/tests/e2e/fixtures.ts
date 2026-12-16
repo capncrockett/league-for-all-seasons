@@ -12,6 +12,11 @@ export { expect } from '@playwright/test';
  * are copied into the context. The browser scopes those cookies to that host, so Sleeper,
  * ESPN, CDNs, and anything a redirect points at never see the secret or the cookie.
  *
+ * It throws if Vercel refuses the secret, or if the cookie doesn't open the deployment,
+ * so tests never run against a sign-in page. That check sends only the cookie, and follows
+ * no redirect either, because a sign-in page can answer 200. Its errors never include the
+ * secret or the cookie.
+ *
  * Without a secret this does nothing, so local runs and public deployments are unchanged.
  */
 export async function grantVercelBypass(
@@ -23,14 +28,30 @@ export async function grantVercelBypass(
   if (!secret) return;
   const { origin, hostname } = new URL(deploymentURL);
   const api = await request.newContext();
+  const openRoot = async (headers: Record<string, string> = {}) => {
+    try {
+      return await api.get(`${origin}/`, { headers, maxRedirects: 0 });
+    } catch {
+      // Playwright's own error lists the request's headers, so it must not be passed on.
+      throw new Error(`Could not reach ${origin} to set up the Vercel bypass.`);
+    }
+  };
   try {
-    await api.get(`${origin}/`, {
-      headers: {
-        'x-vercel-protection-bypass': secret,
-        'x-vercel-set-bypass-cookie': 'samesitenone',
-      },
-      maxRedirects: 0,
+    const granted = await openRoot({
+      'x-vercel-protection-bypass': secret,
+      'x-vercel-set-bypass-cookie': 'samesitenone',
     });
+    if (granted.status() >= 400) {
+      throw new Error(
+        `Vercel refused the bypass secret for ${origin}: HTTP ${granted.status().toString()}`,
+      );
+    }
+    const opened = await openRoot();
+    if (!opened.ok()) {
+      throw new Error(
+        `The Vercel bypass cookie did not open ${origin}: HTTP ${opened.status().toString()}`,
+      );
+    }
     const { cookies } = await api.storageState();
     // Defence in depth: keep only cookies the browser would send to the deployment's host.
     const deploymentCookies = cookies.filter((cookie) => {
