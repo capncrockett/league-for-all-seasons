@@ -1,8 +1,8 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { ThemeSelector } from './components/ThemeSelector';
-import { LandingRedirect } from './components/LandingRedirect';
+import { LandingRedirect, PlayoffsRedirect } from './components/LandingRedirect';
 import { MatchupsPage } from './pages/MatchupsPage';
 import PlayoffsIfTodayPage from './pages/PlayoffsIfTodayPage';
 import PlayoffsLivePage from './pages/PlayoffsLivePage';
@@ -160,7 +160,7 @@ export default function App() {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<LandingRedirect />} />
-          <Route path="/playoffs" element={<Navigate to="/playoffs/live" replace />} />
+          <Route path="/playoffs" element={<PlayoffsRedirect />} />
           <Route path="/matchups" element={<MatchupsPage />} />
           <Route path="/playoffs/if-today" element={<PlayoffsIfTodayPage />} />
           <Route path="/playoffs/live" element={<PlayoffsLivePage />} />

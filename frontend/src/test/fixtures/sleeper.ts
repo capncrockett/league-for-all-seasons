@@ -490,6 +490,20 @@ export const mockSleeperRosters: SleeperRoster[] = [
   },
 ];
 
+/**
+ * The fixture rosters once each team has played `games` regular-season games;
+ * the added games are losses. 14 is a final regular season, which is when the
+ * live bracket opens.
+ */
+export const mockSleeperRostersAfter = (games: number): SleeperRoster[] =>
+  mockSleeperRosters.map((roster) => ({
+    ...roster,
+    settings: {
+      ...roster.settings,
+      losses: games - (roster.settings.wins ?? 0) - (roster.settings.ties ?? 0),
+    },
+  }));
+
 export const mockSleeperMatchupsWeek13: SleeperMatchup[] = [
   {
     roster_id: 1,

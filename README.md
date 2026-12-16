@@ -18,14 +18,15 @@ Playoff visualization and bracket UI for a Sleeper dynasty league.
 
 ## Pages
 
-| Route                | Page                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------ |
-| `/`                  | Lands on Live Playoffs from Week 15 through the NFL postseason, and on Standings otherwise |
-| `/playoffs/live`     | Live Playoffs: the real Champ, Middling, and Toilet brackets                               |
-| `/playoffs/if-today` | If Today: the brackets as if the season ended now, with race panels                        |
-| `/matchups`          | Weekly matchups with live scores                                                           |
-| `/standings`         | Standings with seeds, best/worst ranges, and odds                                          |
-| `/draftboard`        | The current season's rookie draft                                                          |
+| Route                | Page                                                                                                |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `/`                  | Opens Playoffs from Week 15 through the NFL postseason, and on Standings otherwise                  |
+| `/playoffs`          | Opens Live Playoffs once every team's final regular-season game is on record; before that, If Today |
+| `/playoffs/live`     | Live Playoffs: the real Champ, Middling, and Toilet brackets                                        |
+| `/playoffs/if-today` | If Today: the brackets as if the season ended now, with race panels                                 |
+| `/matchups`          | Weekly matchups with live scores                                                                    |
+| `/standings`         | Standings with seeds, best/worst ranges, and odds                                                   |
+| `/draftboard`        | The current season's rookie draft                                                                   |
 
 See [CONTEXT.md](./CONTEXT.md) for league terms.
 
