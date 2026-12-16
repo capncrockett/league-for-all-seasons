@@ -29,6 +29,8 @@ interface MatchupCardProps {
   teamA: Team | undefined;
   teamB: Team | undefined;
   completionStatus?: CompletionStatus;
+  /** Why a team without an opponent has no game, when the league's rules say. */
+  offReason?: string;
 }
 
 const formatRecord = (record: Team['record']): string => {
@@ -41,6 +43,7 @@ export function MatchupCard({
   teamA,
   teamB,
   completionStatus = 'available',
+  offReason = 'No matchup listed',
 }: MatchupCardProps) {
   return (
     <div className="card bg-base-200 shadow-md" data-testid="matchup-card">
@@ -50,7 +53,7 @@ export function MatchupCard({
           <span>Week {live.week}</span>
           <span>
             {live.teamIdB === null
-              ? 'No matchup listed'
+              ? offReason
               : `Matchup #${live.teamIdA.toString()}-${live.teamIdB.toString()}`}
           </span>
         </div>

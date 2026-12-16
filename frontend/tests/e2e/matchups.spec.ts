@@ -19,10 +19,23 @@ test.describe('Matchups page smoke', () => {
     // require that the control is rendered.
   });
 
-  test('shows the four idle teams in Week 15 separately, and no cards for an unposted Week 16', async ({
+  test('shows only the two Champ games in Week 15, and no cards for an unposted Week 16', async ({
     page,
   }) => {
-    // Seeds 1, 2, 7 and 8 sit out Week 15, so Sleeper gives them no matchup id.
+    // Each roster's id is also its seed: records fall as ids rise, and the top
+    // three teams are in different divisions.
+    const rosters = mockSleeperRosters.map((roster) => ({
+      ...roster,
+      division_id: ((roster.roster_id - 1) % 3) + 1,
+      settings: {
+        ...roster.settings,
+        wins: 14 - roster.roster_id,
+        losses: roster.roster_id,
+        ties: 0,
+      },
+    }));
+    // As Sleeper lists Week 15: no matchup for seeds 1, 2, 7 and 8, and
+    // consolation games for seeds 9-12 that the league does not play.
     const games: Record<number, number | null> = { 1: null, 2: null, 7: null, 8: null };
     [3, 6, 4, 5, 9, 12, 10, 11].forEach((id, index) => {
       games[id] = Math.floor(index / 2) + 1;
@@ -45,7 +58,7 @@ test.describe('Matchups page smoke', () => {
       route.fulfill({ json: mockSleeperUsers }),
     );
     await page.route(`**/league/${LEAGUE_ID}/rosters**`, (route) =>
-      route.fulfill({ json: mockSleeperRosters }),
+      route.fulfill({ json: rosters }),
     );
     // Week 16's pairings aren't posted until Week 15 ends, so every id is null.
     await page.route(`**/league/${LEAGUE_ID}/matchups/**`, (route) =>
@@ -59,9 +72,12 @@ test.describe('Matchups page smoke', () => {
     await page.goto('/matchups');
 
     const cards = page.getByTestId('matchup-card');
-    await expect(cards).toHaveCount(8);
-    await expect(cards.filter({ hasText: 'No matchup listed' })).toHaveCount(4);
-    await expect(cards.filter({ hasText: 'Matchup #' })).toHaveCount(4);
+    await expect(cards).toHaveCount(10);
+    await expect(cards.filter({ hasText: /Matchup #(3-6|4-5)/ })).toHaveCount(2);
+    await expect(cards.filter({ hasText: 'Matchup #' })).toHaveCount(2);
+    await expect(cards.filter({ hasText: 'Bye to the Champ Semis' })).toHaveCount(2);
+    await expect(cards.filter({ hasText: 'Middling Bowl starts Week 16' })).toHaveCount(2);
+    await expect(cards.filter({ hasText: 'Toilet Bowl starts Week 16' })).toHaveCount(4);
     // Every team appears exactly once.
     for (const { metadata } of mockSleeperUsers) {
       await expect(cards.filter({ hasText: metadata?.team_name })).toHaveCount(1);

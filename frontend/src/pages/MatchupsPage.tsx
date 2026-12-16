@@ -16,13 +16,34 @@ import {
   pairMatchups,
   buildLiveMatchData,
   mapNFLStateToSeasonState,
+  computeSeeds,
 } from '../utils/sleeperTransforms';
 import type { Team, LiveMatchData, SeasonState } from '../models/fantasy';
 import { MatchupCard, type CompletionStatus } from '../components/matchups/MatchupCard';
-import { LEAGUE_ID } from '../config/league';
+import { leagueRoundOneRows, roundOneOffReason } from '../bracket/roundOneMatchups';
+import { loadCompletedScores } from '../utils/leagueOdds';
+import { LEAGUE_ID, PLAYOFF_WEEKS } from '../config/league';
 
 const MIN_WEEK = 1;
 const MAX_WEEK = 18;
+
+/** A week's teams and matchup rows; no rows until Sleeper posts the week's pairings. */
+async function fetchWeek(week: number): Promise<{ teams: Team[]; rows: SleeperMatchup[] }> {
+  const [users, rosters, matchups] = await Promise.all([
+    getLeagueUsers(LEAGUE_ID),
+    getLeagueRosters(LEAGUE_ID),
+    getLeagueMatchupsForWeek(LEAGUE_ID, week),
+  ]);
+  const teams = mergeRostersAndUsersToTeams(rosters, users);
+  // Before then, every row has a null matchup id.
+  if (matchups.every((m) => m.matchup_id === null)) return { teams, rows: [] };
+  if (week !== PLAYOFF_WEEKS.round1) return { teams, rows: matchups };
+
+  // The league sets Week 15's games by seed, so seed the teams as Live does.
+  const weeklyScores = await loadCompletedScores(LEAGUE_ID, teams);
+  const seeded = computeSeeds(teams, weeklyScores ?? undefined);
+  return { teams: seeded, rows: leagueRoundOneRows(matchups, seeded) };
+}
 
 export function MatchupsPage() {
   const [teams, setTeams] = useState<Team[]>([]);
@@ -71,16 +92,10 @@ export function MatchupsPage() {
         setStatusWarning(null);
         setCompletionStatus('pending');
 
-        const [users, rosters, matchups] = await Promise.all([
-          getLeagueUsers(LEAGUE_ID),
-          getLeagueRosters(LEAGUE_ID),
-          getLeagueMatchupsForWeek(LEAGUE_ID, week),
-        ]);
+        const { teams: weekTeams, rows: listed } = await fetchWeek(week);
         if (cancelled) return null;
 
-        setTeams(mergeRostersAndUsersToTeams(rosters, users));
-        // Until Sleeper posts a week's pairings, every row has a null matchup id.
-        const listed = matchups.some((m) => m.matchup_id !== null) ? matchups : [];
+        setTeams(weekTeams);
         // Show Sleeper scores right away; ESPN game status only enriches them.
         setLiveMatchups(pairMatchups(week, listed).map((p) => buildLiveMatchData(p)));
         // No pairings yet: skip the players list and ESPN entirely.
@@ -258,6 +273,11 @@ export function MatchupsPage() {
               teamA={teamA}
               teamB={teamB}
               completionStatus={completionStatus}
+              offReason={
+                live.week === PLAYOFF_WEEKS.round1 && teamA?.seed != null
+                  ? roundOneOffReason(teamA.seed)
+                  : undefined
+              }
             />
           );
         })}

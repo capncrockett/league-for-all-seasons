@@ -132,9 +132,21 @@ describe('MatchupCard', () => {
       playersFinishedB: 0,
     };
 
-    render(<MatchupCard live={byeMatchup} teamA={mockTeamA} teamB={undefined} />);
+    const { rerender } = render(
+      <MatchupCard live={byeMatchup} teamA={mockTeamA} teamB={undefined} />,
+    );
 
     expect(screen.getByText('No matchup listed')).toBeInTheDocument();
+    rerender(
+      <MatchupCard
+        live={byeMatchup}
+        teamA={mockTeamA}
+        teamB={undefined}
+        offReason="Toilet Bowl starts Week 16"
+      />,
+    );
+    expect(screen.getByText('Toilet Bowl starts Week 16')).toBeInTheDocument();
+    expect(screen.queryByText('No matchup listed')).not.toBeInTheDocument();
     expect(screen.getByText('No opponent')).toBeInTheDocument();
     // Team B score should show dash
     expect(screen.queryByText('0.00')).not.toBeInTheDocument();
