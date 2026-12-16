@@ -38,7 +38,7 @@ test.describe('Playoffs', () => {
 
     // The header's Playoffs item opens If Today too, not the notice.
     await page.goto('/standings');
-    await page.getByRole('navigation').getByRole('link', { name: 'Playoffs' }).click();
+    await page.getByRole('banner').getByRole('link', { name: 'Playoffs' }).click();
     await expect(page).toHaveURL(/\/playoffs\/if-today$/);
   });
 
@@ -49,6 +49,30 @@ test.describe('Playoffs', () => {
     await expect(page).toHaveURL(/\/playoffs\/live$/);
     await expect(page.getByRole('heading', { name: 'Champ Bowl', exact: true })).toBeVisible();
     await expect(page.getByTestId('playoffs-not-live')).toHaveCount(0);
+  });
+
+  test('switches between Live and If Today under one Playoffs tab', async ({ page }) => {
+    await routeSleeper(page, mockSleeperRostersAfter(14));
+    await page.goto('/playoffs');
+
+    const tab = page.getByRole('banner').getByRole('link', { name: 'Playoffs' });
+    const views = page.getByRole('navigation', { name: 'Playoff view' });
+    const live = views.getByRole('link', { name: 'Live Playoffs' });
+    const ifToday = views.getByRole('link', { name: 'If Today' });
+    await expect(live).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { name: 'Live Playoffs' })).toBeVisible();
+
+    await ifToday.click();
+    await expect(page).toHaveURL(/\/playoffs\/if-today$/);
+    await expect(page.getByRole('heading', { name: /if the season ended today/i })).toBeVisible();
+    await expect(ifToday).toHaveAttribute('aria-current', 'page');
+    await expect(live).not.toHaveAttribute('aria-current');
+    await expect(tab).toHaveClass(/btn-active/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/playoffs\/live$/);
+    await expect(live).toHaveAttribute('aria-current', 'page');
+    await expect(tab).toHaveClass(/btn-active/);
   });
 
   for (const path of ['/playoffs/live', '/playoffs/if-today']) {

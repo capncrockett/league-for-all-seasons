@@ -61,11 +61,11 @@ test.describe('Happy path smoke', () => {
     );
     await page.goto('/');
     await expect(page).toHaveURL(/\/standings$/);
-    await page.getByRole('link', { name: /if today/i }).click();
-    await expect(page).toHaveURL(/\/playoffs\/if-today/);
-    await expect(page.getByRole('heading', { name: /if the season ended today/i })).toBeVisible();
+    await page.getByRole('link', { name: 'Matchups' }).click();
+    await expect(page).toHaveURL(/\/matchups$/);
+    await expect(page.getByRole('heading', { name: 'Matchups' })).toBeVisible();
 
-    await page.getByRole('link', { name: /playoffs/i }).click();
+    await page.getByRole('link', { name: 'Playoffs' }).click();
     await expect(page).toHaveURL(/\/playoffs\/live/);
     await expect(page.getByRole('heading', { name: /live playoffs/i })).toBeVisible();
   });
@@ -76,7 +76,7 @@ test.describe('Happy path smoke', () => {
     await page.goto('/');
 
     await expect(page.getByText('LFAS', { exact: true })).toBeVisible();
-    await expect(page.locator('nav a')).toHaveCount(5);
+    await expect(page.locator('nav a')).toHaveCount(4);
   });
 
   test('keeps matchups visible when ESPN game status fails', async ({ page }) => {
