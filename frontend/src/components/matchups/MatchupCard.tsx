@@ -49,7 +49,9 @@ export function MatchupCard({
         <div className="flex justify-between items-center text-xs text-base-content/60">
           <span>Week {live.week}</span>
           <span>
-            Matchup #{live.teamIdA}-{live.teamIdB ?? 'BYE'}
+            {live.teamIdB === null
+              ? 'No game this week'
+              : `Matchup #${live.teamIdA.toString()}-${live.teamIdB.toString()}`}
           </span>
         </div>
 
@@ -103,7 +105,9 @@ export function MatchupCard({
                 />
               )}
               <div className="flex flex-col min-w-0 flex-1">
-                <span className="font-semibold truncate">{teamB?.teamName ?? 'BYE'}</span>
+                <span className="font-semibold truncate">
+                  {teamB?.teamName ?? (live.teamIdB === null ? 'No opponent' : 'Unknown')}
+                </span>
                 <span className="text-xs text-base-content/60">
                   {teamB ? formatRecord(teamB.record) : '-'}
                 </span>

@@ -141,29 +141,37 @@ export function scheduledGamesFromMatchups(
     .map(([teamA, teamB]) => ({ teamA, teamB }));
 }
 
+/**
+ * One entry per game, then one per team without a game. Sleeper gives every
+ * idle team the same null matchup id, so those rows must not be paired up.
+ */
 export function pairMatchups(
   week: number,
   matchups: SleeperMatchup[],
   playersById?: Record<string, SleeperPlayer | undefined>,
   teamGameStatus?: Map<string, boolean>,
 ): PairedMatchup[] {
-  const map = new Map<number, SleeperMatchup[]>();
+  const rowsByMatchup = new Map<number, SleeperMatchup[]>();
+  const idleRows: SleeperMatchup[] = [];
 
   for (const m of matchups) {
-    const existing = map.get(m.matchup_id);
+    if (m.matchup_id == null) {
+      idleRows.push(m);
+      continue;
+    }
+    const existing = rowsByMatchup.get(m.matchup_id);
     if (existing) {
       existing.push(m);
     } else {
-      map.set(m.matchup_id, [m]);
+      rowsByMatchup.set(m.matchup_id, [m]);
     }
   }
 
   const paired: PairedMatchup[] = [];
 
-  for (const [matchupId, entries] of map.entries()) {
-    if (entries.length === 0) continue;
-
+  for (const entries of [...rowsByMatchup.values(), ...idleRows.map((row) => [row])]) {
     const [a, b] = entries;
+    const matchupId = a.matchup_id;
 
     // Count finished players if data is available
     const finishedA =
@@ -172,7 +180,7 @@ export function pairMatchups(
         : { total: a.starters.length, finished: a.starters.length };
 
     if (entries.length < 2) {
-      // bye / incomplete data - treat second side as null
+      // No game this week, or incomplete data: there is no second side.
       paired.push({
         matchupId,
         week,

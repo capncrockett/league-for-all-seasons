@@ -11,7 +11,6 @@ import {
   mockSleeperRosters,
   mockSleeperMatchupsWeek13,
 } from '../test/fixtures/sleeper';
-import type { SleeperMatchup } from '../api/sleeper';
 
 describe('sleeperTransforms', () => {
   describe('mergeRostersAndUsersToTeams', () => {
@@ -57,8 +56,11 @@ describe('sleeperTransforms', () => {
 
   describe('scheduledGamesFromMatchups', () => {
     it('pairs rosters by matchup id and skips byes and incomplete pairings', () => {
-      const row = (roster_id: number, matchup_id: number | null) =>
-        ({ ...mockSleeperMatchupsWeek13[0], roster_id, matchup_id }) as SleeperMatchup;
+      const row = (roster_id: number, matchup_id: number | null) => ({
+        ...mockSleeperMatchupsWeek13[0],
+        roster_id,
+        matchup_id,
+      });
 
       const games = scheduledGamesFromMatchups([
         row(1, 1),
@@ -140,6 +142,24 @@ describe('sleeperTransforms', () => {
       expect(paired).toHaveLength(1);
       expect(paired[0].rosterIdB).toBeNull();
       expect(paired[0].pointsB).toBe(0);
+    });
+
+    it('never pairs teams without a game, and lists them after the games', () => {
+      // Week 15: Sleeper gives both bye teams and seeds 7-8 a null matchup id.
+      const row = (roster_id: number, matchup_id: number | null) => ({
+        roster_id,
+        matchup_id,
+        points: 0,
+        starters: [],
+        players: [],
+      });
+      const paired = pairMatchups(15, [row(1, null), row(3, 1), row(2, null), row(6, 1)]);
+
+      expect(paired.map(({ rosterIdA, rosterIdB }) => [rosterIdA, rosterIdB])).toEqual([
+        [3, 6],
+        [1, null],
+        [2, null],
+      ]);
     });
 
     it('counts starters correctly', () => {

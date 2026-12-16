@@ -30,7 +30,7 @@ export interface Team {
 }
 
 export interface PairedMatchup {
-  matchupId: number;
+  matchupId: number | null; // null when the team has no game that week
   week: number;
   rosterIdA: number;
   rosterIdB: number | null; // handle odd cases / byes
