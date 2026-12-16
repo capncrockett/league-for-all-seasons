@@ -21,13 +21,15 @@ jobs:
     if: >
       github.event.deployment_status.state == 'success' &&
       github.event.deployment.environment == 'Preview' &&
-      github.event.deployment.creator.login == 'vercel[bot]'
+      github.event.deployment.creator.login == 'vercel[bot]' &&
+      github.event.deployment_status.creator.login == 'vercel[bot]'
     runs-on: ubuntu-latest
     outputs:
       release: ${{ steps.check.outputs.release }}
     steps:
-      # The tests run with the bypass secret, so only run code that is the
-      # head of a release branch in this repository, never a fork's commit.
+      # The tests run with the bypass secret. So only send it to this project's own
+      # deployment address, and only run code that is the head of a release branch
+      # in this repository, never a fork's commit.
       - name: Check whether the deployment is a release branch here
         id: check
         env:
@@ -36,8 +38,8 @@ jobs:
           SHA: ${{ github.event.deployment.sha }}
           URL: ${{ github.event.deployment_status.environment_url }}
         run: |
-          if ! [[ "$URL" =~ ^https://[a-z0-9-]+\.vercel\.app/?$ ]]; then
-            echo "::error::Unexpected deployment URL: $URL"
+          if ! [[ "$URL" =~ ^https://league-for-all-seasons-[a-z0-9]+-capncrocketts-projects\.vercel\.app/?$ ]]; then
+            echo "::error::Not a deployment address of this Vercel project: $URL"
             exit 1
           fi
           branches=$(gh api "repos/$REPOSITORY/commits/$SHA/branches-where-head" --jq '.[].name')

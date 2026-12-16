@@ -1,5 +1,6 @@
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { inspect } from 'node:util';
 import { expect, grantVercelBypass, test } from './fixtures';
 
 // Two local servers on different hosts stand in for a protected deployment and a
@@ -18,6 +19,8 @@ let otherSeen: Seen[] = [];
 // When set, the deployment's root redirects off-origin, as a hostile or misconfigured
 // deployment might when the setup request arrives, or Vercel does to its sign-in page.
 let rootRedirectsAway = false;
+// When set, the deployment drops the connection of the numbered request without answering.
+let dropRequest: number | null = null;
 
 const listen = (server: Server) =>
   new Promise<number>((resolve) => {
@@ -30,6 +33,10 @@ test.beforeAll(async () => {
   deployment = createServer((req, res) => {
     const path = req.url ?? '/';
     deploymentSeen.push({ path, headers: req.headers });
+    if (deploymentSeen.length === dropRequest) {
+      req.socket.destroy();
+      return;
+    }
     if (path === '/' && rootRedirectsAway) {
       res.writeHead(302, { location: `${otherURL}/stolen` }).end();
       return;
@@ -76,6 +83,7 @@ test.beforeEach(() => {
   deploymentSeen = [];
   otherSeen = [];
   rootRedirectsAway = false;
+  dropRequest = null;
 });
 
 const leaked = (seen: Seen[]) =>
@@ -161,6 +169,33 @@ test.describe('Vercel protection bypass', () => {
     expect(await context.cookies()).toEqual([]);
     await context.close();
   });
+
+  for (const [request, sent] of [
+    ['secret', SECRET],
+    ['cookie', '_vercel_jwt=granted'],
+  ]) {
+    test(`keeps the ${request} out of the error when that request's connection fails`, async ({
+      browser,
+      playwright,
+    }) => {
+      dropRequest = request === 'secret' ? 1 : 2;
+      const context = await browser.newContext();
+      const error = await grantVercelBypass(
+        context,
+        playwright.request,
+        deploymentURL,
+        SECRET,
+      ).catch((caught: unknown) => caught);
+
+      expect(deploymentSeen).toHaveLength(dropRequest);
+      expect(JSON.stringify(deploymentSeen.at(-1)?.headers)).toContain(sent);
+      if (!(error instanceof Error)) throw new Error('Expected the setup to fail');
+      expect(error.message).toBe(`Could not reach ${deploymentURL} to set up the Vercel bypass.`);
+      expect(error.cause).toBeUndefined();
+      expect(`${error.stack ?? ''}${inspect(error)}`).not.toContain(sent);
+      await context.close();
+    });
+  }
 
   test('does nothing without a secret', async ({ browser, playwright }) => {
     const context = await browser.newContext();
