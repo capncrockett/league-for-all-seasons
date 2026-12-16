@@ -1,8 +1,9 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { renderWithRouter } from './test/testUtils';
 import * as sleeperApi from './api/sleeper';
-import { mockNFLState } from './test/fixtures/sleeper';
+import { mockNFLState, mockSleeperRostersAfter } from './test/fixtures/sleeper';
 
 // Mock pages to avoid real data fetching
 jest.mock('./pages/PlayoffsIfTodayPage', () => ({
@@ -43,14 +44,47 @@ describe('App routing + nav', () => {
     });
   });
 
-  it('lands "/" on the live bracket once the playoffs start', async () => {
-    jest.spyOn(sleeperApi, 'getNFLState').mockResolvedValue({ ...mockNFLState, week: 15 });
-    renderWithRouter(<App />, { route: '/' });
+  describe('opening Playoffs', () => {
+    // The redirects check the browser's own address, so these need a real history.
+    const renderAt = (path: string) => {
+      window.history.replaceState(null, '', path);
+      render(
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>,
+      );
+    };
 
-    expect(await screen.findByText('Live Playoffs Page')).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.getByRole('link', { name: /^playoffs$/i })).toHaveClass('btn-active');
+    afterEach(() => {
+      window.history.replaceState(null, '', '/');
     });
+
+    it('lands "/" on the live bracket once the regular season is final', async () => {
+      jest.spyOn(sleeperApi, 'getNFLState').mockResolvedValue({ ...mockNFLState, week: 15 });
+      jest.spyOn(sleeperApi, 'getLeagueRosters').mockResolvedValue(mockSleeperRostersAfter(14));
+      renderAt('/');
+
+      expect(await screen.findByText('Live Playoffs Page')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Playoffs' })).toHaveClass('btn-active');
+    });
+
+    it.each([
+      [13, 'If Today Page', 'If Today', 'Playoffs'],
+      [14, 'Live Playoffs Page', 'Playoffs', 'If Today'],
+    ])(
+      'sends the Playoffs nav item to the right view after %i games',
+      async (games, page, activeTab, otherTab) => {
+        jest
+          .spyOn(sleeperApi, 'getLeagueRosters')
+          .mockResolvedValue(mockSleeperRostersAfter(games));
+        renderAt('/standings');
+        fireEvent.click(screen.getByRole('link', { name: 'Playoffs' }));
+
+        expect(await screen.findByText(page)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: activeTab })).toHaveClass('btn-active');
+        expect(screen.getByRole('link', { name: otherTab })).not.toHaveClass('btn-active');
+      },
+    );
   });
 
   it('lands "/" on Standings when the NFL state cannot load', async () => {

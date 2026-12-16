@@ -1,4 +1,6 @@
 import { expect, test } from './fixtures';
+import { LEAGUE_ID } from '../../src/config/league';
+import { mockSleeperRostersAfter } from '../../src/test/fixtures/sleeper';
 
 const routes = [
   { path: '/playoffs/if-today', heading: /if the season ended today/i },
@@ -30,6 +32,9 @@ test.describe('Happy path smoke', () => {
     await page.route('**/state/nfl**', (route) =>
       route.fulfill({ json: { season: '2026', season_type: 'regular', week: 15 } }),
     );
+    await page.route(`**/league/${LEAGUE_ID}/rosters**`, (route) =>
+      route.fulfill({ json: mockSleeperRostersAfter(14) }),
+    );
     await page.goto('/');
 
     await expect(page).toHaveURL(/\/playoffs\/live$/);
@@ -50,6 +55,9 @@ test.describe('Happy path smoke', () => {
     // LandingRedirect.test.tsx covers a click made while the landing redirect is pending.
     await page.route('**/state/nfl**', (route) =>
       route.fulfill({ json: { season: '2026', season_type: 'regular', week: 13 } }),
+    );
+    await page.route(`**/league/${LEAGUE_ID}/rosters**`, (route) =>
+      route.fulfill({ json: mockSleeperRostersAfter(14) }),
     );
     await page.goto('/');
     await expect(page).toHaveURL(/\/standings$/);

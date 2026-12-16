@@ -52,10 +52,47 @@ test.describe('Bracket cards', () => {
         return problems;
       });
 
+    // Measured on the text itself, since its container can stretch to the edges.
+    const findOffCenterRewards = () =>
+      page.evaluate(() => {
+        const problems: string[] = [];
+        document.querySelectorAll('.card-body.md\\:text-center').forEach((body) => {
+          const box = body.getBoundingClientRect();
+          if (box.width === 0) return;
+          const text = document.createRange();
+          text.selectNodeContents(body);
+          const lines = [...text.getClientRects()].filter((rect) => rect.height > 0);
+          const above = Math.min(...lines.map((rect) => rect.top)) - box.top;
+          const below = box.bottom - Math.max(...lines.map((rect) => rect.bottom));
+          if (Math.abs(above - below) > 8) {
+            problems.push(
+              `${above.toFixed(0)}px above, ${below.toFixed(0)}px below: ${body.textContent?.trim().slice(0, 40) ?? ''}`,
+            );
+          }
+        });
+        return problems;
+      });
+
     expect(await findOverflow()).toEqual([]);
 
     await page.getByRole('button', { name: /reward mode/i }).click();
     await expect(page.getByText('League Champion').first()).toBeVisible();
     expect(await findOverflow()).toEqual([]);
+
+    // Reward text grows at md, lg, and xl, so the narrow end of each step is
+    // its tightest fit. On those widths the text also sits centered.
+    if ((page.viewportSize()?.width ?? 0) < 1024) return;
+    for (const width of [768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      // The grid redraws on the next frame after a resize.
+      await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(resolve));
+          }),
+      );
+      expect(await findOverflow(), `at ${width.toString()}px`).toEqual([]);
+      expect(await findOffCenterRewards(), `at ${width.toString()}px`).toEqual([]);
+    }
   });
 });
