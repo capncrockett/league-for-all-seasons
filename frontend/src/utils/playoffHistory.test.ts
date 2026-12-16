@@ -91,7 +91,7 @@ describe('league rules against completed seasons', () => {
   });
 
   it.each([
-    // The higher-scoring Champ Round 1 loser plays seed 8, the other seed 7.
+    // The better-seeded Champ Round 1 loser plays seed 8, the other seed 7.
     // 2023's next draft fits more than one pairing, so it is not checked here.
     [2024, [8, 7], [5, 6]],
     [2025, [8, 12], [2, 1]],

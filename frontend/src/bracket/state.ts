@@ -102,10 +102,8 @@ const CHAMP_ROUND_ONE: BracketSlotId[] = ['champ_r1_g1', 'champ_r1_g2'];
  * this swaps them into their real games:
  * - Champ semis are reseeded: seed 1 plays the lowest seed left, seed 2 the
  *   other winner.
- * - Middling semis: the two Round 1 losers are ranked by their Round 1
- *   scores, ties to the better seed. The higher scorer plays seed 8 and the
- *   other plays seed 7. Seed 7 stays ahead of seed 8 for now; whether their
- *   own scores that week should swap them is with the commissioners (#65).
+ * - Middling semis: the better-seeded Round 1 loser plays seed 8 and the other
+ *   plays seed 7. Week 15 scores don't affect these pairings.
  */
 function reseedAfterChampRoundOne(slotById: Map<BracketSlotId, BracketSlot>): void {
   const semi1 = slotById.get('champ_r2_g1');
@@ -121,28 +119,10 @@ function reseedAfterChampRoundOne(slotById: Map<BracketSlotId, BracketSlot>): vo
   const middling2 = slotById.get('keeper_m2');
   const loserA = middling1?.positions[0];
   const loserB = middling2?.positions[0];
-  if (!middling1 || !middling2 || loserA?.teamId == null || loserB?.teamId == null) return;
-  const scoreA = roundOneScore(slotById, loserA.teamId);
-  const scoreB = roundOneScore(slotById, loserB.teamId);
-  if (scoreA == null || scoreB == null) return;
-  const bRanksHigher =
-    scoreB > scoreA ||
-    (scoreB === scoreA && loserA.seed != null && loserB.seed != null && loserB.seed < loserA.seed);
-  if (bRanksHigher) swapPositions(middling1, middling2, 0);
-}
-
-/** A team's score in its Champ Round 1 game, live or projected. */
-function roundOneScore(
-  slotById: Map<BracketSlotId, BracketSlot>,
-  teamId: number,
-): number | undefined {
-  for (const slotId of CHAMP_ROUND_ONE) {
-    const position = slotById
-      .get(slotId)
-      ?.positions.find((candidate) => candidate?.teamId === teamId);
-    if (position) return position.currentPoints ?? position.projectedPoints;
+  if (middling1 && middling2 && loserA?.seed != null && loserB?.seed != null) {
+    // Seed 8's opponent must be the better (lower-numbered) seed.
+    if (loserB.seed < loserA.seed) swapPositions(middling1, middling2, 0);
   }
-  return undefined;
 }
 
 function swapPositions(a: BracketSlot, b: BracketSlot, index: 0 | 1): void {

@@ -51,16 +51,24 @@ describe('applyGameOutcomesToBracket after Champ Round 1', () => {
     for (const result of [together, apart]) {
       expect(seedsIn(result, 'champ_r2_g1')).toEqual([1, 6]);
       expect(seedsIn(result, 'champ_r2_g2')).toEqual([2, 5]);
-      // Seed 4 (100) outscored seed 3 (90), so it plays seed 8.
-      expect(seedsIn(result, 'keeper_m1')).toEqual([4, 8]);
-      expect(seedsIn(result, 'keeper_m2')).toEqual([3, 7]);
+      // Seed 3 plays seed 8 even though seed 4 outscored it, 100 to 90.
+      expect(seedsIn(result, 'keeper_m1')).toEqual([3, 8]);
+      expect(seedsIn(result, 'keeper_m2')).toEqual([4, 7]);
     }
   });
 
-  it('sends the better seed to face seed 8 when the losers score the same', () => {
-    const slots = withRoundOneScores({ 3: 100, 4: 100, 5: 110, 6: 120 });
-    const result = applyGameOutcomesToBracket(slots, upsets);
-    expect(seedsIn(result, 'keeper_m1')).toEqual([3, 8]);
-    expect(seedsIn(result, 'keeper_m2')).toEqual([4, 7]);
+  it.each([
+    // [winner of 4 v 5, winner of 3 v 6], then seed 8's and seed 7's opponents.
+    [4, 3, 5, 6],
+    [4, 6, 3, 5],
+    [5, 3, 4, 6],
+    [5, 6, 3, 4],
+  ])('when %i and %i win, seed 8 plays %i and seed 7 plays %i', (g1, g2, vsEight, vsSeven) => {
+    const result = applyGameOutcomesToBracket(assignSeedsToBracketSlots(teams), [
+      { slotId: 'champ_r1_g1', winnerIndex: g1 === 4 ? 0 : 1 },
+      { slotId: 'champ_r1_g2', winnerIndex: g2 === 3 ? 0 : 1 },
+    ]);
+    expect(seedsIn(result, 'keeper_m1')).toEqual([vsEight, 8]);
+    expect(seedsIn(result, 'keeper_m2')).toEqual([vsSeven, 7]);
   });
 });

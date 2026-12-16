@@ -66,8 +66,8 @@ export const BRACKET_TEMPLATE: BracketSlot[] = [
     id: 'keeper_m1',
     bracketId: 'keeper',
     round: 'keeper_main',
-    label: 'Middling Semi 1 (higher-scoring Champ R1 loser vs 8)',
-    // Position 0 is the Champ Round 1 loser who scored more that week
+    label: 'Middling Semi 1 (better-seeded Champ R1 loser vs 8)',
+    // Position 0 is the better-seeded Champ Round 1 loser
     // (see reseedAfterChampRoundOne in state.ts); position 1 is seed 8.
     positions: [null, { seed: 8 }],
   },

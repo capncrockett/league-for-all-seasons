@@ -4,7 +4,7 @@ League For All Seasons (LFAS) is the companion site for a 12-team Sleeper dynast
 
 ## Language
 
-The [owner-reviewed playoff-rules audit](docs/investigations/2026-12-01-playoff-seeding/README.md) defines the agreed target and the questions still with the commissioners. Owner-supplied league records are not published. These terms describe the implemented rules; pending commissioner decisions are tracked in [issue #67](https://github.com/capncrockett/league-for-all-seasons/issues/67).
+The [owner-reviewed playoff-rules audit](docs/investigations/2026-12-01-playoff-seeding/README.md) defines the agreed rules. Owner-supplied league records are not published. These terms describe the implemented rules. The commissioners' December 16, 2026 decisions are tracked in [issue #67](https://github.com/capncrockett/league-for-all-seasons/issues/67).
 
 **League For All Seasons (LFAS)**:
 Both the league and this site. Say "the site" when you mean the app.
@@ -32,7 +32,7 @@ One of three 4-team groups Sleeper assigns. A division's best record wins it.
 A Team's place in the final regular-season order, 1-12. It decides which bowl the Team plays in.
 
 **Division-winner seeds**:
-Current practice gives seeds 1-3 to the three division winners, ordered by record and the season-comparison tiebreak, even if a non-winner has a better record. The commissioners are reviewing the older record-only seeding rule.
+Seeds 1-3 go to the three division winners, ordered by record and the season-comparison tiebreak, even if a non-winner has a better record.
 
 **Record seeds**:
 Seeds 4-12 go to the remaining teams by record. The first three of those are the record qualifiers in the Champ Bowl. There is no separate points-for berth.
@@ -57,13 +57,13 @@ The share of simulated finishes where a Team lands in seeds 1-6 (playoffs) or 1-
 Seeds 1-6. The title bracket. Its finishers draft 1.09-1.12 in the next rookie draft.
 
 **Middling Bowl**:
-Seeds 7-8 plus the Champ Bowl Round 1 losers. Rank those two losers by Round 1 score as fresh Middling seeds 1-2. Original seeds 7 and 8 stay Middling 3 and 4 until the commissioners rule on their Week 15 scores. Fresh 1 plays 4 and 2 plays 3. Its finishers draft 1.05-1.08; winning earns the earlier pick.
+Seeds 7-8 plus the Champ Bowl Round 1 losers. Original seeds set the Week 16 games: the better-seeded loser plays seed 8 and the other plays seed 7. Week 15 scores don't change the pairings. Its finishers draft 1.05-1.08; winning earns the earlier pick.
 
 **Toilet Bowl**:
 Seeds 9-12. It plays for lottery tickets instead of a title.
 
 **Lottery tickets**:
-Current practice gives 15, 8, 5, or 3 tickets for finishing 9th, 10th, 11th, or 12th. The commissioners are reviewing the older alternative weights and a possible final-week bonus entry. Until then, the current counts stay in effect and no bonus is included.
+Finishing 9th, 10th, 11th, or 12th earns 15, 8, 5, or 3 tickets. Each Toilet Bowl Team that outscores the league champion in Week 17 earns one bonus ticket.
 
 **Rookie draft**:
 The annual dynasty draft of incoming rookies. Each season's Sleeper league record points to its draft. Picks can be traded.

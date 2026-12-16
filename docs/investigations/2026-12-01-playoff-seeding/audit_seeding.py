@@ -94,7 +94,7 @@ def opening_matches(order, bracket):
     return observed == expected and byes == set(ids[:2])
 
 
-def replay(season, order, fixed_champ=False, waiting_by_score=False):
+def replay(season, order, fixed_champ=False, middling_by_score=False):
     ids = [r["roster_id"] for r in order]
     original_seed = {rid: i for i, rid in enumerate(ids)}
     post = weekly_scores(season, "postseason_matchups")
@@ -111,12 +111,14 @@ def replay(season, order, fixed_champ=False, waiting_by_score=False):
     semis = [game(a, b, 16) for a, b in pairs]
     champ = [*game(semis[0][0], semis[1][0], 17),
              *game(semis[0][1], semis[1][1], 17)]
-    # Fresh Middling seeds 1/2 use quarterfinal scores. Original seeds 7/8
-    # remain in that order until the commissioners rule on their Week 15 game.
-    dropped = sorted([g[1] for g in first], key=lambda rid: (-post[15][rid], original_seed[rid]))
-    waiting = ids[6:8]
-    if waiting_by_score:
-        waiting = sorted(waiting, key=lambda rid: (-post[15][rid], original_seed[rid]))
+    # Original seeds order Middling: the two quarterfinal losers, then 7 and 8.
+    # The older rule ranked each pair by its Week 15 scores instead.
+    def by_score(rid):
+        return (-post[15][rid], original_seed[rid])
+
+    middling_order = by_score if middling_by_score else original_seed.get
+    dropped = sorted([g[1] for g in first], key=middling_order)
+    waiting = sorted(ids[6:8], key=middling_order)
     fresh = dropped + waiting
     middle_seed = {rid: i for i, rid in enumerate(fresh)}
     middle_pairs = [(fresh[0], fresh[3]), (fresh[1], fresh[2])]
@@ -171,9 +173,9 @@ def main():
             if result[label] != expected:
                 raise AssertionError(f"{year} {label}: {result[label]} != reviewed {expected}")
             print(f"  {label} finishes: {result[label]}; reviewed result matches")
-        print(f"  Fresh Middling seeds: {result['middling_seeds']}; pairs: {result['middling_pairs']}")
-        written_alternative = replay(season, order, waiting_by_score=True)
-        print("  Ranking original 7/8 by Week 15 scores changes archived pairs="
+        print(f"  Middling order: {result['middling_seeds']}; pairs: {result['middling_pairs']}")
+        written_alternative = replay(season, order, middling_by_score=True)
+        print("  Ordering Middling by Week 15 scores changes archived pairs="
               f"{written_alternative['middling_pairs'] != result['middling_pairs']}")
         for label, choice in orders.items():
             print(f"  {label}: platform opening pairs/byes match="

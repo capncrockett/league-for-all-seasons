@@ -34,7 +34,7 @@ const KEEPER_COLUMNS: BracketLayoutColumn[] = [
         slotId: null,
         ghostContentClassName: 'flex h-full w-full flex-col divide-y divide-base-300',
         ghostContent: (
-          <>{renderKeeperInfoRow('Semi 1: higher-scoring Champ R1 loser vs Seed\u00a08\u00a0→')}</>
+          <>{renderKeeperInfoRow('Semi 1: better-seeded Champ R1 loser vs Seed\u00a08\u00a0→')}</>
         ),
       },
       {

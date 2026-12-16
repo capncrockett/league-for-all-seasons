@@ -47,10 +47,10 @@ Releases use semantic versioning: the root `package.json` version is the release
 
 ## Playoff rules
 
-The [owner-reviewed rules audit](docs/investigations/2026-12-01-playoff-seeding/README.md) records the agreed target and pending commissioner decisions. The rules below describe current behavior. Construction notices remain while the commissioners resolve [issue #67](https://github.com/capncrockett/league-for-all-seasons/issues/67). Owner-supplied league records are not published.
+The [owner-reviewed rules audit](docs/investigations/2026-12-01-playoff-seeding/README.md) records the agreed rules and the evidence for them. The commissioners' December 16, 2026 decisions are tracked in [issue #67](https://github.com/capncrockett/league-for-all-seasons/issues/67). Owner-supplied league records are not published.
 
 - LFAS has 14 regular-season weeks and playoffs in Weeks 15-17. The NFL's 18th regular-season week is outside this bracket.
-- Current practice gives seeds 1-3 to division winners and seeds 4-12 to the remaining records. There is no PF-only sixth seed. Division priority remains in place while the commissioners review the older record-only rule.
+- Seeds 1-3 go to division winners and seeds 4-12 to the remaining records. There is no PF-only sixth seed.
 - Tied records use a simulated season: compare the teams' scores each regular-season week, then total points if the comparison is level. In larger groups, compare the lowest-scoring pair first and each winner with the next-highest scorer; select the highest-ranked team and rerun on the rest. All 14 weeks count now.
 - Tied playoff games advance the higher seed.
 
@@ -60,8 +60,8 @@ Seeds 1-2 have Week 15 byes; 3 plays 6 and 4 plays 5. Reseed the Week 16 survivo
 
 ### Middling Bowl
 
-The two Champ Round 1 losers join original seeds 7-8. Their Round 1 scores determine fresh Middling seeds 1-2, with an equal score going to the better original seed. Original seeds 7 and 8 remain fresh 3 and 4; whether their Week 15 scores should reorder them is still with the commissioners. Week 16 is fresh 1 vs 4 and 2 vs 3. Week 17 winners play for fifth/sixth and losers for seventh/eighth. Winning earns the earlier original pick, from 1.05 through 1.08.
+The two Champ Round 1 losers join original seeds 7-8. Original seeds set the Week 16 games: the better-seeded loser plays seed 8 and the other plays seed 7. Week 15 scores don't change the pairings. Week 17 winners play for fifth/sixth and losers for seventh/eighth. Winning earns the earlier original pick, from 1.05 through 1.08.
 
 ### Toilet Bowl
 
-Original seeds 9-12 sit out Week 15. Week 16 is 9 vs 12 and 10 vs 11; Week 17 determines ninth/tenth and eleventh/twelfth. Current lottery entries remain 15/8/5/3 in finishing order. Winning improves lottery odds rather than guaranteeing 1.01. The commissioners are reviewing the older alternative weights, a proposed bonus entry and the earlier schedule; none replaces current practice until they decide.
+Original seeds 9-12 sit out Week 15. Week 16 is 9 vs 12 and 10 vs 11; Week 17 determines ninth/tenth and eleventh/twelfth. Lottery entries are 15/8/5/3 in finishing order, plus one bonus entry for each Toilet Bowl team that outscores the league champion in Week 17. Winning improves lottery odds rather than guaranteeing 1.01.
