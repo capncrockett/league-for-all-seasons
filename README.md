@@ -28,6 +28,8 @@ Playoff visualization and bracket UI for a Sleeper dynasty league.
 | `/standings`         | Standings with seeds, best/worst ranges, and odds                                                   |
 | `/draftboard`        | The current season's rookie draft                                                                   |
 
+The header has one Playoffs item. A switch on the page moves between Live Playoffs and If Today.
+
 See [CONTEXT.md](./CONTEXT.md) for league terms.
 
 ## Getting Started

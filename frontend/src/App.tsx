@@ -18,6 +18,7 @@ import {
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { ThemeSelector } from './components/ThemeSelector';
 import { LandingRedirect, PlayoffsRedirect } from './components/LandingRedirect';
+import { PlayoffsLayout } from './components/PlayoffsLayout';
 import { MatchupsPage } from './pages/MatchupsPage';
 import PlayoffsIfTodayPage from './pages/PlayoffsIfTodayPage';
 import PlayoffsLivePage from './pages/PlayoffsLivePage';
@@ -75,17 +76,14 @@ function useScrollToTopOnNavigate(): void {
 
 type NavLinkProps = {
   to: string;
-  /** The page this tab stands for, when `to` is an address that redirects. */
-  activePath?: string;
   label: string;
   icon: React.ReactNode;
 };
 
-function NavLink({ to, activePath = to, label, icon }: NavLinkProps) {
+function NavLink({ to, label, icon }: NavLinkProps) {
   const location = useLocation();
   // Prefix match, so nested paths (e.g. /draftboard/2025) keep their tab active.
-  const isActive =
-    location.pathname === activePath || location.pathname.startsWith(`${activePath}/`);
+  const isActive = location.pathname === to || location.pathname.startsWith(`${to}/`);
 
   return (
     <Link
@@ -133,10 +131,8 @@ export default function App() {
         </div>
         <div className="navbar-center">
           <nav className="flex gap-0.5 sm:gap-2">
-            {/* /playoffs picks Live or If Today; only Live counts as this tab. */}
             <NavLink
               to="/playoffs"
-              activePath="/playoffs/live"
               label="Playoffs"
               icon={
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -145,26 +141,6 @@ export default function App() {
                     strokeLinejoin="round"
                     strokeWidth={2}
                     d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"
-                  />
-                </svg>
-              }
-            />
-            <NavLink
-              to="/playoffs/if-today"
-              label="If Today"
-              icon={
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
                   />
                 </svg>
               }
@@ -221,10 +197,12 @@ export default function App() {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<LandingRedirect />} />
-          <Route path="/playoffs" element={<PlayoffsRedirect />} />
+          <Route path="/playoffs" element={<PlayoffsLayout />}>
+            <Route index element={<PlayoffsRedirect />} />
+            <Route path="live" element={<PlayoffsLivePage />} />
+            <Route path="if-today" element={<PlayoffsIfTodayPage />} />
+          </Route>
           <Route path="/matchups" element={<MatchupsPage />} />
-          <Route path="/playoffs/if-today" element={<PlayoffsIfTodayPage />} />
-          <Route path="/playoffs/live" element={<PlayoffsLivePage />} />
           <Route path="/standings" element={<StandingsPage />} />
           <Route path="/draftboard" element={onDemand(<DraftBoardRoute />)} />
           <Route path="/draftboard/:season" element={onDemand(<DraftBoardRoute />)} />

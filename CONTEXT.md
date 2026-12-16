@@ -72,10 +72,10 @@ The annual dynasty draft of incoming rookies. Each season's Sleeper league recor
 The page that shows the current season's rookie draft live, pick by pick, including traded picks.
 
 **Live Playoffs**:
-The page showing the real playoff brackets as games are played.
+The Playoffs view showing the real brackets as games are played. Playoffs opens on it once the regular season is final.
 
 **If Today**:
-The page showing the brackets as if the season ended now, with race write-ups (Bubble Watch, Bye Chase, Division Races).
+The Playoffs view showing the brackets as if the season ended now, with race write-ups (Bubble Watch, Bye Chase, Division Races). Playoffs opens on it until the regular season is final.
 
 **Commissioner-edited score**:
 A weekly score the commissioner set by hand in Sleeper, for example a vacant team's median score. It's marked with an asterisk.

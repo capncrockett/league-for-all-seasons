@@ -69,11 +69,11 @@ describe('App routing + nav', () => {
     });
 
     it.each([
-      [13, 'If Today Page', 'If Today', 'Playoffs'],
-      [14, 'Live Playoffs Page', 'Playoffs', 'If Today'],
+      [13, 'If Today Page', 'If Today', 'Live Playoffs'],
+      [14, 'Live Playoffs Page', 'Live Playoffs', 'If Today'],
     ])(
       'sends the Playoffs nav item to the right view after %i games',
-      async (games, page, activeTab, otherTab) => {
+      async (games, page, openView, otherView) => {
         jest
           .spyOn(sleeperApi, 'getLeagueRosters')
           .mockResolvedValue(mockSleeperRostersAfter(games));
@@ -81,8 +81,12 @@ describe('App routing + nav', () => {
         fireEvent.click(screen.getByRole('link', { name: 'Playoffs' }));
 
         expect(await screen.findByText(page)).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: activeTab })).toHaveClass('btn-active');
-        expect(screen.getByRole('link', { name: otherTab })).not.toHaveClass('btn-active');
+        expect(screen.getByRole('link', { name: 'Playoffs' })).toHaveClass('btn-active');
+        expect(screen.getByRole('link', { name: openView })).toHaveAttribute(
+          'aria-current',
+          'page',
+        );
+        expect(screen.getByRole('link', { name: otherView })).not.toHaveAttribute('aria-current');
       },
     );
   });
@@ -100,10 +104,10 @@ describe('App routing + nav', () => {
 
     expect(screen.getByText('If Today Page')).toBeInTheDocument();
 
-    const ifTodayLink = screen.getByRole('link', { name: /if today/i });
+    const playoffsLink = screen.getByRole('link', { name: 'Playoffs' });
     const matchupsLink = screen.getByRole('link', { name: /matchups/i });
 
-    expect(ifTodayLink).toHaveClass('btn-active');
+    expect(playoffsLink).toHaveClass('btn-active');
     expect(matchupsLink).not.toHaveClass('btn-active');
   });
 
@@ -123,10 +127,23 @@ describe('App routing + nav', () => {
     expect(screen.getByRole('link', { name: /matchups/i })).not.toHaveClass('btn-active');
   });
 
+  it('switches between Live Playoffs and If Today, only within Playoffs', () => {
+    renderWithRouter(<App />, { route: '/playoffs/live' });
+
+    fireEvent.click(screen.getByRole('link', { name: 'If Today' }));
+    expect(screen.getByText('If Today Page')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Live Playoffs' }));
+    expect(screen.getByText('Live Playoffs Page')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Standings' }));
+    expect(screen.getByText('Standings Page')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Playoff view' })).not.toBeInTheDocument();
+  });
+
   it('gives every nav link an accessible name', () => {
     renderWithRouter(<App />, { route: '/standings' });
 
-    for (const name of ['Playoffs', 'If Today', 'Matchups', 'Draftboard', 'Standings']) {
+    for (const name of ['Playoffs', 'Matchups', 'Draftboard', 'Standings']) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument();
     }
   });
