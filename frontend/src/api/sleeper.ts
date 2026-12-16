@@ -69,7 +69,8 @@ export interface SleeperMatchup {
   starters: string[];
   roster_id: number;
   players: string[];
-  matchup_id: number;
+  /** Null for a team without a game that week, such as a playoff bye. */
+  matchup_id: number | null;
   points: number;
   custom_points?: number | null;
 }

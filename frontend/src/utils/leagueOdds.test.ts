@@ -329,15 +329,14 @@ describe('loadCompletedScores', () => {
     matchupId: number | null,
     points: number,
     customPoints?: number,
-  ): SleeperMatchup =>
-    ({
-      roster_id: rosterId,
-      matchup_id: matchupId,
-      points,
-      custom_points: customPoints,
-      starters: [],
-      players: [],
-    }) as unknown as SleeperMatchup;
+  ): SleeperMatchup => ({
+    roster_id: rosterId,
+    matchup_id: matchupId,
+    points,
+    custom_points: customPoints,
+    starters: [],
+    players: [],
+  });
 
   const teams = [makeTeam(1, 1, 1, 200, 1), makeTeam(2, 1, 1, 210, 2)];
 

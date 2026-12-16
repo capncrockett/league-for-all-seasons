@@ -79,10 +79,12 @@ export function MatchupsPage() {
         if (cancelled) return null;
 
         setTeams(mergeRostersAndUsersToTeams(rosters, users));
+        // Until Sleeper posts a week's pairings, every row has a null matchup id.
+        const listed = matchups.some((m) => m.matchup_id !== null) ? matchups : [];
         // Show Sleeper scores right away; ESPN game status only enriches them.
-        setLiveMatchups(pairMatchups(week, matchups).map((p) => buildLiveMatchData(p)));
-        // No schedule yet (preseason): skip the players list and ESPN entirely.
-        return matchups.length > 0 ? matchups : null;
+        setLiveMatchups(pairMatchups(week, listed).map((p) => buildLiveMatchData(p)));
+        // No pairings yet: skip the players list and ESPN entirely.
+        return listed.length > 0 ? listed : null;
       } catch (err) {
         if (cancelled) return null;
         console.error(err);
@@ -235,7 +237,7 @@ export function MatchupsPage() {
         <p className="text-sm text-base-content/60">
           {isPreseason
             ? 'Fantasy matchups are not available yet. Sleeper publishes them once the league schedule is set.'
-            : 'No matchups found for this week.'}
+            : 'Sleeper has no matchups listed for this week.'}
         </p>
       )}
 
