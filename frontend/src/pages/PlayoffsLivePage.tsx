@@ -7,13 +7,11 @@ import {
   scoreFor,
 } from '../api/sleeper';
 import { mergeRostersAndUsersToTeams, computeSeeds } from '../utils/sleeperTransforms';
-import { applyMatchupScoresToBracket } from '../utils/applyMatchupScores';
 import { loadCompletedScores } from '../utils/leagueOdds';
 import type { Team } from '../models/fantasy';
-import type { BracketSlot, BracketSlotId } from '../bracket/types';
+import type { BracketSlot } from '../bracket/types';
 import { BRACKET_TEMPLATE } from '../bracket/template';
-import { assignSeedsToBracketSlots } from '../bracket/seedAssignment';
-import { applyGameOutcomesToBracket } from '../bracket/state';
+import { buildLiveBracket, currentPlayoffWeek, PLAYOFF_ROUNDS } from '../bracket/liveBracket';
 import { Bracket } from '../components/bracket/Bracket';
 import { TeamAvatars } from '../components/common/TeamAvatars';
 import { BracketModeToggle } from '../components/common/BracketModeToggle';
@@ -22,72 +20,11 @@ import { PlayoffsNotLiveNotice } from '../components/common/PlayoffsNotLiveNotic
 import { regularSeasonFinal } from '../utils/playoffStart';
 import { LEAGUE_ID, PLAYOFF_WEEKS } from '../config/league';
 
-const ROUND_1_ROUNDS: BracketSlot['round'][] = ['champ_round_1', 'toilet_round_1'];
-const ROUND_2_ROUNDS: BracketSlot['round'][] = ['champ_round_2', 'toilet_round_2', 'keeper_main'];
-const FINALS_ROUNDS: BracketSlot['round'][] = [
-  'champ_finals',
-  'champ_misc',
-  'toilet_finals',
-  'toilet_misc',
-  'keeper_misc',
-];
-
-const ROUND_1_SLOT_IDS: BracketSlotId[] = [
-  'champ_r1_g1',
-  'champ_r1_g2',
-  'toilet_r1_g1',
-  'toilet_r1_g2',
-];
-
-const ROUND_2_SLOT_IDS: BracketSlotId[] = [
-  'champ_r2_g1',
-  'champ_r2_g2',
-  'toilet_r2_g1',
-  'toilet_r2_g2',
-];
-
-const KEEPER_ROUND_2_SLOT_IDS: BracketSlotId[] = ['keeper_m1', 'keeper_m2'];
-
 type BracketMode = 'score' | 'reward';
 
 const formatRecord = (record: Team['record']): string => {
   const base = `${record.wins.toString()}-${record.losses.toString()}`;
   return record.ties ? `${base}-${record.ties.toString()}` : base;
-};
-
-const resolveRoundOutcomes = (
-  slots: BracketSlot[],
-  slotIds: BracketSlotId[],
-  teamsById: Map<number, Team>,
-): BracketSlot[] => {
-  const slotById = new Map<BracketSlotId, BracketSlot>();
-  slots.forEach((slot) => slotById.set(slot.id, slot));
-
-  const outcomes = slotIds.flatMap((slotId) => {
-    const slot = slotById.get(slotId);
-    if (!slot) return [];
-
-    const [posA, posB] = slot.positions;
-    if (!posA?.teamId || !posB?.teamId) return [];
-    if (posA.currentPoints == null || posB.currentPoints == null) return [];
-
-    if (posA.currentPoints > posB.currentPoints) {
-      return [{ slotId, winnerIndex: 0 as const }];
-    }
-    if (posB.currentPoints > posA.currentPoints) {
-      return [{ slotId, winnerIndex: 1 as const }];
-    }
-
-    const seedA = posA.seed ?? teamsById.get(posA.teamId)?.seed;
-    const seedB = posB.seed ?? teamsById.get(posB.teamId)?.seed;
-    if (seedA != null && seedB != null && seedA !== seedB) {
-      return [{ slotId, winnerIndex: seedA < seedB ? (0 as const) : (1 as const) }];
-    }
-
-    return [{ slotId, winnerIndex: 0 as const }];
-  });
-
-  return outcomes.length > 0 ? applyGameOutcomesToBracket(slots, outcomes) : slots;
 };
 
 export default function PlayoffsLivePage() {
@@ -137,10 +74,6 @@ export default function PlayoffsLivePage() {
         const weeklyScores = await loadCompletedScores(LEAGUE_ID, merged);
         const withSeeds = computeSeeds(merged, weeklyScores ?? undefined);
         setTeams(withSeeds);
-        const teamsById = new Map<number, Team>();
-        withSeeds.forEach((team) => {
-          teamsById.set(team.sleeperRosterId, team);
-        });
 
         const byeWeekPoints = new Map<number, number>();
         round1Matchups.forEach((matchup) => {
@@ -148,38 +81,15 @@ export default function PlayoffsLivePage() {
         });
         setByeWeekPointsByTeamId(byeWeekPoints);
 
-        // Start with template and apply seed assignments
-        let bracketSlots = assignSeedsToBracketSlots(withSeeds);
-
-        // Apply matchup scores by playoff week
-        // Outside the NFL regular season Sleeper's week no longer lines up with
-        // the playoff weeks, which are all over by then.
-        const currentWeek =
-          nflState.season_type === 'regular' ? nflState.display_week : PLAYOFF_WEEKS.finals + 1;
-        setCurrentWeek(currentWeek);
-
-        bracketSlots = applyMatchupScoresToBracket(bracketSlots, round1Matchups, {
-          rounds: ROUND_1_ROUNDS,
-        });
-        // A round's winners move on once the next week begins, when its scores
-        // are final. Resolving it sooner would advance teams on a 0-0 tie.
-        if (currentWeek >= PLAYOFF_WEEKS.round2) {
-          bracketSlots = resolveRoundOutcomes(bracketSlots, ROUND_1_SLOT_IDS, teamsById);
-        }
-
-        bracketSlots = applyMatchupScoresToBracket(bracketSlots, round2Matchups, {
-          rounds: ROUND_2_ROUNDS,
-        });
-        if (currentWeek >= PLAYOFF_WEEKS.finals) {
-          bracketSlots = resolveRoundOutcomes(bracketSlots, KEEPER_ROUND_2_SLOT_IDS, teamsById);
-          bracketSlots = resolveRoundOutcomes(bracketSlots, ROUND_2_SLOT_IDS, teamsById);
-        }
-
-        bracketSlots = applyMatchupScoresToBracket(bracketSlots, finalsMatchups, {
-          rounds: FINALS_ROUNDS,
-        });
-
-        setSlots(bracketSlots);
+        const week = currentPlayoffWeek(nflState.season_type, nflState.display_week);
+        setCurrentWeek(week);
+        setSlots(
+          buildLiveBracket(
+            withSeeds,
+            { round1: round1Matchups, round2: round2Matchups, finals: finalsMatchups },
+            week,
+          ),
+        );
         setLive(true);
       } catch (err) {
         console.error(err);
@@ -206,10 +116,10 @@ export default function PlayoffsLivePage() {
 
     const roundFilter =
       currentWeek && currentWeek >= PLAYOFF_WEEKS.finals
-        ? FINALS_ROUNDS
+        ? PLAYOFF_ROUNDS.finals
         : currentWeek && currentWeek >= PLAYOFF_WEEKS.round2
-          ? ROUND_2_ROUNDS
-          : ROUND_1_ROUNDS;
+          ? PLAYOFF_ROUNDS.round2
+          : PLAYOFF_ROUNDS.round1;
 
     const slot =
       slots.find(

@@ -38,6 +38,19 @@ const formatRecord = (record: Team['record']): string => {
   return record.ties ? `${base}-${record.ties.toString()}` : base;
 };
 
+const formatPoints = (points: number | null): string => (points === null ? '-' : points.toFixed(2));
+
+const starterStatus = (
+  points: number | null,
+  finished: number,
+  starters: number,
+  completionStatus: CompletionStatus,
+): string => {
+  if (points === null) return 'Score unavailable';
+  if (completionStatus !== 'available') return COMPLETION_PLACEHOLDER[completionStatus];
+  return `${finished.toString()}/${starters.toString()} finished`;
+};
+
 export function MatchupCard({
   live,
   teamA,
@@ -83,13 +96,16 @@ export function MatchupCard({
 
             <div className="mt-1">
               <div className="text-2xl font-bold">
-                {live.pointsA.toFixed(2)}
+                {formatPoints(live.pointsA)}
                 {live.pointsAEdited && <EditedMark />}
               </div>
               <div className="text-xs text-base-content/60">
-                {completionStatus === 'available'
-                  ? `${live.playersFinishedA.toString()}/${live.startersA.toString()} finished`
-                  : COMPLETION_PLACEHOLDER[completionStatus]}
+                {starterStatus(
+                  live.pointsA,
+                  live.playersFinishedA,
+                  live.startersA,
+                  completionStatus,
+                )}
               </div>
             </div>
           </div>
@@ -119,14 +135,17 @@ export function MatchupCard({
 
             <div className="mt-1">
               <div className="text-2xl font-bold">
-                {teamB ? live.pointsB.toFixed(2) : '-'}
+                {teamB ? formatPoints(live.pointsB) : '-'}
                 {teamB && live.pointsBEdited && <EditedMark />}
               </div>
               {teamB && (
                 <div className="text-xs text-base-content/60">
-                  {completionStatus === 'available'
-                    ? `${live.playersFinishedB.toString()}/${live.startersB.toString()} finished`
-                    : COMPLETION_PLACEHOLDER[completionStatus]}
+                  {starterStatus(
+                    live.pointsB,
+                    live.playersFinishedB,
+                    live.startersB,
+                    completionStatus,
+                  )}
                 </div>
               )}
             </div>

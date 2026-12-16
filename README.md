@@ -56,6 +56,7 @@ The [owner-reviewed rules audit](docs/investigations/2026-12-01-playoff-seeding/
 - Seeds 1-3 go to division winners and seeds 4-12 to the remaining records. There is no PF-only sixth seed.
 - Tied records use a simulated season: compare the teams' scores each regular-season week, then total points if the comparison is level. In larger groups, compare the lowest-scoring pair first and each winner with the next-highest scorer; select the highest-ranked team and rerun on the rest. All 14 weeks count now.
 - Tied playoff games advance the higher seed.
+- Live Playoffs and Matchups pair the playoff games from these rules, through `frontend/src/bracket/liveBracket.ts`. Sleeper supplies the records, rosters and scores. Its own playoff pairings are ignored, because they don't follow league rules unless a commissioner edits them.
 
 ### Champ Bowl
 

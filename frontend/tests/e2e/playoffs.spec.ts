@@ -11,7 +11,7 @@ import {
 
 // The fixture rosters stand at 13 of 14 games; mockSleeperRostersAfter(14) is a final season.
 async function routeSleeper(page: Page, rosters: SleeperRoster[]) {
-  await page.route('**/v1/state/nfl', (route) =>
+  await page.route('**/state/nfl**', (route) =>
     route.fulfill({ json: { ...mockNFLState, week: 15, display_week: 15 } }),
   );
   await page.route(`**/league/${LEAGUE_ID}/users**`, (route) =>
