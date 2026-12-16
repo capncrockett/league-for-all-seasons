@@ -59,7 +59,11 @@ export const Bracket: FC<BracketProps> = ({
 
       {/* Toilet Bowl bracket */}
       <div className="mt-20">
-        <h2 className="text-sm md:text-lg font-bold mb-3 md:mb-4 text-base-content">Toilet Bowl</h2>
+        <h2 className="text-sm md:text-lg font-bold text-base-content">Toilet Bowl</h2>
+        <p className="mb-3 md:mb-4 text-xs md:text-sm text-base-content/70">
+          Lottery bonus: +1 ticket for each Toilet Bowl team that outscores the league champion in
+          Week 17.
+        </p>
         <ToiletBracket
           slots={toiletSlots}
           teamsById={teamsById}

@@ -32,14 +32,48 @@ describe('buildPlayoffNarratives', () => {
     expect(narratives).not.toBeNull();
     if (!narratives) return;
 
-    expect(toText(narratives.bubble?.summary)).toContain('+74.5');
+    expect(toText(narratives.bubble?.summary)).toContain('holds No. 6 by 1.0 games');
     expect(toText(narratives.bubble?.note)).not.toHaveLength(0);
 
     expect(toText(narratives.bye?.summary)).toMatch(/Round 1 bye/i);
     expect(toText(narratives.bye?.scenarios[0])).toMatch(/claims the bye|can claim the bye/i);
 
     expect(narratives.divisions.length).toBeGreaterThan(0);
-    expect(toText(narratives.divisions[0].summary)).toMatch(/Points For/i);
+    expect(toText(narratives.divisions[0].summary)).toMatch(/leads .* by 1\.0 games/);
+    expect(toText(narratives.divisions[0].scenarios[1])).toMatch(
+      /tiebreaker decides: whoever outscored the other in more weeks, then points for/,
+    );
+  });
+
+  it('says who holds the tiebreaker when the bubble teams share a record', () => {
+    // Teams 5 and 7 finish 7-6 for seeds 6 and 7. Team 5 has more points, but
+    // Team 7 outscored it in 8 of the 13 weeks, so Team 7 holds No. 6.
+    const rosters = mockSleeperRosters.map((roster) => {
+      if (roster.roster_id === 6) {
+        return { ...roster, settings: { ...roster.settings, wins: 8, losses: 5 } };
+      }
+      if (roster.roster_id === 7) {
+        return { ...roster, settings: { ...roster.settings, wins: 7, losses: 6 } };
+      }
+      return roster;
+    });
+    const weekly = new Map(
+      rosters.map((roster) => [roster.roster_id, Array<number>(13).fill(100)]),
+    );
+    weekly.set(7, [...Array<number>(8).fill(110), ...Array<number>(5).fill(90)]);
+    const teams = computeSeeds(
+      mergeRostersAndUsersToTeams(rosters, mockSleeperUsers, mockSleeperLeague),
+      weekly,
+    );
+
+    const bubble = buildPlayoffNarratives(teams, rangesFor(teams), undefined, weekly)?.bubble;
+
+    const summary = toText(bubble?.summary);
+    expect(summary).toContain('(6) <strong>Inappropriate touchdowns</strong>');
+    expect(summary).toContain('holds No. 6 on the tiebreaker');
+    expect(summary).toContain(
+      '<strong>Inappropriate touchdowns</strong> has outscored <strong>5 Fingers 2 Ur Face</strong> in 8 of 13 weeks',
+    );
   });
 
   it('hides Bye Chase when the remaining schedule rules the challenger out', () => {
@@ -196,8 +230,8 @@ describe('buildPlayoffNarratives', () => {
   });
 
   it('exposes glossary entries for standings UI', () => {
-    const sixSeed = STANDINGS_GLOSSARY.find((entry) => entry.code === '6');
-    expect(sixSeed?.description).toMatch(/6th seed/i);
+    // There is no points-for seed, so there is no badge for it.
+    expect(STANDINGS_GLOSSARY.find((entry) => entry.code === '6')).toBeUndefined();
     expect(STANDINGS_GLOSSARY.find((entry) => entry.code === 'bw')?.description).toMatch(
       /Best\/Worst/i,
     );

@@ -6,8 +6,8 @@
 // like "everyone else loses out" are impossible unless the schedule allows
 // them.
 //
-// Points-for is treated as unknown while games remain: equal records (and
-// the points-for seed) break toward the team in its best case and
+// The tiebreaker (weekly scores, then points for) is treated as unknown while
+// games remain: equal records break toward the team in its best case and
 // against it in its worst case.
 //
 // The search is a memoized depth-first walk over the remaining games. A state
@@ -29,12 +29,8 @@ export type ScheduledGame = { teamA: number; teamB: number };
 export type SeedingRule =
   /** Seeds follow record alone. */
   | { kind: 'record' }
-  /**
-   * League seeding (see computeSeeds): division winners first, then
-   * the best remaining records through `recordSeeds`, then the highest
-   * points-for among everyone left, then the rest by record.
-   */
-  | { kind: 'divisions'; recordSeeds: number };
+  /** League seeding (see computeSeeds): division winners first, then everyone else by record. */
+  | { kind: 'divisions' };
 
 export type SeedBounds = { best: number; worst: number };
 
@@ -71,10 +67,7 @@ const prepare = (teams: SeedRangeTeam[], games: ScheduledGame[], rule: SeedingRu
     division,
     divisions,
     games: pairs,
-    seedOf:
-      rule.kind === 'record'
-        ? recordSeed
-        : divisionSeed(division, divisions, Math.max(rule.recordSeeds, 0)),
+    seedOf: rule.kind === 'record' ? recordSeed : divisionSeed(division, divisions),
     countBased: rule.kind === 'record',
   };
 };
@@ -87,10 +80,10 @@ const recordSeed = (above: Uint8Array): number => {
 
 // `above[i]` = team i finishes ahead of the focus team. The result never
 // improves when more teams finish ahead, which the pruning relies on.
-const divisionSeed = (division: (number | null)[], divisions: number[], recordSeeds: number) => {
+const divisionSeed = (division: (number | null)[], divisions: number[]) => {
   const slotOf = division.map((id) => (id === null ? -1 : divisions.indexOf(id)));
   const divisionHasAbove = new Uint8Array(divisions.length);
-  return (above: Uint8Array, focus: number, objective: Objective): number => {
+  return (above: Uint8Array, focus: number): number => {
     divisionHasAbove.fill(0);
     let aboveCount = 0;
     let winnersAbove = 0;
@@ -104,20 +97,11 @@ const divisionSeed = (division: (number | null)[], divisions: number[], recordSe
       }
     }
 
+    // A division leader is seeded among the division winners. Everyone else
+    // comes after all of them, ordered by the non-winners above it.
     const ownSlot = slotOf[focus];
     if (ownSlot >= 0 && !divisionHasAbove[ownSlot]) return 1 + winnersAbove;
-
-    const wildcardSlots = Math.max(recordSeeds - divisions.length, 0);
-    const othersAbove = aboveCount - winnersAbove;
-    if (othersAbove < wildcardSlots) return divisions.length + 1 + othersAbove;
-
-    // Outside the record seeds. With points-for unknown, the best case takes
-    // the points-for seed; the worst case hands it to a team below if any.
-    if (objective === 'best') return recordSeeds + 1;
-    const restAbove = othersAbove - wildcardSlots;
-    const winnersBelow = divisions.length - winnersAbove;
-    const restBelow = above.length - 1 - aboveCount - winnersBelow;
-    return recordSeeds + (restBelow > 0 ? 2 : 1) + restAbove;
+    return divisions.length + 1 + aboveCount - winnersAbove;
   };
 };
 

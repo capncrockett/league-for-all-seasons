@@ -34,3 +34,6 @@ test-results/
 
 # Held while npm run verify or Playwright runs (scripts/verification-lock.mjs)
 .verification-lock
+
+# Local agent message board, shared by agents in this checkout (see AGENTS.md)
+/AGENT_BOARD.md

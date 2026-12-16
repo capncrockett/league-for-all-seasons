@@ -13,7 +13,6 @@ import {
 import { loadCompletedScores, simulateLeagueSeason } from '../utils/leagueOdds';
 import type { Team } from '../models/fantasy';
 import { TeamAvatars } from '../components/common/TeamAvatars';
-import { PlayoffsConstructionBanner } from '../components/PlayoffsConstructionBanner';
 import { OutlookSwatch, SeasonOutlookBar } from '../components/standings/SeasonOutlookBar';
 import { OUTLOOK_SEGMENTS } from '../components/standings/outlookSegments';
 import { computeStandingsInsights, MIN_GAMES_FOR_INSIGHTS } from './standingsInsights';
@@ -153,7 +152,7 @@ export function StandingsPage() {
       return null;
     }
 
-    const reseeded = computeSeeds(adjusted);
+    const reseeded = computeSeeds(adjusted, completedScores ?? undefined);
     return reseeded.find((t) => t.sleeperRosterId === team.sleeperRosterId)?.seed ?? null;
   };
 
@@ -201,12 +200,12 @@ export function StandingsPage() {
 
   // Seeds 1-3 are the division winners and seeds 1-2 get the bye, so a
   // worst-case seed inside those cuts clinches them.
-  const teamBadges = (
-    team: Team,
-    bw: { best: number; worst: number; statCorrectionRisk: boolean },
-  ): string[] => {
+  const teamBadges = (bw: {
+    best: number;
+    worst: number;
+    statCorrectionRisk: boolean;
+  }): string[] => {
     const badges = new Set<string>();
-    const seed = team.seed ?? team.rank;
     if (bw.worst <= 1) {
       badges.add('*');
       badges.add('z');
@@ -215,7 +214,6 @@ export function StandingsPage() {
     }
     if (bw.worst <= 3) badges.add('y');
     if (bw.worst <= 6) badges.add('x');
-    if (seed === 6) badges.add('6');
     return Array.from(badges);
   };
 
@@ -250,7 +248,10 @@ export function StandingsPage() {
             if (!cancelled) setRemainingGames(games);
           });
           const scores = loadCompletedScores(LEAGUE_ID, merged).then((weekly) => {
-            if (!cancelled) setCompletedScores(weekly);
+            if (cancelled) return;
+            setCompletedScores(weekly);
+            // Equal records go to the weekly head-to-head, which needs the scores.
+            if (weekly) setTeams(computeSeeds(merged, weekly));
           });
           void Promise.all([schedule, scores]).then(() => {
             if (!cancelled) setOddsPending(false);
@@ -299,10 +300,6 @@ export function StandingsPage() {
             ? 'Live seeds derived from Sleeper rosters and records.'
             : `${season.toString()} preseason divisions from Sleeper. Live standings begin when Week 1 results are complete.`}
       </p>
-
-      <div className="mb-4">
-        <PlayoffsConstructionBanner />
-      </div>
 
       {isLoading && (
         <div className="flex justify-center py-10">
@@ -541,7 +538,7 @@ export function StandingsPage() {
                               <span className="flex items-center gap-1">
                                 {team.teamName}
                                 <span className="flex items-center gap-0.5 text-[0.6rem] text-base-content/60">
-                                  {teamBadges(team, bw).map((code) => (
+                                  {teamBadges(bw).map((code) => (
                                     <span
                                       key={code}
                                       title={
@@ -628,9 +625,10 @@ export function StandingsPage() {
                       <p className="text-xs text-base-content/70">
                         Each remaining game is played out with every team scoring around its own
                         season average (nudged slightly toward the league average) with its own
-                        week-to-week swings, then seeded by league rules: division winners, the next
-                        two records, and the points-for seed. They are estimates, not guarantees;
-                        100% and 0% appear only once a result is mathematically settled. These are
+                        week-to-week swings, then seeded by league rules: division winners, then
+                        everyone else by record, with equal records going to the week-by-week
+                        head-to-head and then points for. They are estimates, not guarantees; 100%
+                        and 0% appear only once a result is mathematically settled. These are
                         regular-season seeding odds, not draft positions: seeds 3-6 can still drop
                         into the Middling Bowl by losing in Champ Round 1, and the lottery decides
                         the top four picks.

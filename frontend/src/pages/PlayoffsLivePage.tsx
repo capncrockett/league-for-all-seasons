@@ -8,6 +8,7 @@ import {
 } from '../api/sleeper';
 import { mergeRostersAndUsersToTeams, computeSeeds } from '../utils/sleeperTransforms';
 import { applyMatchupScoresToBracket } from '../utils/applyMatchupScores';
+import { loadCompletedScores } from '../utils/leagueOdds';
 import type { Team } from '../models/fantasy';
 import type { BracketSlot, BracketSlotId } from '../bracket/types';
 import { BRACKET_TEMPLATE } from '../bracket/template';
@@ -17,7 +18,6 @@ import { Bracket } from '../components/bracket/Bracket';
 import { TeamAvatars } from '../components/common/TeamAvatars';
 import { BracketModeToggle } from '../components/common/BracketModeToggle';
 import { TeamSelector } from '../components/common/TeamSelector';
-import { PlayoffsConstructionBanner } from '../components/PlayoffsConstructionBanner';
 import { LEAGUE_ID, PLAYOFF_WEEKS } from '../config/league';
 
 const ROUND_1_ROUNDS: BracketSlot['round'][] = ['champ_round_1', 'toilet_round_1'];
@@ -119,9 +119,12 @@ export default function PlayoffsLivePage() {
             getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.finals),
           ]);
 
-        // Build team data with seeds
+        // Build team data with seeds. Equal records go to the weekly
+        // head-to-head, so load the regular-season scores; without them,
+        // points for decide.
         const merged = mergeRostersAndUsersToTeams(rosters, users);
-        const withSeeds = computeSeeds(merged);
+        const weeklyScores = await loadCompletedScores(LEAGUE_ID, merged);
+        const withSeeds = computeSeeds(merged, weeklyScores ?? undefined);
         setTeams(withSeeds);
         const teamsById = new Map<number, Team>();
         withSeeds.forEach((team) => {
@@ -148,7 +151,9 @@ export default function PlayoffsLivePage() {
         bracketSlots = applyMatchupScoresToBracket(bracketSlots, round1Matchups, {
           rounds: ROUND_1_ROUNDS,
         });
-        if (currentWeek >= PLAYOFF_WEEKS.round1) {
+        // A round's winners move on once the next week begins, when its scores
+        // are final. Resolving it sooner would advance teams on a 0-0 tie.
+        if (currentWeek >= PLAYOFF_WEEKS.round2) {
           bracketSlots = resolveRoundOutcomes(bracketSlots, ROUND_1_SLOT_IDS, teamsById);
         }
 
@@ -213,7 +218,6 @@ export default function PlayoffsLivePage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
-      <PlayoffsConstructionBanner />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold">Live Playoffs</h1>

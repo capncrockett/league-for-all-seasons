@@ -17,7 +17,7 @@ import {
   type TeamOutlook,
 } from './seasonSimulation';
 import { scheduleCoversRemaining, type ScheduledGame, type SeedBounds } from './seedRanges';
-import { RECORD_SEED_COUNT } from './sleeperTransforms';
+import { breakTies, type TiebreakInputs } from './tiebreakers';
 
 /** Six teams make the Champ Bowl. */
 export const PLAYOFF_TEAMS = 6;
@@ -62,8 +62,10 @@ export const seedBandSettled = (
 
 /**
  * Each roster's score in every week already reflected in the records, keyed
- * by Sleeper roster id. Commissioner score overrides count. Returns null when
- * Sleeper cannot supply them; odds are then withheld.
+ * by Sleeper roster id, Week 1 first. Commissioner score overrides count.
+ * Returns null when Sleeper cannot supply them, or when any team is missing a
+ * week: the tiebreaker compares the same week across teams, so a gap would
+ * line up the wrong weeks. Odds and the weekly tiebreaker are then withheld.
  */
 export async function loadCompletedScores(
   leagueId: string,
@@ -73,14 +75,18 @@ export async function loadCompletedScores(
   const weeks = Array.from({ length: completedWeeks }, (_, index) => index + 1);
   try {
     const byWeek = await Promise.all(weeks.map((week) => getLeagueMatchupsForWeek(leagueId, week)));
-    const scores = new Map<number, number[]>(teams.map((team) => [team.sleeperRosterId, []]));
-    byWeek.forEach((rows) => {
+    const scores = new Map<number, number[]>(
+      teams.map((team) => [team.sleeperRosterId, Array<number>(completedWeeks).fill(NaN)]),
+    );
+    byWeek.forEach((rows, weekIndex) => {
       rows.forEach((row) => {
         if (typeof row.matchup_id !== 'number') return;
-        scores.get(row.roster_id)?.push(scoreFor(row));
+        const weekly = scores.get(row.roster_id);
+        if (weekly) weekly[weekIndex] = scoreFor(row);
       });
     });
-    return scores;
+    const complete = [...scores.values()].every((weekly) => weekly.every(Number.isFinite));
+    return complete ? scores : null;
   } catch (err) {
     console.error(err);
     return null;
@@ -89,9 +95,9 @@ export async function loadCompletedScores(
 
 /**
  * League seeding (see computeSeeds) over simulated final records: division
- * winners, then the best remaining records through seed 5, then the highest
- * points for among everyone left, then the rest. Standings go by wins, then
- * points for; the current standings rank settles exact ties.
+ * winners, then everyone else, each by record. Equal records go to the league
+ * tiebreaker over the completed and simulated weekly scores, then points for;
+ * the current standings rank settles anything still level.
  */
 export function leagueSeedOrder(teams: Team[]): SeedOrder {
   const divisionIds = [
@@ -100,52 +106,53 @@ export function leagueSeedOrder(teams: Team[]): SeedOrder {
   const slotOf = teams.map((team) =>
     team.divisionId === null ? -1 : divisionIds.indexOf(team.divisionId),
   );
-  const baseRank = teams.map((team) => team.rank);
-  const standings = teams.map((_, index) => index);
-  const seeded = new Uint8Array(teams.length);
-  const divisionTaken = new Uint8Array(divisionIds.length);
+  const byCurrentRank = teams
+    .map((_, index) => index)
+    .sort((a, b) => teams[a].rank - teams[b].rank);
+  // Simulated games never tie, and every team finishes the same number of
+  // games. So among equal wins, more ties means fewer losses: the better
+  // record, as computeSeeds ranks it.
+  const ties = teams.map((team) => team.record.ties);
 
-  return (order, wins, points) => {
-    standings.sort(
-      (a, b) => wins[b] - wins[a] || points[b] - points[a] || baseRank[a] - baseRank[b],
-    );
-    seeded.fill(0);
-    divisionTaken.fill(0);
-    let next = 0;
-    const take = (index: number) => {
-      order[next] = index;
-      next += 1;
-      seeded[index] = 1;
+  return (order, wins, points, weeklyScores) => {
+    const inputs: TiebreakInputs<number> = {
+      scoresOf: (index) => weeklyScores[index],
+      pointsOf: (index) => points[index],
+    };
+    const compareRecords = (a: number, b: number) => wins[b] - wins[a] || ties[b] - ties[a];
+    const byRecord = (indexes: number[]): number[] => {
+      const sorted = [...indexes].sort(compareRecords);
+      const ordered: number[] = [];
+      let start = 0;
+      while (start < sorted.length) {
+        let end = start + 1;
+        while (end < sorted.length && compareRecords(sorted[start], sorted[end]) === 0) end += 1;
+        ordered.push(
+          ...(end - start > 1 ? breakTies(sorted.slice(start, end), inputs) : [sorted[start]]),
+        );
+        start = end;
+      }
+      return ordered;
     };
 
-    for (const index of standings) {
-      const slot = slotOf[index];
-      if (slot >= 0 && !divisionTaken[slot]) {
-        divisionTaken[slot] = 1;
-        take(index);
-      }
-    }
-    for (const index of standings) {
-      if (next >= RECORD_SEED_COUNT) break;
-      if (!seeded[index]) take(index);
-    }
-    let pointsSeed = -1;
-    for (const index of standings) {
-      if (!seeded[index] && (pointsSeed < 0 || points[index] > points[pointsSeed])) {
-        pointsSeed = index;
-      }
-    }
-    if (pointsSeed >= 0) take(pointsSeed);
-    for (const index of standings) {
-      if (!seeded[index]) take(index);
-    }
+    const winners = divisionIds.map(
+      (_, slot) => byRecord(byCurrentRank.filter((index) => slotOf[index] === slot))[0],
+    );
+    const seeded = [
+      ...byRecord(winners),
+      ...byRecord(byCurrentRank.filter((index) => !winners.includes(index))),
+    ];
+    seeded.forEach((index, position) => {
+      order[position] = index;
+    });
   };
 }
 
 /**
  * Playoff and bye odds per Sleeper roster id. Withheld unless the schedule
  * covers every remaining game and every team has a score for each game it
- * has played. Wins alone count toward the record, matching computeSeeds.
+ * has played. Simulated games end in a win or a loss; ties already played
+ * still count, as in computeSeeds.
  */
 export function simulateLeagueSeason(
   teams: Team[],

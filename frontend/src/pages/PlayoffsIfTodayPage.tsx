@@ -10,7 +10,6 @@ import { Bracket } from '../components/bracket/Bracket';
 import { TeamAvatars } from '../components/common/TeamAvatars';
 import { BracketModeToggle } from '../components/common/BracketModeToggle';
 import { TeamSelector } from '../components/common/TeamSelector';
-import { PlayoffsConstructionBanner } from '../components/PlayoffsConstructionBanner';
 import { LEAGUE_ID, PLAYOFF_WEEKS } from '../config/league';
 import type { ScheduledGame } from '../utils/seedRanges';
 import {
@@ -178,6 +177,7 @@ function PlayoffsIfTodayPage() {
       teams,
       computeLeagueSeedRanges(teams, remainingGames, REGULAR_SEASON_WEEKS),
       simulation.scheduleComplete ? simulation.outlooks : undefined,
+      completedScores ?? undefined,
     );
   }, [teams, remainingGames, completedScores]);
 
@@ -209,7 +209,14 @@ function PlayoffsIfTodayPage() {
             if (!cancelled) setRemainingGames(schedule);
           });
           void loadCompletedScores(LEAGUE_ID, merged).then((scores) => {
-            if (!cancelled) setCompletedScores(scores);
+            if (cancelled) return;
+            setCompletedScores(scores);
+            // Equal records go to the weekly head-to-head, which needs the scores.
+            if (scores) {
+              const reseeded = computeSeeds(merged, scores);
+              setTeams(reseeded);
+              setSlots(projectBracketWithAverages(reseeded));
+            }
           });
         }
       } catch (err) {
@@ -255,7 +262,6 @@ function PlayoffsIfTodayPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
-      <PlayoffsConstructionBanner />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold">If the Season Ended Today</h1>

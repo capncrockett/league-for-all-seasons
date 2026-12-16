@@ -2,7 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import PlayoffsLivePage from './PlayoffsLivePage';
 import { server } from '../test/server';
 import { errorHandlers } from '../test/mocks/handlers';
-import { mockNFLState } from '../test/fixtures/sleeper';
+import {
+  mockNFLState,
+  mockSleeperMatchupsWeek15,
+  mockSleeperRosters,
+} from '../test/fixtures/sleeper';
 import { http, HttpResponse } from 'msw';
 
 describe('PlayoffsLivePage', () => {
@@ -39,6 +43,46 @@ describe('PlayoffsLivePage', () => {
 
     expect(await screen.findByText('123.45')).toBeInTheDocument();
     expect(screen.queryByText(/playoffs start in week 15/i)).not.toBeInTheDocument();
+  });
+
+  describe('moving Round 1 teams into Week 16', () => {
+    const roundOneTeam = { selector: ':not(option)' };
+
+    /** Serves the given week with a Week 15 score for every roster. */
+    const useWeek = (week: number, scoreFor: (rosterId: number) => number) => {
+      server.use(
+        http.get('https://api.sleeper.app/v1/state/nfl', () =>
+          HttpResponse.json({ ...mockNFLState, week, display_week: week }),
+        ),
+        http.get('https://api.sleeper.app/v1/league/:leagueId/matchups/15', () =>
+          HttpResponse.json(
+            mockSleeperRosters.map(({ roster_id }) => ({
+              ...mockSleeperMatchupsWeek15[0],
+              roster_id,
+              points: scoreFor(roster_id),
+            })),
+          ),
+        ),
+      );
+    };
+
+    it('waits while Week 15 is being played, even at 0-0', async () => {
+      useWeek(15, () => 0);
+      render(<PlayoffsLivePage />);
+
+      for (const name of ["There Goes Nabers' Hood", '5 Fingers 2 Ur Face']) {
+        expect(await screen.findAllByText(name, roundOneTeam)).toHaveLength(1);
+      }
+    });
+
+    it('moves the winner to a Champ semi and the loser to Middling in Week 16', async () => {
+      useWeek(16, (rosterId) => 100 + rosterId);
+      render(<PlayoffsLivePage />);
+
+      for (const name of ["There Goes Nabers' Hood", '5 Fingers 2 Ur Face']) {
+        expect(await screen.findAllByText(name, roundOneTeam)).toHaveLength(2);
+      }
+    });
   });
 
   it('shows error message when data fails to load', async () => {
