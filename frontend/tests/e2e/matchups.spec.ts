@@ -124,4 +124,51 @@ test.describe('Matchups page smoke', () => {
       await expect(page.getByText(/games are set once/)).toHaveCount(0);
     });
   }
+
+  test("counts finished starters from ESPN's game status", async ({ page }) => {
+    await routePlayoffs(page, 15, { 15: { pairs: ['4-5', '3-6'] } });
+    // ESPN writes WSH for the team Sleeper calls WAS.
+    const players = { chief: 'KC', commander: 'WAS', bill: 'BUF', jet: 'NYJ' };
+    await page.route('**/v1/players/nfl', (route) =>
+      route.fulfill({
+        json: Object.fromEntries(
+          Object.entries(players).map(([id, team]) => [id, { player_id: id, team }]),
+        ),
+      }),
+    );
+    const game = (teams: string[], completed: boolean) => ({
+      competitions: [
+        {
+          competitors: teams.map((abbreviation) => ({ team: { abbreviation } })),
+          status: { type: { completed } },
+        },
+      ],
+    });
+    await page.route('**/football/nfl/scoreboard**', (route) => {
+      const thisWeek = new URL(route.request().url()).searchParams.get('week') === '15';
+      return route.fulfill({
+        json: { events: thisWeek ? [game(['KC', 'WSH'], true), game(['BUF', 'NYJ'], false)] : [] },
+      });
+    });
+    const starters: Partial<Record<number, string[]>> = {
+      4: ['chief', 'commander', 'bill'],
+      5: ['bill', 'jet'],
+    };
+    await page.route(`**/league/${LEAGUE_ID}/matchups/15**`, (route) =>
+      route.fulfill({
+        json: mockSleeperRosters.map(({ roster_id }) => ({
+          roster_id,
+          matchup_id: null,
+          points: 0,
+          starters: starters[roster_id] ?? [],
+          players: [],
+        })),
+      }),
+    );
+    await page.goto('/matchups');
+
+    const card = page.getByTestId('matchup-card').filter({ hasText: 'Matchup #4-5' });
+    await expect(card.getByText(/finished/)).toHaveText(['2/3 finished', '0/2 finished']);
+    await expect(page.getByText(/starter completion is unavailable/i)).toHaveCount(0);
+  });
 });
