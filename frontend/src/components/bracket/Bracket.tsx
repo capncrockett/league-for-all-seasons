@@ -40,7 +40,7 @@ export const Bracket: FC<BracketProps> = ({
       {controls && (
         // No height of its own, so the boards lay out as if it were absent;
         // its row matches the heading's line height to sit level with it.
-        <div className="sticky top-[calc(var(--site-header-height,0px)+0.5rem)] z-30 h-0">
+        <div className="sticky top-[calc(var(--site-header-height)+0.5rem)] z-30 h-0">
           <div className="flex h-5 md:h-7 items-center justify-end">
             <div className="rounded-field bg-base-100 shadow-md">{controls}</div>
           </div>

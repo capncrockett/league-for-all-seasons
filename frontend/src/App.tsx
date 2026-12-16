@@ -1,5 +1,20 @@
-import { lazy, Suspense, type ReactNode } from 'react';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import {
+  Link,
+  NavigationType,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { ThemeSelector } from './components/ThemeSelector';
 import { LandingRedirect, PlayoffsRedirect } from './components/LandingRedirect';
@@ -20,6 +35,43 @@ function RouteFallback() {
 }
 
 const onDemand = (page: ReactNode) => <Suspense fallback={<RouteFallback />}>{page}</Suspense>;
+
+/**
+ * Publishes the sticky site header's height as --site-header-height, so
+ * anything else pinned to the top of the page can sit just below it.
+ */
+function useSiteHeaderHeight(headerRef: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const publish = () => {
+      root.style.setProperty('--site-header-height', `${header.offsetHeight.toString()}px`);
+    };
+    publish();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+    observer?.observe(header);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty('--site-header-height');
+    };
+  }, [headerRef]);
+}
+
+/**
+ * Opens each new page at the top. The site header stays pinned, so its links
+ * can be clicked from deep in a page, and the next page would otherwise open
+ * at that depth. Back and forward keep the browser's own scroll restoration.
+ */
+function useScrollToTopOnNavigate(): void {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  // Before paint, so the new page never shows at the old depth.
+  useLayoutEffect(() => {
+    if (navigationType === NavigationType.Pop) return;
+    window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+}
 
 type NavLinkProps = {
   to: string;
@@ -65,9 +117,13 @@ const envLabel = buildInfo.vercelEnv ?? 'development';
 const REPO_URL = 'https://github.com/capncrockett/league-for-all-seasons';
 
 export default function App() {
+  const headerRef = useRef<HTMLElement>(null);
+  useSiteHeaderHeight(headerRef);
+  useScrollToTopOnNavigate();
+
   return (
     <div className="min-h-screen flex flex-col bg-base-200 text-base-content">
-      <header className="navbar bg-base-100 shadow-md">
+      <header ref={headerRef} className="navbar sticky top-0 z-40 bg-base-100 shadow-md">
         <div className="navbar-start">
           <span className="btn btn-ghost normal-case text-sm sm:text-xl font-bold">
             <span className="hidden xl:inline">League For All Seasons Playoffs</span>
