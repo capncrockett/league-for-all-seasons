@@ -50,7 +50,7 @@ export function MatchupCard({
           <span>Week {live.week}</span>
           <span>
             {live.teamIdB === null
-              ? 'No game this week'
+              ? 'No matchup listed'
               : `Matchup #${live.teamIdA.toString()}-${live.teamIdB.toString()}`}
           </span>
         </div>

@@ -123,7 +123,7 @@ describe('MatchupCard', () => {
     expect(screen.getByText('-')).toBeInTheDocument(); // Record placeholder
   });
 
-  it('says a team has no game when there is no opponent', () => {
+  it('says no matchup is listed when there is no opponent', () => {
     const byeMatchup: LiveMatchData = {
       ...mockLiveMatchData,
       teamIdB: null,
@@ -134,7 +134,7 @@ describe('MatchupCard', () => {
 
     render(<MatchupCard live={byeMatchup} teamA={mockTeamA} teamB={undefined} />);
 
-    expect(screen.getByText('No game this week')).toBeInTheDocument();
+    expect(screen.getByText('No matchup listed')).toBeInTheDocument();
     expect(screen.getByText('No opponent')).toBeInTheDocument();
     // Team B score should show dash
     expect(screen.queryByText('0.00')).not.toBeInTheDocument();

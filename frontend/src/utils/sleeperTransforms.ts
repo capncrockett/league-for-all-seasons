@@ -142,8 +142,9 @@ export function scheduledGamesFromMatchups(
 }
 
 /**
- * One entry per game, then one per team without a game. Sleeper gives every
- * idle team the same null matchup id, so those rows must not be paired up.
+ * One entry per game, then one per team Sleeper lists no opponent for. Those
+ * teams all share a null matchup id, so they must not be paired up. They may be
+ * idle (Week 15) or in a game Sleeper does not track (the Middling Bowl finals).
  */
 export function pairMatchups(
   week: number,
@@ -152,11 +153,11 @@ export function pairMatchups(
   teamGameStatus?: Map<string, boolean>,
 ): PairedMatchup[] {
   const rowsByMatchup = new Map<number, SleeperMatchup[]>();
-  const idleRows: SleeperMatchup[] = [];
+  const unlistedRows: SleeperMatchup[] = [];
 
   for (const m of matchups) {
     if (m.matchup_id == null) {
-      idleRows.push(m);
+      unlistedRows.push(m);
       continue;
     }
     const existing = rowsByMatchup.get(m.matchup_id);
@@ -169,7 +170,7 @@ export function pairMatchups(
 
   const paired: PairedMatchup[] = [];
 
-  for (const entries of [...rowsByMatchup.values(), ...idleRows.map((row) => [row])]) {
+  for (const entries of [...rowsByMatchup.values(), ...unlistedRows.map((row) => [row])]) {
     const [a, b] = entries;
     const matchupId = a.matchup_id;
 
@@ -180,7 +181,7 @@ export function pairMatchups(
         : { total: a.starters.length, finished: a.starters.length };
 
     if (entries.length < 2) {
-      // No game this week, or incomplete data: there is no second side.
+      // No opponent listed, or incomplete data: there is no second side.
       paired.push({
         matchupId,
         week,

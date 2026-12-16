@@ -139,7 +139,7 @@ export function buildMatchups(
 ): StoredMatchup[] {
   const groups = new Map<number, SleeperMatchup[]>();
   matchups.forEach((matchup) => {
-    // Teams without a game share a null id; they did not play each other.
+    // Teams with no listed opponent share a null id; that does not pair them.
     if (matchup.matchup_id == null) return;
     const current = groups.get(matchup.matchup_id) ?? [];
     current.push(matchup);
