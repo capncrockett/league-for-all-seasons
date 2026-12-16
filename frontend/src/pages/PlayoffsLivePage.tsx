@@ -152,7 +152,9 @@ export default function PlayoffsLivePage() {
         bracketSlots = applyMatchupScoresToBracket(bracketSlots, round1Matchups, {
           rounds: ROUND_1_ROUNDS,
         });
-        if (currentWeek >= PLAYOFF_WEEKS.round1) {
+        // A round's winners move on once the next week begins, when its scores
+        // are final. Resolving it sooner would advance teams on a 0-0 tie.
+        if (currentWeek >= PLAYOFF_WEEKS.round2) {
           bracketSlots = resolveRoundOutcomes(bracketSlots, ROUND_1_SLOT_IDS, teamsById);
         }
 
