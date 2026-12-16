@@ -1,6 +1,7 @@
 // src/bracket/playoffMatchups.ts
 import type { SleeperMatchup } from '../api/sleeper';
 import { PLAYOFF_WEEKS } from '../config/league';
+import type { Team, WeekRow } from '../models/fantasy';
 import { PLAYOFF_ROUNDS, type PlayoffRound } from './liveBracket';
 import type { BracketSlot } from './types';
 
@@ -20,30 +21,31 @@ export const knownGames = (slots: BracketSlot[], round: PlayoffRound): BracketSl
 
 /**
  * A playoff week's rows, paired by the given bracket games instead of Sleeper's
- * matchup ids. A team without a game gets a null id and goes last, by seed.
+ * matchup ids. Every seeded team gets a row, so a game still shows when Sleeper
+ * has no scores for it. Teams without a game get a null id and go last, by seed.
  */
 export function rowsForGames(
   rows: SleeperMatchup[],
   games: BracketSlot[],
-  seedByRoster: Map<number, number | undefined>,
-): SleeperMatchup[] {
-  const gameByRoster = new Map(
-    games.flatMap((game, index) =>
-      game.positions.map((position) => [position?.teamId, index + 1] as const),
-    ),
-  );
-  const order = (row: SleeperMatchup) => [
-    row.matchup_id ?? games.length + 1,
-    seedByRoster.get(row.roster_id) ?? Number.MAX_SAFE_INTEGER,
-  ];
+  seededTeams: Team[],
+): WeekRow[] {
+  const rowByRoster = new Map(rows.map((row) => [row.roster_id, row]));
+  const teamIds = [...seededTeams]
+    .sort((a, b) => (a.seed ?? Infinity) - (b.seed ?? Infinity))
+    .map((team) => team.sleeperRosterId);
+  const rowFor = (teamId: number, matchupId: number | null): WeekRow => ({
+    ...(rowByRoster.get(teamId) ?? { roster_id: teamId, points: null, starters: [], players: [] }),
+    matchup_id: matchupId,
+  });
 
-  return rows
-    .map((row) => ({ ...row, matchup_id: gameByRoster.get(row.roster_id) ?? null }))
-    .sort((a, b) => {
-      const [gameA, seedA] = order(a);
-      const [gameB, seedB] = order(b);
-      return gameA - gameB || seedA - seedB;
-    });
+  const gameRows = games.flatMap((game, index) =>
+    teamIds
+      .filter((teamId) => game.positions.some((position) => position?.teamId === teamId))
+      .map((teamId) => rowFor(teamId, index + 1)),
+  );
+  const playing = new Set(gameRows.map((row) => row.roster_id));
+  const offRows = teamIds.filter((teamId) => !playing.has(teamId)).map((id) => rowFor(id, null));
+  return [...gameRows, ...offRows];
 }
 
 /** Why a team has no Week 15 game; nothing for seeds 3-6, who always play. */

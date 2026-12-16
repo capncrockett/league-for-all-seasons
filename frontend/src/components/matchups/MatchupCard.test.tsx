@@ -176,6 +176,22 @@ describe('MatchupCard', () => {
     expect(screen.getByText('8-3-2')).toBeInTheDocument();
   });
 
+  it('shows a missing score as unavailable, not as zero', () => {
+    render(
+      <MatchupCard
+        live={{ ...mockLiveMatchData, pointsB: null, startersB: 0, playersFinishedB: 0 }}
+        teamA={mockTeamA}
+        teamB={mockTeamB}
+      />,
+    );
+
+    expect(screen.getByText('Score unavailable').parentElement).toHaveTextContent(
+      '-Score unavailable',
+    );
+    expect(screen.getByText('8/9 finished')).toBeInTheDocument();
+    expect(screen.queryByText('0.00')).not.toBeInTheDocument();
+  });
+
   it('shows a real score of zero as 0.00, like the opponent side', () => {
     const noPointsMatch: LiveMatchData = {
       ...mockLiveMatchData,

@@ -7,7 +7,8 @@ import type { BracketSlot } from '../bracket/types';
  * Applies matchup scores (current points) to bracket slots.
  *
  * For each bracket slot, finds the corresponding matchup data and updates
- * the positions with currentPoints.
+ * the positions with currentPoints. A team without matchup data gets no score:
+ * one carried over from the round that sent it here must not stand in for it.
  *
  * @param slots - Array of bracket slots
  * @param matchups - Array of Sleeper matchup data for the week
@@ -36,11 +37,9 @@ export function applyMatchupScoresToBracket(
       if (!pos || pos.teamId == null) return pos;
 
       const matchup = matchupByRosterId.get(pos.teamId);
-      if (!matchup) return pos;
-
       return {
         ...pos,
-        currentPoints: scoreFor(matchup),
+        currentPoints: matchup ? scoreFor(matchup) : undefined,
       };
     };
 

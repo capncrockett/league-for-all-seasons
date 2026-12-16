@@ -94,7 +94,8 @@ export function applyGameOutcomesToBracket(
   return nextSlots;
 }
 
-const CHAMP_ROUND_ONE: BracketSlotId[] = ['champ_r1_g1', 'champ_r1_g2'];
+/** Both of these games together set the Week 16 Champ and Middling games. */
+export const CHAMP_ROUND_ONE: BracketSlotId[] = ['champ_r1_g1', 'champ_r1_g2'];
 
 /**
  * Champ Round 1 can't feed the next round through fixed routing alone. The

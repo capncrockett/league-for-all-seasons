@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse, delay } from 'msw';
 import { MatchupsPage } from './MatchupsPage';
 import { server } from '../test/server';
@@ -153,22 +153,17 @@ describe('MatchupsPage', () => {
       expect(screen.queryByTestId('matchup-card')).not.toBeInTheDocument();
     });
 
-    it('does not say a Champ team is off when its opponent has no score row', async () => {
-      openWeek15(mockSleeperRostersAfter(14), everyone);
+    it('keeps both Champ games when Sleeper has no score rows', async () => {
+      openWeek15(mockSleeperRostersAfter(14), []);
+
       await waitFor(() => {
         expect(screen.getAllByText(/Matchup #/)).toHaveLength(2);
       });
-      const [game] = screen.getAllByText(/Matchup #/);
-      const [, missing] = /#\d+-(\d+)/.exec(game.textContent) ?? [];
-      cleanup();
-
-      openWeek15(
-        mockSleeperRostersAfter(14),
-        everyone.filter((rosterId) => rosterId !== Number(missing)),
-      );
-      expect(await screen.findByText('No matchup listed')).toBeInTheDocument();
-      expect(screen.getAllByText(/Matchup #/)).toHaveLength(1);
-      expect(screen.getAllByText('Middling Bowl starts Week 16')).toHaveLength(2);
+      // Four teams playing and the rest off, none of them with a score.
+      expect(screen.getAllByTestId('matchup-card')).toHaveLength(mockSleeperRosters.length - 2);
+      expect(screen.getAllByText('Score unavailable')).toHaveLength(mockSleeperRosters.length);
+      expect(screen.queryByText('0.00')).not.toBeInTheDocument();
+      expect(screen.queryByText('No matchup listed')).not.toBeInTheDocument();
     });
   });
 

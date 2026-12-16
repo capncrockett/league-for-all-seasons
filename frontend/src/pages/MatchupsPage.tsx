@@ -7,7 +7,6 @@ import {
   getLeagueMatchupsForWeek,
   getNFLState,
   getAllPlayers,
-  type SleeperMatchup,
   type SleeperPlayer,
 } from '../api/sleeper';
 import { getESPNScoreboard, buildTeamGameStatusMap } from '../api/espn';
@@ -18,7 +17,7 @@ import {
   mapNFLStateToSeasonState,
   computeSeeds,
 } from '../utils/sleeperTransforms';
-import type { Team, LiveMatchData, SeasonState } from '../models/fantasy';
+import type { Team, LiveMatchData, SeasonState, WeekRow } from '../models/fantasy';
 import { MatchupCard, type CompletionStatus } from '../components/matchups/MatchupCard';
 import { buildLiveBracket, currentPlayoffWeek } from '../bracket/liveBracket';
 import {
@@ -37,7 +36,7 @@ const MAX_WEEK = 18;
 interface WeekData {
   teams: Team[];
   /** Empty until the week's games are known. */
-  rows: SleeperMatchup[];
+  rows: WeekRow[];
   /** What some or all of the week's games are waiting for. */
   pendingNote?: string;
 }
@@ -81,11 +80,7 @@ async function fetchWeek(week: number, season: SeasonState): Promise<WeekData> {
     currentPlayoffWeek(season.seasonType, season.displayWeek),
   );
   const games = knownGames(slots, round);
-  const rows = rowsForGames(
-    matchups,
-    games,
-    new Map(seeded.map((team) => [team.sleeperRosterId, team.seed])),
-  );
+  const rows = rowsForGames(matchups, games, seeded);
   // In Week 15 the teams without a game really are off.
   if (round === 'round1') return { teams: seeded, rows };
 
@@ -140,10 +135,7 @@ export function MatchupsPage() {
     // A newer week selection supersedes this load, including its ESPN request.
     let cancelled = false;
 
-    async function loadSleeperWeek(
-      week: number,
-      season: SeasonState,
-    ): Promise<SleeperMatchup[] | null> {
+    async function loadSleeperWeek(week: number, season: SeasonState): Promise<WeekRow[] | null> {
       try {
         setIsLoading(true);
         setError(null);
@@ -174,7 +166,7 @@ export function MatchupsPage() {
 
     // Starter completion comes from ESPN game status. It is optional: a slow or
     // failed ESPN request never delays or hides the Sleeper scores.
-    async function addStarterCompletion(week: number, matchups: SleeperMatchup[]) {
+    async function addStarterCompletion(week: number, matchups: WeekRow[]) {
       try {
         playersRequest.current ??= getAllPlayers();
         const [playersById, scoreboard] = await Promise.all([

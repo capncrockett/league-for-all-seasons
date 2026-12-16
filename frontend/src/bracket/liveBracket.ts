@@ -10,7 +10,7 @@ import { PLAYOFF_WEEKS } from '../config/league';
 import type { Team } from '../models/fantasy';
 import { applyMatchupScoresToBracket } from '../utils/applyMatchupScores';
 import { assignSeedsToBracketSlots } from './seedAssignment';
-import { applyGameOutcomesToBracket } from './state';
+import { applyGameOutcomesToBracket, CHAMP_ROUND_ONE } from './state';
 import type { BracketRound, BracketSlot, BracketSlotId } from './types';
 
 export type PlayoffRound = keyof typeof PLAYOFF_WEEKS;
@@ -54,7 +54,11 @@ export function buildLiveBracket(
   return withScores(slots, 'finals');
 }
 
-/** Moves on both teams of every scored game in a round. A tie goes to the better seed. */
+/**
+ * Moves on both teams of every scored game in a round. A tie goes to the better
+ * seed. Champ Round 1 moves on only as a whole: the semis are reseeded, so its
+ * second result can change where the first one's teams go.
+ */
 function resolveRound(
   slots: BracketSlot[],
   round: PlayoffRound,
@@ -74,5 +78,7 @@ function resolveRound(
       return [{ slotId: slot.id, winnerIndex: seedA <= seedB ? 0 : 1 }];
     });
 
-  return outcomes.length > 0 ? applyGameOutcomesToBracket(slots, outcomes) : slots;
+  const decided = new Set(outcomes.map((outcome) => outcome.slotId));
+  if (round === 'round1' && !CHAMP_ROUND_ONE.every((id) => decided.has(id))) return slots;
+  return applyGameOutcomesToBracket(slots, outcomes);
 }

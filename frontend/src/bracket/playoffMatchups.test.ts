@@ -9,7 +9,6 @@ const teams = Array.from(
   { length: 12 },
   (_, index) => ({ sleeperRosterId: 101 + index, seed: index + 1 }) as Team,
 );
-const seedByRoster = new Map(teams.map((team) => [team.sleeperRosterId, team.seed]));
 const slots = buildLiveBracket(teams, { round1: [], round2: [], finals: [] }, 15);
 const rowsFrom = (ids: [seed: number, matchupId: number | null][]): SleeperMatchup[] =>
   ids.map(([seed, matchup_id]) => ({
@@ -20,7 +19,7 @@ const rowsFrom = (ids: [seed: number, matchupId: number | null][]): SleeperMatch
     players: [],
   }));
 const week15Games = (rows: SleeperMatchup[]) =>
-  pairMatchups(15, rowsForGames(rows, knownGames(slots, 'round1'), seedByRoster)).map((game) => [
+  pairMatchups(15, rowsForGames(rows, knownGames(slots, 'round1'), teams)).map((game) => [
     game.rosterIdA - 100,
     game.rosterIdB === null ? null : game.rosterIdB - 100,
   ]);
@@ -59,6 +58,32 @@ describe('rowsForGames', () => {
     ]);
 
     expect(week15Games(rows)).toEqual(expected);
+  });
+});
+
+describe('rowsForGames without Sleeper scores', () => {
+  const week16 = (rows: SleeperMatchup[]) =>
+    pairMatchups(16, rowsForGames(rows, knownGames(slots, 'round2'), teams))
+      .filter((game) => game.rosterIdB !== null)
+      .map((game) => [
+        game.rosterIdA - 100,
+        game.pointsA,
+        (game.rosterIdB ?? 0) - 100,
+        game.pointsB,
+      ]);
+
+  it('still lists every known game when the week has no rows', () => {
+    expect(week16([])).toEqual([
+      [9, null, 12, null],
+      [10, null, 11, null],
+    ]);
+  });
+
+  it('keeps a game whole when one of its teams has no row', () => {
+    expect(week16(rowsFrom([9, 10, 11].map((seed): [number, null] => [seed, null])))).toEqual([
+      [9, 9, 12, null],
+      [10, 10, 11, 11],
+    ]);
   });
 });
 

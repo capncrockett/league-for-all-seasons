@@ -80,11 +80,14 @@ export interface SleeperMatchup {
  * manual edit (e.g. a vacant-team median week) in `custom_points` and leaves
  * `points` at the original computed value.
  */
-export const scoreFor = (matchup: SleeperMatchup): number =>
+export const scoreFor = <Points extends number | null>(matchup: {
+  points: Points;
+  custom_points?: number | null;
+}): number | Points =>
   typeof matchup.custom_points === 'number' ? matchup.custom_points : matchup.points;
 
 /** True when the displayed score is a commissioner override, not the computed score. */
-export const isScoreEdited = (matchup: SleeperMatchup): boolean =>
+export const isScoreEdited = (matchup: Pick<SleeperMatchup, 'custom_points'>): boolean =>
   typeof matchup.custom_points === 'number';
 
 export interface SleeperNFLState {
