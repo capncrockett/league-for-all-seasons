@@ -115,7 +115,13 @@ describe('buildMatchups', () => {
     ]);
     const rows = buildMatchups(
       5,
-      [matchup(1, 7, 100.004), matchup(2, 7, 90, 120.5), matchup(3, null, 80)],
+      [
+        matchup(1, 7, 100.004),
+        matchup(2, 7, 90, 120.5),
+        // Two unlisted teams share a null id, which must not make them a game.
+        matchup(3, null, 80),
+        matchup(4, null, 70),
+      ],
       names,
       true,
       'league-x',

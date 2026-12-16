@@ -84,14 +84,31 @@ describe('MatchupsPage', () => {
     expect(screen.queryByText(/\d+\/\d+ finished/)).not.toBeInTheDocument();
   });
 
-  it('shows empty state when no matchups found', async () => {
+  it.each([
+    ['there are no rows', []],
+    [
+      'the pairings are not posted yet',
+      mockSleeperMatchupsWeek13.map((row) => ({ ...row, matchup_id: null })),
+    ],
+  ])('shows the empty state, without loading players or ESPN, when %s', async (_label, rows) => {
+    const unused: string[] = [];
+    const record = ({ request }: { request: Request }) => {
+      unused.push(request.url);
+      return HttpResponse.json({});
+    };
     server.use(
-      http.get(`${SLEEPER_BASE}/league/:leagueId/matchups/:week`, () => HttpResponse.json([])),
+      http.get(`${SLEEPER_BASE}/league/:leagueId/matchups/:week`, () => HttpResponse.json(rows)),
+      http.get(`${SLEEPER_BASE}/players/nfl`, record),
+      http.get(`${ESPN_BASE}/apis/site/v2/sports/football/nfl/scoreboard`, record),
     );
 
     render(<MatchupsPage />);
 
-    expect(await screen.findByText(/No matchups found for this week/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText('Sleeper has no matchups listed for this week.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('matchup-card')).not.toBeInTheDocument();
+    expect(unused).toEqual([]);
   });
 
   it('falls back when roster data is missing', async () => {
