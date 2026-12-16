@@ -13,6 +13,7 @@ import {
 } from '../api/sleeper';
 import type { Team, PairedMatchup, LiveMatchData, SeasonState } from '../models/fantasy';
 import { countFinishedPlayers } from './playerGameStatus';
+import { breakTies, type TiebreakInputs, type WeeklyScores } from './tiebreakers';
 
 // --- Merge rosters + users -> Team[] ---
 
@@ -245,98 +246,74 @@ export function mapNFLStateToSeasonState(nfl: SleeperNFLState): SeasonState {
 
 // --- Standings + seeding ---
 
-const sortByRecordThenPoints = (a: Team, b: Team) => {
-  // primary: wins desc
-  if (b.record.wins !== a.record.wins) {
-    return b.record.wins - a.record.wins;
+/** Best record first: more wins, then fewer losses, then fewer ties. 0 means the same record. */
+const compareRecords = (a: Team, b: Team): number =>
+  b.record.wins - a.record.wins ||
+  a.record.losses - b.record.losses ||
+  a.record.ties - b.record.ties;
+
+/**
+ * Orders teams by record and settles each group of equal records with the
+ * league tiebreaker (see tiebreakers.ts). Without `weeklyScores` the
+ * head-to-head comparison is unavailable, so total points decide ties.
+ */
+function orderByRecord(teams: readonly Team[], weeklyScores?: WeeklyScores): Team[] {
+  const sorted = [...teams].sort(compareRecords);
+  const inputs: TiebreakInputs<Team> = {
+    scoresOf: (team) => weeklyScores?.get(team.sleeperRosterId),
+    pointsOf: (team) => team.pointsFor,
+  };
+  const ordered: Team[] = [];
+  let start = 0;
+  while (start < sorted.length) {
+    let end = start + 1;
+    while (end < sorted.length && compareRecords(sorted[start], sorted[end]) === 0) end += 1;
+    ordered.push(...breakTies(sorted.slice(start, end), inputs));
+    start = end;
   }
+  return ordered;
+}
 
-  // secondary: pointsFor desc
-  if (b.pointsFor !== a.pointsFor) {
-    return b.pointsFor - a.pointsFor;
-  }
-
-  // tertiary: losses asc
-  if (a.record.losses !== b.record.losses) {
-    return a.record.losses - b.record.losses;
-  }
-
-  // final: ties asc
-  return a.record.ties - b.record.ties;
-};
-
-export function computeStandings(teams: Team[]): Team[] {
-  const sorted = [...teams].sort(sortByRecordThenPoints);
-
-  return sorted.map((team, index) => ({
+/** League-wide standings: record, then the league tiebreaker. */
+export function computeStandings(teams: Team[], weeklyScores?: WeeklyScores): Team[] {
+  return orderByRecord(teams, weeklyScores).map((team, index) => ({
     ...team,
     rank: index + 1,
   }));
 }
 
-/** Seeds filled by division winners and then the best records, before the points-for seed. */
-export const RECORD_SEED_COUNT = 5;
-
 /**
- * League-specific seeding rules:
- * - Seeds 1-3: Division winners (sorted by record > points for).
- * - Seeds 4-5: Next best records regardless of division.
- * - Seed 6: Highest points for among teams not already seeded.
- * - Seeds 7-12: Remaining teams by record order.
+ * League seeding:
+ * - Seeds 1-3: the division winners, ordered by record.
+ * - Seeds 4-12: everyone else, ordered by record.
+ *
+ * Equal records go to the league tiebreaker (see tiebreakers.ts), applied
+ * within the group competing for the same thing: a division title, the
+ * division winners' order, or the remaining seeds. Pass `weeklyScores` for
+ * the head-to-head comparison; without them total points decide.
  */
-export function computeSeeds(teams: Team[]): Team[] {
-  const standings = computeStandings(teams);
-  const sortedByRank = [...standings].sort((a, b) => a.rank - b.rank);
-  const seeded: Team[] = [];
-  const usedRosterIds = new Set<number>();
-
-  // Seeds 1-3: division winners
-  const divisionIds = Array.from(
-    new Set(sortedByRank.map((team) => team.divisionId).filter((id): id is number => id !== null)),
+export function computeSeeds(teams: Team[], weeklyScores?: WeeklyScores): Team[] {
+  const standings = computeStandings(teams, weeklyScores);
+  const divisionIds = [
+    ...new Set(standings.map((team) => team.divisionId).filter((id): id is number => id !== null)),
+  ];
+  const divisionWinners = divisionIds.map(
+    (divisionId) =>
+      orderByRecord(
+        standings.filter((team) => team.divisionId === divisionId),
+        weeklyScores,
+      )[0],
   );
+  const winnerIds = new Set(divisionWinners.map((team) => team.sleeperRosterId));
+  const seeded = [
+    ...orderByRecord(divisionWinners, weeklyScores),
+    ...orderByRecord(
+      standings.filter((team) => !winnerIds.has(team.sleeperRosterId)),
+      weeklyScores,
+    ),
+  ];
 
-  const divisionWinners: Team[] = [];
-  for (const divisionId of divisionIds) {
-    const winner = sortedByRank.find(
-      (team) => team.divisionId === divisionId && !usedRosterIds.has(team.sleeperRosterId),
-    );
-    if (winner) {
-      divisionWinners.push(winner);
-      usedRosterIds.add(winner.sleeperRosterId);
-    }
-  }
-  divisionWinners.sort((a, b) => a.rank - b.rank);
-  seeded.push(...divisionWinners);
-
-  // Seeds 4-5: next best records (regardless of division)
-  for (const team of sortedByRank) {
-    if (seeded.length >= RECORD_SEED_COUNT) break;
-    if (usedRosterIds.has(team.sleeperRosterId)) continue;
-    seeded.push(team);
-    usedRosterIds.add(team.sleeperRosterId);
-  }
-
-  // Seed 6: highest points for among remaining teams
-  const remainingAfterWildcards = sortedByRank.filter(
-    (team) => !usedRosterIds.has(team.sleeperRosterId),
-  );
-  const pfSeed = remainingAfterWildcards.reduce<Team | null>((currentBest, team) => {
-    if (!currentBest) return team;
-    if (team.pointsFor > currentBest.pointsFor) return team;
-    if (team.pointsFor === currentBest.pointsFor && team.rank < currentBest.rank) return team;
-    return currentBest;
-  }, null);
-
-  if (pfSeed) {
-    seeded.push(pfSeed);
-    usedRosterIds.add(pfSeed.sleeperRosterId);
-  }
-
-  // Seeds 7-12: fill in remaining teams by record order
-  const remainder = sortedByRank.filter((team) => !usedRosterIds.has(team.sleeperRosterId));
-  const finalOrder = [...seeded, ...remainder];
-
-  return finalOrder.map((team, index) => ({
+  return seeded.map((team, index) => ({
     ...team,
     seed: index + 1,
   }));

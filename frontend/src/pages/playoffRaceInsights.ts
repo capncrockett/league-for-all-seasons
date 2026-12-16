@@ -11,7 +11,6 @@ export type BubbleRace = {
   cutoff: Team;
   challenger: Team;
   gamesBack: number;
-  pfGap: number;
 };
 
 export type ByeRace = {
@@ -54,7 +53,6 @@ export function computePlayoffRaceInsights(teams: Team[]): PlayoffRaceInsights |
           cutoff,
           challenger,
           gamesBack: gamesBack(cutoff, challenger),
-          pfGap: cutoff.pointsFor - challenger.pointsFor,
         }
       : null;
 
@@ -80,12 +78,8 @@ export function computePlayoffRaceInsights(teams: Team[]): PlayoffRaceInsights |
   const divisionRaces: DivisionRace[] = [];
   byDivision.forEach((members, divisionId) => {
     if (divisionId === -1 || members.length < 2) return;
-    const sorted = [...members].sort((a, b) => {
-      if (b.record.wins !== a.record.wins) return b.record.wins - a.record.wins;
-      if (b.pointsFor !== a.pointsFor) return b.pointsFor - a.pointsFor;
-      if (a.record.losses !== b.record.losses) return a.record.losses - b.record.losses;
-      return a.record.ties - b.record.ties;
-    });
+    // Seeds already apply the league tiebreaker, so the division's best seed leads.
+    const sorted = [...members].sort((a, b) => (a.seed ?? a.rank) - (b.seed ?? b.rank));
     const leader = sorted[0];
     const chaser = sorted[1];
     const gb = gamesBack(leader, chaser);

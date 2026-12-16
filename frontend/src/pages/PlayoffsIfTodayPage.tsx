@@ -178,6 +178,7 @@ function PlayoffsIfTodayPage() {
       teams,
       computeLeagueSeedRanges(teams, remainingGames, REGULAR_SEASON_WEEKS),
       simulation.scheduleComplete ? simulation.outlooks : undefined,
+      completedScores ?? undefined,
     );
   }, [teams, remainingGames, completedScores]);
 
@@ -209,7 +210,14 @@ function PlayoffsIfTodayPage() {
             if (!cancelled) setRemainingGames(schedule);
           });
           void loadCompletedScores(LEAGUE_ID, merged).then((scores) => {
-            if (!cancelled) setCompletedScores(scores);
+            if (cancelled) return;
+            setCompletedScores(scores);
+            // Equal records go to the weekly head-to-head, which needs the scores.
+            if (scores) {
+              const reseeded = computeSeeds(merged, scores);
+              setTeams(reseeded);
+              setSlots(projectBracketWithAverages(reseeded));
+            }
           });
         }
       } catch (err) {
