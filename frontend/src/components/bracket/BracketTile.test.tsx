@@ -36,6 +36,40 @@ describe('BracketTile', () => {
     expect(card).toHaveClass('ring-primary');
   });
 
+  it.each(BRACKET_TEMPLATE.filter(({ id }) => !id.includes('info')).map(({ id }) => id))(
+    'shows both seeds and managers with their teams in %s',
+    (slotId) => {
+      const slotTemplate = BRACKET_TEMPLATE.find((s) => s.id === slotId);
+      if (!slotTemplate) throw new Error(`Missing slot template for ${slotId}`);
+      const teamsById = new Map([
+        [
+          21,
+          buildTeam({ sleeperRosterId: 21, seed: 3, teamName: 'Alpha', ownerDisplayName: 'ann' }),
+        ],
+        [
+          22,
+          buildTeam({ sleeperRosterId: 22, seed: 12, teamName: 'Bravo', ownerDisplayName: 'bob' }),
+        ],
+      ]);
+      const slot = {
+        ...slotTemplate,
+        positions: [
+          { seed: 3, teamId: 21 },
+          { seed: 12, teamId: 22 },
+        ] as typeof slotTemplate.positions,
+      };
+
+      render(<BracketTile slot={slot} teamsById={teamsById} mode="score" />);
+
+      expect(screen.getAllByTestId('seed-badge').map((badge) => badge.textContent)).toEqual([
+        'Seed 3',
+        'Seed 12',
+      ]);
+      expect(screen.getByText('ann')).toBeInTheDocument();
+      expect(screen.getByText('bob')).toBeInTheDocument();
+    },
+  );
+
   it('shows reward details on reward mode', () => {
     const finalsTemplate = BRACKET_TEMPLATE.find((s) => s.id === 'champ_finals');
     if (!finalsTemplate) throw new Error('Missing slot template for champ_finals');

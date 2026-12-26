@@ -14,6 +14,7 @@ import type { BracketRoutingRule } from '../../bracket/types';
 import type { Team } from '../../models/fantasy';
 import { BRACKET_TEMPLATE } from '../../bracket/template';
 import { ROUTING_RULES } from '../../bracket/routingRules';
+import { SeedBadge } from '../common/SeedBadge';
 import { TeamAvatars } from '../common/TeamAvatars';
 
 interface BracketTileProps {
@@ -33,8 +34,6 @@ interface TeamRowProps {
     currentPoints?: number;
   } | null;
   mode: 'score' | 'reward';
-  round: BracketSlot['round'];
-  hasBye: boolean;
 }
 
 const FLIPPABLE_ROUNDS = new Set<BracketSlot['round']>([
@@ -137,16 +136,8 @@ function describeDestination(
   return label;
 }
 
-const TeamRow: FC<TeamRowProps> = ({ team, pos, mode, round, hasBye }) => {
+const TeamRow: FC<TeamRowProps> = ({ team, pos, mode }) => {
   const seed = pos?.seed ?? team?.seed;
-  const showSeedBadge =
-    seed != null && (round === 'champ_round_1' || round === 'toilet_round_1' || hasBye);
-  const seedBadge = showSeedBadge ? (
-    <span className="shrink-0 px-1 py-0.5 rounded bg-base-200 text-[0.55rem] md:text-[0.65rem] font-semibold text-base-content/70 leading-none whitespace-nowrap">
-      <span className="md:hidden">{seed}</span>
-      <span className="hidden md:inline">Seed {seed}</span>
-    </span>
-  ) : null;
 
   const renderPlaceholderRow = (label: string, options?: { invisibleAvatar?: boolean }) => {
     const invisibleAvatar = options?.invisibleAvatar ?? false;
@@ -159,7 +150,6 @@ const TeamRow: FC<TeamRowProps> = ({ team, pos, mode, round, hasBye }) => {
         <div className="flex justify-between items-start gap-2 min-w-0">
           <div className="flex items-center gap-1 md:gap-2 min-w-0">
             <div className={avatarClassName} aria-hidden />
-            {seedBadge}
           </div>
           {mode === 'score' && (
             <div className="flex flex-col items-end text-right leading-tight flex-shrink-0">
@@ -222,36 +212,40 @@ const TeamRow: FC<TeamRowProps> = ({ team, pos, mode, round, hasBye }) => {
 
   return (
     <div className="py-1 md:py-1.5 max-w-full overflow-hidden min-w-0">
-      {/* Top section: avatar left, scores right */}
-      <div className="flex justify-between items-start gap-2 min-w-0">
-        {/* Avatar (top-left) */}
-        <div className="flex items-center gap-1 md:gap-2 min-w-0">
-          <TeamAvatars
-            teamName={team.teamName}
-            teamAvatarUrl={team.teamAvatarUrl}
-            userAvatarUrl={team.userAvatarUrl}
-            userDisplayName={team.ownerDisplayName}
-            showUserAvatar={false}
-            size="md"
-            mdSize="lg"
-            className="shrink-0"
-          />
-          {seedBadge}
-        </div>
-
-        {/* Scores on the right */}
-        {mode === 'score' && (
-          <div className="flex flex-col items-end text-right leading-tight flex-shrink-0">
-            {/* Current week score */}
-            <div className={SCORE_CLASS}>
-              {isBye
-                ? '-'
-                : currentPoints != null && currentPoints !== 0
-                  ? currentPoints.toFixed(2)
-                  : '-'}
-            </div>
+      {/* Avatar, with seed and score beside it and the manager's name under them */}
+      <div className="flex items-start gap-1 md:gap-2 min-w-0">
+        <TeamAvatars
+          teamName={team.teamName}
+          teamAvatarUrl={team.teamAvatarUrl}
+          userAvatarUrl={team.userAvatarUrl}
+          userDisplayName={team.ownerDisplayName}
+          showUserAvatar={false}
+          size="md"
+          mdSize="lg"
+          className="shrink-0"
+        />
+        <div className="flex-1 min-w-0">
+          <div className="flex justify-between items-center gap-1 leading-tight">
+            {seed != null && <SeedBadge seed={seed} compact />}
+            {mode === 'score' && (
+              <div className={`ml-auto shrink-0 text-right ${SCORE_CLASS}`}>
+                {isBye
+                  ? '-'
+                  : currentPoints != null && currentPoints !== 0
+                    ? currentPoints.toFixed(2)
+                    : '-'}
+              </div>
+            )}
           </div>
-        )}
+          {!isBye && (
+            <div
+              className="bracket-manager-name truncate text-[0.55rem] tracking-tighter md:text-xs md:tracking-normal leading-tight text-base-content/60"
+              title={team.ownerDisplayName}
+            >
+              {team.ownerDisplayName}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Bottom row: team name across full width (or BYE) */}
@@ -314,16 +308,7 @@ export const BracketTile: FC<BracketTileProps> = ({
         <div className="divide-y divide-base-300 flex-1 min-h-0">
           {slot.positions.map((pos, idx) => {
             const team = pos?.teamId != null ? teamsById.get(pos.teamId) : undefined;
-            return (
-              <TeamRow
-                key={idx}
-                team={team}
-                pos={pos}
-                mode={mode}
-                round={slot.round}
-                hasBye={hasBye}
-              />
-            );
+            return <TeamRow key={idx} team={team} pos={pos} mode={mode} />;
           })}
         </div>
 

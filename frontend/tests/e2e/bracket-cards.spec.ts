@@ -25,7 +25,9 @@ test.describe('Bracket cards', () => {
           const box = card.getBoundingClientRect();
           if (box.width === 0) return;
           card
-            .querySelectorAll('[aria-label], .bracket-team-name, .bracket-score, img')
+            .querySelectorAll(
+              '[aria-label], .bracket-team-name, .bracket-manager-name, .bracket-score, img',
+            )
             .forEach((el) => {
               const r = el.getBoundingClientRect();
               if (r.width === 0 || r.height === 0) return;

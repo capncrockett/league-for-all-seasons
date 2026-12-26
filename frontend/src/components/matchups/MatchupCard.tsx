@@ -1,6 +1,7 @@
 // frontend/src/components/matchups/MatchupCard.tsx
 
 import type { LiveMatchData, Team } from '../../models/fantasy';
+import { SeedBadge } from '../common/SeedBadge';
 import { TeamAvatars } from '../common/TeamAvatars';
 
 /** Whether ESPN game status has loaded, so finished-starter counts are meaningful. */
@@ -58,6 +59,11 @@ export function MatchupCard({
   completionStatus = 'available',
   offReason = 'No matchup listed',
 }: MatchupCardProps) {
+  // Only playoff weeks carry seeds. Roster ids beside them would read as seeds.
+  const bothSeeded = teamA?.seed != null && teamB?.seed != null;
+  const labelA = bothSeeded ? teamA.seed : live.teamIdA;
+  const labelB = bothSeeded ? teamB.seed : live.teamIdB;
+
   return (
     <div className="card bg-base-200 shadow-md" data-testid="matchup-card">
       <div className="card-body p-4 gap-3">
@@ -65,9 +71,9 @@ export function MatchupCard({
         <div className="flex justify-between items-center text-xs text-base-content/60">
           <span>Week {live.week}</span>
           <span>
-            {live.teamIdB === null
+            {labelB == null || labelA == null
               ? offReason
-              : `Matchup #${live.teamIdA.toString()}-${live.teamIdB.toString()}`}
+              : `Matchup #${labelA.toString()}-${labelB.toString()}`}
           </span>
         </div>
 
@@ -87,10 +93,21 @@ export function MatchupCard({
                 />
               )}
               <div className="flex flex-col min-w-0 flex-1">
+                {teamA?.ownerDisplayName && (
+                  <span
+                    className="truncate text-xs text-base-content/60"
+                    data-testid="manager-name"
+                  >
+                    {teamA.ownerDisplayName}
+                  </span>
+                )}
                 <span className="font-semibold truncate">{teamA?.teamName ?? 'Unknown'}</span>
-                <span className="text-xs text-base-content/60">
-                  {teamA ? formatRecord(teamA.record) : '-'}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  {teamA?.seed != null && <SeedBadge seed={teamA.seed} />}
+                  <span className="text-xs text-base-content/60">
+                    {teamA ? formatRecord(teamA.record) : '-'}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -124,12 +141,23 @@ export function MatchupCard({
                 />
               )}
               <div className="flex flex-col min-w-0 flex-1">
+                {teamB?.ownerDisplayName && (
+                  <span
+                    className="truncate text-xs text-base-content/60"
+                    data-testid="manager-name"
+                  >
+                    {teamB.ownerDisplayName}
+                  </span>
+                )}
                 <span className="font-semibold truncate">
                   {teamB?.teamName ?? (live.teamIdB === null ? 'No opponent' : 'Unknown')}
                 </span>
-                <span className="text-xs text-base-content/60">
-                  {teamB ? formatRecord(teamB.record) : '-'}
-                </span>
+                <div className="flex items-center gap-1.5 justify-end">
+                  {teamB?.seed != null && <SeedBadge seed={teamB.seed} />}
+                  <span className="text-xs text-base-content/60">
+                    {teamB ? formatRecord(teamB.record) : '-'}
+                  </span>
+                </div>
               </div>
             </div>
 

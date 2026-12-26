@@ -49,7 +49,7 @@ async function routePlayoffs(
       return {
         roster_id,
         matchup_id: pair < 0 ? null : pair + 1,
-        points: winners.includes(roster_id) ? 100 : winners.length > 0 ? 50 : 0,
+        points: winners.includes(roster_id) ? 123.45 : winners.length > 0 ? 50 : 0,
         starters: [],
         players: [],
       };
@@ -122,6 +122,40 @@ test.describe('Matchups page smoke', () => {
       await expect(labels).toHaveText(league.map((game) => `Matchup #${game}`));
       await expect(page.getByText('No matchup listed')).toHaveCount(0);
       await expect(page.getByText(/games are set once/)).toHaveCount(0);
+      const seeds = league.flatMap((game) => game.split('-').map((seed) => `Seed ${seed}`));
+      await expect(page.getByTestId('matchup-card').getByTestId('seed-badge')).toHaveText(seeds);
+
+      // The bracket names the same seeds in this week's games, clear of the scores.
+      await page.goto('/playoffs/live');
+      const slotIds =
+        week === 16
+          ? ['champ_r2_g1', 'champ_r2_g2', 'keeper_m1', 'keeper_m2', 'toilet_r2_g1', 'toilet_r2_g2']
+          : [
+              'champ_finals',
+              'champ_3rd',
+              'keeper_5th_6th',
+              'keeper_7th_8th',
+              'toilet_finals',
+              'toilet_9th_10th',
+            ];
+      for (const [index, slotId] of slotIds.entries()) {
+        const badges = page.locator(`[data-slot-id="${slotId}"]`).getByTestId('seed-badge');
+        await expect(badges).toHaveCount(2);
+        const shown = (await badges.allTextContents()).map((text) => Number(text.slice(5)));
+        expect(shown.sort((a, b) => a - b).join('-')).toBe(league[index]);
+      }
+      const overlaps = await page.getByTestId('seed-badge').evaluateAll((badges) =>
+        badges
+          .filter((badge) => {
+            const score = badge.parentElement?.querySelector('.bracket-score');
+            return (
+              score == null ||
+              badge.getBoundingClientRect().right > score.getBoundingClientRect().left
+            );
+          })
+          .map((badge) => badge.textContent),
+      );
+      expect(overlaps).toEqual([]);
     });
   }
 
