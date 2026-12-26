@@ -1,6 +1,6 @@
 # Owner-reviewed playoff rules and historical replay
 
-Updated December 16, 2026. This audit records the league's adopted rules, including the commissioners' December 16 decisions. It supersedes the earlier assumption that total points alone broke records.
+Updated December 26, 2026. This audit records the league's adopted rules, including the commissioners' December 16 decisions. It supersedes the earlier assumption that total points alone broke records.
 
 ## Evidence and publication boundary
 
@@ -8,7 +8,7 @@ Calculations use archived **public Sleeper API data** for 2023-2025: league sett
 
 The owner also supplied league records that are **not published**. This write-up summarizes what they establish in our own words. It contains no source-file citations, quotations, member identities or source reproductions. The public record of the owner's decisions is [issue #65's rule reconciliation](https://github.com/capncrockett/league-for-all-seasons/issues/65#issuecomment-7337679257), with the earlier [manual-entry and current-practice clarification](https://github.com/capncrockett/league-for-all-seasons/issues/65#issuecomment-7337269670). The local agent board is not part of the repository.
 
-Platform brackets are observations, not the authority for LFAS placement: platforms do not represent the custom Middling structure reliably. Following-year draft slots are useful independent constraints, but two known manual-entry errors must not be turned into invented league rules. Original slot ownership is taken from `slot_to_roster_id`; a pick's `roster_id` is its recipient after trades.
+The platform brackets provide historical pairing evidence. For live games, LFAS follows the posted Sleeper Champ semifinals and sets the Middling and Toilet games within their own pools. Following-year draft slots are useful independent constraints, but two known manual-entry errors must not be turned into invented league rules. Original slot ownership is taken from `slot_to_roster_id`; a pick's `roster_id` is its recipient after trades.
 
 ## Current adopted rules
 
@@ -23,7 +23,7 @@ Platform brackets are observations, not the authority for LFAS placement: platfo
 
 ### Champ Bowl
 
-Week 15 is 4 vs 5 and 3 vs 6, with byes for 1 and 2. The Week 16 survivors are reseeded so the highest original seed plays the lowest. Week 17 determines the champion and runner-up, plus third and fourth. The original rookie picks are 1.12, 1.11, 1.10 and 1.09 respectively. A tied playoff game advances the higher seed.
+Week 15 is 4 vs 5 and 3 vs 6, with byes for 1 and 2. The commissioners agreed to keep reseeding and use Sleeper's posted Champ semifinals on the site. Until Sleeper posts both games, the site calculates the pairings from the highest and lowest surviving original seeds once Week 15 is final. Week 17 determines the champion and runner-up, plus third and fourth. The original rookie picks are 1.12, 1.11, 1.10 and 1.09 respectively. A tied playoff game advances the higher seed.
 
 ### Middling Bowl
 
@@ -49,6 +49,23 @@ In 2021, when the NFL expanded to an **18-week regular season**, LFAS extended i
 | Middling order    | Original seeds. Week 15 scores do not count.                      | Ranked the two losers, and seeds 7 and 8, by that week's scores. |
 
 Two housekeeping items remain: update the old schedule references in the league's written rules, and confirm whether any later governing amendments exist.
+
+## Champ Bowl semifinal evidence
+
+The 2018 constitution gives seeds 1 and 2 byes, specifies the opening games, and leaves Champ semifinal opponents unspecified. The owner confirmed the league's highest-versus-lowest semifinal rule on December 1, 2026. The December 16 commissioner decision retained division winners as seeds 1-3, with the other seeds ordered by record and the full-season tiebreak. [Owner's confirmation](https://github.com/capncrockett/league-for-all-seasons/issues/65#issuecomment-7337269670) · [Commissioner decisions](https://github.com/capncrockett/league-for-all-seasons/issues/67#issuecomment-7782947124)
+
+The linked Sleeper seasons start in 2023, following the 2018-2022 Fleaflicker era. The table uses original LFAS seeds and cross-checks each Sleeper winners-bracket semifinal against the Week 16 matchup records. The former site used a fixed path that sent the 4-vs-5 winner to #1 and the 3-vs-6 winner to #2. [Sleeper API reference](https://docs.sleeper.com/#getting-the-playoff-bracket)
+
+| Season                                                                        | Week 15 winners | Sleeper Week 16      | Site's earlier calculation | What the comparison shows                                          |
+| ----------------------------------------------------------------------------- | --------------- | -------------------- | -------------------------- | ------------------------------------------------------------------ |
+| [2023](https://api.sleeper.app/v1/league/980544337282936832/winners_bracket)  | #4 and #6       | #1 vs. #6, #2 vs. #4 | #1 vs. #6, #2 vs. #4       | Matches reseeding and differs from the former site's fixed path.   |
+| [2024](https://api.sleeper.app/v1/league/1076231811723808768/winners_bracket) | #5 and #6       | #1 vs. #6, #2 vs. #5 | #1 vs. #6, #2 vs. #5       | Matches reseeding and differs from the former site's fixed path.   |
+| [2025](https://api.sleeper.app/v1/league/1225292474453336064/winners_bracket) | #5 and #3       | #1 vs. #5, #2 vs. #3 | #1 vs. #5, #2 vs. #3       | Both methods give these pairings.                                  |
+| [2026](https://api.sleeper.app/v1/league/1378427936817815552/winners_bracket) | #4 and #3       | #1 vs. #3, #2 vs. #4 | #1 vs. #4, #2 vs. #3       | Sleeper's posted games differ from the site's earlier calculation. |
+
+The 2024 league discussion confirms the commissioner reviewed the opening seeds and accepted the Champ bracket that sent #6 to #1. The 2025 discussion and league bracket records corroborate that year's Champ results and put seeds 7 and 8 into Middling, consistent with filling the sixth Champ berth by record. Across 2023-2025, #1 faced winners from both opening-round paths in different years, and all three seasons fit the adopted reseeding rule.
+
+All four league records return the same `playoff_seed_type` value of `1`. The published API reference leaves the numeric code undefined. In a December 2026 follow-up, the commissioners agreed to continue reseeding and let the posted Champ pairings determine the site's live semifinals. Sleeper's 2026 consolation games include #7 vs. #10 and #8 vs. #9. LFAS seeds Middling and Toilet within their own four-team pools. In Week 17, each bowl pairs its two semifinal winners and its two semifinal losers. [2026 league settings](https://api.sleeper.app/v1/league/1378427936817815552) · [2026 Week 16 matchups](https://api.sleeper.app/v1/league/1378427936817815552/matchups/16)
 
 ## Public-data replay
 

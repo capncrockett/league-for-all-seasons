@@ -5,6 +5,7 @@ import {
   getLeagueUsers,
   getLeagueRosters,
   getLeagueMatchupsForWeek,
+  getWinnersBracket,
   getNFLState,
   getAllPlayers,
   type SleeperPlayer,
@@ -42,8 +43,8 @@ interface WeekData {
 }
 
 /**
- * Regular-season games come from Sleeper. Playoff games come from the league's
- * own bracket, because Sleeper's playoff pairings don't follow league rules.
+ * Regular-season games come from Sleeper. Playoff games use the same bracket
+ * as Live Playoffs, including Sleeper's posted Champ semifinals.
  */
 async function fetchWeek(week: number, season: SeasonState): Promise<WeekData> {
   const [users, rosters, matchups] = await Promise.all([
@@ -67,17 +68,18 @@ async function fetchWeek(week: number, season: SeasonState): Promise<WeekData> {
     };
   }
 
-  // Earlier rounds' scores decide who plays in this one.
-  const [weeklyScores, round1, round2] = await Promise.all([
+  const [weeklyScores, round1, round2, winnersBracket] = await Promise.all([
     loadCompletedScores(LEAGUE_ID, teams),
     week > PLAYOFF_WEEKS.round1 ? getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.round1) : [],
     week > PLAYOFF_WEEKS.round2 ? getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.round2) : [],
+    round === 'round1' ? [] : getWinnersBracket(LEAGUE_ID).catch(() => []),
   ]);
   const seeded = computeSeeds(teams, weeklyScores ?? undefined);
   const slots = buildLiveBracket(
     seeded,
     { round1, round2, finals: [] },
     currentPlayoffWeek(season.seasonType, season.displayWeek),
+    winnersBracket,
   );
   const games = knownGames(slots, round);
   const rows = rowsForGames(matchups, games, seeded);

@@ -54,7 +54,7 @@ _Avoid_: Projection (B/W is what's possible, not what's likely)
 The share of simulated finishes where a Team lands in seeds 1-6 (playoffs) or 1-2 (bye). They are estimates. They read 100% or 0% only once B/W settles it.
 
 **Champ Bowl**:
-Seeds 1-6. The title bracket. Its finishers draft 1.09-1.12 in the next rookie draft.
+Seeds 1-6. The title bracket. Live Playoffs and Matchups honor the semifinal pairings posted in Sleeper. Its finishers draft 1.09-1.12 in the next rookie draft.
 
 **Middling Bowl**:
 Seeds 7-8 plus the Champ Bowl Round 1 losers. Original seeds set the Week 16 games: the better-seeded loser plays seed 8 and the other plays seed 7. Week 15 scores don't change the pairings. Its finishers draft 1.05-1.08; winning earns the earlier pick.

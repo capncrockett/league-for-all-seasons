@@ -117,7 +117,7 @@ export interface SleeperPlayoffMatchup {
   w?: number | null;
   /** Loser roster ID (null if not yet played) */
   l?: number | null;
-  /** Points scored by team 1 */
+  /** Placement game, e.g. 3 for third place. */
   p?: number | null;
 }
 
