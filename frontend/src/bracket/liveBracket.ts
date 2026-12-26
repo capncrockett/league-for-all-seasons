@@ -1,15 +1,17 @@
 // src/bracket/liveBracket.ts
 //
-// Live Playoffs and Matchups share this bracket. The posted Sleeper Champ
-// semifinals take priority. LFAS pairs the Middling and Toilet bowls.
+// The real playoff bracket, built from league rules. Live Playoffs and Matchups
+// share it, so they always agree on who plays whom. Sleeper supplies records,
+// weekly scores and the current week. Its own playoff pairings are never used:
+// they don't follow the league's rules unless a commissioner edits them by hand.
 
-import type { SleeperMatchup, SleeperPlayoffMatchup } from '../api/sleeper';
+import type { SleeperMatchup } from '../api/sleeper';
 import { PLAYOFF_WEEKS } from '../config/league';
 import type { Team } from '../models/fantasy';
 import { applyMatchupScoresToBracket } from '../utils/applyMatchupScores';
 import { assignSeedsToBracketSlots } from './seedAssignment';
-import { applyGameOutcomesToBracket, CHAMP_ROUND_ONE, type BracketGameOutcome } from './state';
-import type { BracketRound, BracketSlot, BracketTeamRef } from './types';
+import { applyGameOutcomesToBracket, CHAMP_ROUND_ONE } from './state';
+import type { BracketRound, BracketSlot, BracketSlotId } from './types';
 
 export type PlayoffRound = keyof typeof PLAYOFF_WEEKS;
 
@@ -36,7 +38,6 @@ export function buildLiveBracket(
   seededTeams: Team[],
   rows: Record<PlayoffRound, SleeperMatchup[]>,
   currentWeek: number,
-  winnersBracket: SleeperPlayoffMatchup[] = [],
 ): BracketSlot[] {
   const seedByRoster = new Map(seededTeams.map((team) => [team.sleeperRosterId, team.seed]));
   const withScores = (slots: BracketSlot[], round: PlayoffRound) =>
@@ -44,64 +45,13 @@ export function buildLiveBracket(
 
   let slots = withScores(assignSeedsToBracketSlots(seededTeams), 'round1');
   if (currentWeek >= PLAYOFF_WEEKS.round2) {
-    slots =
-      applyPostedChampSemifinals(slots, winnersBracket) ??
-      resolveRound(slots, 'round1', seedByRoster);
+    slots = resolveRound(slots, 'round1', seedByRoster);
   }
   slots = withScores(slots, 'round2');
   if (currentWeek >= PLAYOFF_WEEKS.finals) {
     slots = resolveRound(slots, 'round2', seedByRoster);
   }
   return withScores(slots, 'finals');
-}
-
-/**
- * Apply the two posted Champ games together. A valid round has both bye teams
- * and one winner from each opening game. That also identifies the two incoming
- * Middling teams when a Week 15 score is missing.
- */
-function applyPostedChampSemifinals(
-  slots: BracketSlot[],
-  winnersBracket: SleeperPlayoffMatchup[],
-): BracketSlot[] | undefined {
-  const posted = winnersBracket.filter(({ r, p }) => r === 2 && p == null);
-  if (posted.length !== 2) return;
-
-  const opponentByTeamId = new Map<number, number>();
-  for (const { t1, t2 } of posted) {
-    if (typeof t1 !== 'number' || typeof t2 !== 'number') return;
-    opponentByTeamId.set(t1, t2);
-    opponentByTeamId.set(t2, t1);
-  }
-  if (opponentByTeamId.size !== 4) return;
-
-  const openingGames = slots.filter((slot) => CHAMP_ROUND_ONE.includes(slot.id));
-  const openingTeams = openingGames.flatMap(({ positions }) => positions);
-  const postedOpponents = new Map<BracketSlot['id'], BracketTeamRef>();
-  for (const slot of slots.filter(({ round }) => round === 'champ_round_2')) {
-    const byeId = slot.positions[0]?.teamId;
-    const opponentId = byeId == null ? undefined : opponentByTeamId.get(byeId);
-    if (opponentId == null) return;
-    const opponent = openingTeams.find((team) => team?.teamId === opponentId);
-    if (!opponent) return;
-    postedOpponents.set(slot.id, opponent);
-  }
-
-  const outcomes: BracketGameOutcome[] = [];
-  for (const {
-    id,
-    positions: [a, b],
-  } of openingGames) {
-    const aAdvances = a?.teamId != null && opponentByTeamId.has(a.teamId);
-    const bAdvances = b?.teamId != null && opponentByTeamId.has(b.teamId);
-    if (aAdvances === bAdvances) return;
-    outcomes.push({ slotId: id, winnerIndex: aAdvances ? 0 : 1 });
-  }
-
-  return applyGameOutcomesToBracket(slots, outcomes).map((slot) => {
-    const opponent = postedOpponents.get(slot.id);
-    return opponent ? { ...slot, positions: [slot.positions[0], opponent] } : slot;
-  });
 }
 
 /**
@@ -116,7 +66,7 @@ function resolveRound(
 ): BracketSlot[] {
   const outcomes = slots
     .filter((slot) => PLAYOFF_ROUNDS[round].includes(slot.round))
-    .flatMap((slot): BracketGameOutcome[] => {
+    .flatMap((slot): { slotId: BracketSlotId; winnerIndex: 0 | 1 }[] => {
       const [a, b] = slot.positions;
       if (a?.teamId == null || b?.teamId == null) return [];
       if (a.currentPoints == null || b.currentPoints == null) return [];

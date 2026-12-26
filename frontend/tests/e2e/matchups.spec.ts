@@ -1,20 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { LEAGUE_ID } from '../../src/config/league';
-import type { SleeperPlayoffMatchup } from '../../src/api/sleeper';
 import {
   mockNFLState,
   mockSleeperRosters,
   mockSleeperUsers,
 } from '../../src/test/fixtures/sleeper';
 
-const POSTED_CHAMP_SEMIS: SleeperPlayoffMatchup[] = [
-  { r: 2, m: 3, t1: 1, t2: 3 },
-  { r: 2, m: 4, t1: 2, t2: 4 },
-  { r: 2, m: 5, t1: 5, t2: 6, p: 5 },
-];
-const WEEK_16_GAMES = ['1-3', '2-4', '5-8', '6-7', '9-12', '10-11'];
-const WEEK_17_GAMES = ['2-3', '1-4', '5-6', '7-8', '9-10', '11-12'];
+// Seeds 4 and 6 win in Week 15, so seed 1 plays 6, the lowest seed left.
+const WEEK_16_GAMES = ['1-6', '2-4', '3-8', '5-7', '9-12', '10-11'];
+const WEEK_17_GAMES = ['1-2', '4-6', '3-5', '7-8', '9-10', '11-12'];
 
 type PlayoffWeek = { pairs: string[]; winners?: number[] };
 
@@ -23,7 +18,6 @@ async function routePlayoffs(
   page: Page,
   currentWeek: number,
   weeks: Partial<Record<number, PlayoffWeek>>,
-  winnersBracket: SleeperPlayoffMatchup[] = [],
 ) {
   // Records fall as ids rise, and the top three teams are in different divisions.
   const rosters = mockSleeperRosters.map((roster) => ({
@@ -47,9 +41,6 @@ async function routePlayoffs(
     route.fulfill({ json: mockSleeperUsers }),
   );
   await page.route(`**/league/${LEAGUE_ID}/rosters**`, (route) => route.fulfill({ json: rosters }));
-  await page.route(`**/league/${LEAGUE_ID}/winners_bracket**`, (route) =>
-    route.fulfill({ json: winnersBracket }),
-  );
   await page.route(`**/league/${LEAGUE_ID}/matchups/**`, (route) => {
     const week = Number(new URL(route.request().url()).pathname.split('/').pop());
     const { pairs = [], winners = [] } = weeks[week] ?? {};
@@ -111,40 +102,26 @@ test.describe('Matchups page smoke', () => {
     await expect(cards).toHaveCount(0);
   });
 
+  // Sleeper's pairings here are wrong on purpose, as they were in past seasons.
   const laterWeeks = [
-    { week: 16, league: WEEK_16_GAMES },
-    { week: 17, league: WEEK_17_GAMES },
+    { week: 16, sleeper: ['1-4', '2-6', '3-5', '7-12', '8-9', '10-11'], league: WEEK_16_GAMES },
+    { week: 17, sleeper: ['1-2', '4-6', '9-11', '10-12'], league: WEEK_17_GAMES },
   ];
-  for (const { week, league } of laterWeeks) {
-    test(`uses the posted Champ games and LFAS placement games in Week ${week.toString()}`, async ({
+  for (const { week, sleeper, league } of laterWeeks) {
+    test(`pairs Week ${week.toString()} by the league bracket, not by Sleeper`, async ({
       page,
     }) => {
-      await routePlayoffs(
-        page,
-        week,
-        {
-          15: { pairs: ['3-6', '4-5'], winners: [3, 4] },
-          16: {
-            pairs: ['1-3', '2-4', '5-6', '7-10', '8-9', '11-12'],
-            winners: [3, 2, 5, 6, 9, 10],
-          },
-          17: { pairs: ['2-3', '1-4', '9-11', '10-12'] },
-        },
-        POSTED_CHAMP_SEMIS,
-      );
+      await routePlayoffs(page, week, {
+        15: { pairs: ['3-6', '4-5'], winners: [4, 6] },
+        16: { pairs: sleeper, winners: [1, 2, 3, 5, 9, 10] },
+        17: { pairs: sleeper },
+      });
       await page.goto('/matchups');
 
       const labels = page.getByTestId('matchup-card').getByText(/Matchup #/);
       await expect(labels).toHaveText(league.map((game) => `Matchup #${game}`));
       await expect(page.getByText('No matchup listed')).toHaveCount(0);
       await expect(page.getByText(/games are set once/)).toHaveCount(0);
-
-      if (week === 16) {
-        await page.goto('/playoffs/live');
-        await page.getByRole('combobox').selectOption('1');
-        const headToHead = page.getByText('Head-to-head', { exact: true }).locator('..');
-        await expect(headToHead.getByText(/^3\. /)).toBeVisible();
-      }
     });
   }
 

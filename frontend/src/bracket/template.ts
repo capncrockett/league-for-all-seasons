@@ -23,14 +23,14 @@ export const BRACKET_TEMPLATE: BracketSlot[] = [
     id: 'champ_r2_g1',
     bracketId: 'champ',
     round: 'champ_round_2',
-    label: 'Champ R2 G1 (seed 1)',
+    label: 'Champ R2 G1 (1 vs lowest remaining seed)',
     positions: [{ seed: 1 }, null],
   },
   {
     id: 'champ_r2_g2',
     bracketId: 'champ',
     round: 'champ_round_2',
-    label: 'Champ R2 G2 (seed 2)',
+    label: 'Champ R2 G2 (2 vs other R1 winner)',
     positions: [{ seed: 2 }, null],
   },
   {
