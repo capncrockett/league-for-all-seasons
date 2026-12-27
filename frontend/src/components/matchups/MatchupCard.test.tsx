@@ -54,11 +54,13 @@ const mockLiveMatchData: LiveMatchData = {
 };
 
 describe('MatchupCard', () => {
-  it('renders team names and records', () => {
+  it('renders team names, manager names and records', () => {
     render(<MatchupCard live={mockLiveMatchData} teamA={mockTeamA} teamB={mockTeamB} />);
 
     expect(screen.getByText("Big Ol' TDs")).toBeInTheDocument();
     expect(screen.getByText('Glaurung & Foes')).toBeInTheDocument();
+    expect(screen.getByText('Joe Champion')).toBeInTheDocument();
+    expect(screen.getByText('Sarah Winner')).toBeInTheDocument();
     expect(screen.getByText('11-2')).toBeInTheDocument();
     expect(screen.getByText('9-4')).toBeInTheDocument();
   });
@@ -113,6 +115,36 @@ describe('MatchupCard', () => {
     render(<MatchupCard live={mockLiveMatchData} teamA={mockTeamA} teamB={mockTeamB} />);
 
     expect(screen.getByText('Week 13')).toBeInTheDocument();
+    expect(screen.getByText('Matchup #1-4')).toBeInTheDocument();
+  });
+
+  it('shows playoff seeds, and labels the game by seed instead of roster id', () => {
+    render(
+      <MatchupCard
+        live={{ ...mockLiveMatchData, teamIdA: 9, teamIdB: 3 }}
+        teamA={{ ...mockTeamA, sleeperRosterId: 9, seed: 2 }}
+        teamB={{ ...mockTeamB, sleeperRosterId: 3, seed: 4 }}
+      />,
+    );
+
+    expect(screen.getAllByTestId('seed-badge').map((badge) => badge.textContent)).toEqual([
+      'Seed 2',
+      'Seed 4',
+    ]);
+    expect(screen.getByText('Matchup #2-4')).toBeInTheDocument();
+  });
+
+  it('shows no seeds or manager names in the regular season', () => {
+    render(
+      <MatchupCard
+        live={mockLiveMatchData}
+        teamA={{ ...mockTeamA, seed: undefined }}
+        teamB={{ ...mockTeamB, seed: undefined }}
+      />,
+    );
+
+    expect(screen.queryByTestId('seed-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('manager-name')).not.toBeInTheDocument();
     expect(screen.getByText('Matchup #1-4')).toBeInTheDocument();
   });
 
