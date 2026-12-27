@@ -212,8 +212,9 @@ const TeamRow: FC<TeamRowProps> = ({ team, pos, mode }) => {
 
   return (
     <div className="py-1 md:py-1.5 max-w-full overflow-hidden min-w-0">
-      {/* Avatar, with seed and score beside it and the manager's name under them */}
-      <div className="flex items-start gap-1 md:gap-2 min-w-0">
+      {/* Avatar, with seed and score beside it and the manager's name under them.
+          Phones lack the width, so there the seed sits on the avatar's corner. */}
+      <div className="relative flex items-start gap-1 md:gap-2 min-w-0">
         <TeamAvatars
           teamName={team.teamName}
           teamAvatarUrl={team.teamAvatarUrl}

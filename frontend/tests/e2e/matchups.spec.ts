@@ -156,6 +156,25 @@ test.describe('Matchups page smoke', () => {
           .map((badge) => badge.textContent),
       );
       expect(overlaps).toEqual([]);
+
+      // Cards hide whatever passes their edges, so a pushed-out score loses digits.
+      if ((page.viewportSize()?.width ?? 0) >= 768) return;
+      for (const width of [320, 360]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(page.locator('.bracket-score', { hasText: '123.45' }).first()).toBeVisible();
+        const clipped = await page.locator('.bracket-score').evaluateAll((scores) =>
+          scores.flatMap((score) => {
+            const text = document.createRange();
+            text.selectNodeContents(score);
+            const { left, right } = text.getBoundingClientRect();
+            const row = score.closest('.overflow-hidden')?.getBoundingClientRect();
+            return row && left >= row.left - 0.5 && right <= row.right + 0.5
+              ? []
+              : [score.textContent];
+          }),
+        );
+        expect(clipped, `at ${width.toString()}px`).toEqual([]);
+      }
     });
   }
 

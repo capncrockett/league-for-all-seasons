@@ -59,7 +59,8 @@ export function MatchupCard({
   completionStatus = 'available',
   offReason = 'No matchup listed',
 }: MatchupCardProps) {
-  // Only playoff weeks carry seeds. Roster ids beside them would read as seeds.
+  // Only playoff weeks carry seeds, and manager names show only with them.
+  // Roster ids beside seeds would read as seeds.
   const bothSeeded = teamA?.seed != null && teamB?.seed != null;
   const labelA = bothSeeded ? teamA.seed : live.teamIdA;
   const labelB = bothSeeded ? teamB.seed : live.teamIdB;
@@ -93,7 +94,7 @@ export function MatchupCard({
                 />
               )}
               <div className="flex flex-col min-w-0 flex-1">
-                {teamA?.ownerDisplayName && (
+                {teamA?.seed != null && teamA.ownerDisplayName && (
                   <span
                     className="truncate text-xs text-base-content/60"
                     data-testid="manager-name"
@@ -141,7 +142,7 @@ export function MatchupCard({
                 />
               )}
               <div className="flex flex-col min-w-0 flex-1">
-                {teamB?.ownerDisplayName && (
+                {teamB?.seed != null && teamB.ownerDisplayName && (
                   <span
                     className="truncate text-xs text-base-content/60"
                     data-testid="manager-name"

@@ -134,7 +134,7 @@ describe('MatchupCard', () => {
     expect(screen.getByText('Matchup #2-4')).toBeInTheDocument();
   });
 
-  it('shows no seeds in the regular season', () => {
+  it('shows no seeds or manager names in the regular season', () => {
     render(
       <MatchupCard
         live={mockLiveMatchData}
@@ -144,6 +144,7 @@ describe('MatchupCard', () => {
     );
 
     expect(screen.queryByTestId('seed-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('manager-name')).not.toBeInTheDocument();
     expect(screen.getByText('Matchup #1-4')).toBeInTheDocument();
   });
 
