@@ -4,7 +4,6 @@ import {
   getLeagueUsers,
   getNFLState,
   getLeagueMatchupsForWeek,
-  getWinnersBracket,
   scoreFor,
 } from '../api/sleeper';
 import { mergeRostersAndUsersToTeams, computeSeeds } from '../utils/sleeperTransforms';
@@ -61,14 +60,12 @@ export default function PlayoffsLivePage() {
           return;
         }
 
-        const [nflState, round1Matchups, round2Matchups, finalsMatchups, winnersBracket] =
-          await Promise.all([
-            getNFLState(),
-            getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.round1),
-            getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.round2),
-            getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.finals),
-            getWinnersBracket(LEAGUE_ID).catch(() => []),
-          ]);
+        const [nflState, round1Matchups, round2Matchups, finalsMatchups] = await Promise.all([
+          getNFLState(),
+          getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.round1),
+          getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.round2),
+          getLeagueMatchupsForWeek(LEAGUE_ID, PLAYOFF_WEEKS.finals),
+        ]);
 
         // Build team data with seeds. Equal records go to the weekly
         // head-to-head, so load the regular-season scores; without them,
@@ -91,7 +88,6 @@ export default function PlayoffsLivePage() {
             withSeeds,
             { round1: round1Matchups, round2: round2Matchups, finals: finalsMatchups },
             week,
-            winnersBracket,
           ),
         );
         setLive(true);
